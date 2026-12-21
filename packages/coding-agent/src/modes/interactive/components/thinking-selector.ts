@@ -11,6 +11,7 @@ import {
 	Spacer,
 	Text,
 } from "@earendil-works/pi-tui";
+import { t } from "../../../i18n/translate.ts";
 import { getSelectListTheme, theme } from "../theme/theme.ts";
 import { DynamicBorder } from "./dynamic-border.ts";
 import { keyDisplayText } from "./keybinding-hints.ts";
@@ -69,15 +70,19 @@ export class ThinkingSelectorComponent extends Container implements Focusable {
 			value: level,
 			label: `${level === currentLevel ? "✓ " : "  "}${level}`,
 			description:
-				level === defaultThinkingLevel ? `${LEVEL_DESCRIPTIONS[level]} · default` : LEVEL_DESCRIPTIONS[level],
+				level === defaultThinkingLevel
+					? `${t(LEVEL_DESCRIPTIONS[level])} · ${t("default")}`
+					: t(LEVEL_DESCRIPTIONS[level]),
 		}));
 
 		// Add top border
 		this.addChild(new DynamicBorder());
 		this.addChild(new Spacer(1));
-		this.addChild(new Text("Thinking Level", 0, 0));
+		this.addChild(new Text(t("Thinking Level"), 0, 0));
 		this.addChild(new Spacer(1));
-		this.addChild(new Text(`${keyDisplayText("app.thinking.cycle")} cycles thinking levels in-session`, 0, 0));
+		this.addChild(
+			new Text(t("{key} cycles thinking levels in-session", { key: keyDisplayText("app.thinking.cycle") }), 0, 0),
+		);
 		this.addChild(new Spacer(1));
 
 		this.searchInput = new Input();
@@ -94,7 +99,11 @@ export class ThinkingSelectorComponent extends Container implements Focusable {
 			new Text(
 				theme.fg(
 					"dim",
-					`  ${keyDisplayText("tui.select.confirm")} to select · ${keyDisplayText("app.thinking.save")} to set as default · ${keyDisplayText("tui.select.cancel")} to cancel`,
+					`  ${t("{confirm} to select · {saveDefault} to set as default · {cancel} to cancel", {
+						confirm: keyDisplayText("tui.select.confirm"),
+						saveDefault: keyDisplayText("app.thinking.save"),
+						cancel: keyDisplayText("tui.select.cancel"),
+					})}`,
 				),
 				0,
 				0,

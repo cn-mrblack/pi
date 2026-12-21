@@ -39,6 +39,7 @@ import { type AppMode, resolveProjectTrusted } from "./core/project-trust.ts";
 import { DefaultResourceLoader, formatPackageInstallWarning, isBuiltinExtension } from "./core/resource-loader.ts";
 import { SettingsManager } from "./core/settings-manager.ts";
 import { hasTrustRequiringProjectResources, ProjectTrustStore } from "./core/trust-manager.ts";
+import { t } from "./i18n/translate.ts";
 import { spawnProcess, spawnProcessSync, waitForChildProcess } from "./utils/child-process.ts";
 import { canonicalizePath, getCwdRelativePath } from "./utils/paths.ts";
 import { getPiUserAgent } from "./utils/pi-user-agent.ts";
@@ -75,7 +76,7 @@ function getActiveManagedInstallRoot(): string | undefined {
 			throw new Error();
 		}
 	} catch {
-		throw new Error(`Managed install marker is missing or invalid: ${markerPath}`);
+		throw new Error(t("Managed install marker is missing or invalid: {path}", { path: markerPath }));
 	}
 
 	// install.ps1 records a Windows entrypoint (C:\...\pi.cmd). WSL can run that install
@@ -87,7 +88,12 @@ function getActiveManagedInstallRoot(): string | undefined {
 		/^(?:[A-Za-z]:\\|\\\\)/.test(entrypointPath)
 	) {
 		throw new Error(
-			`This is the Windows installation of ${APP_NAME}, run from WSL. Running the Windows installation from WSL is unsupported, so it cannot update itself here. Update it from Windows, or install ${APP_NAME} in WSL.`,
+			t(
+				"This is the Windows installation of {app}, run from WSL. Running the Windows installation from WSL is unsupported, so it cannot update itself here. Update it from Windows, or install {app} in WSL.",
+				{
+					app: APP_NAME,
+				},
+			),
 		);
 	}
 
@@ -97,7 +103,13 @@ function getActiveManagedInstallRoot(): string | undefined {
 async function fetchInstallerArtifact(url: string, label: string): Promise<string> {
 	const response = await fetch(url, { headers: { "User-Agent": getPiUserAgent(VERSION) } });
 	if (!response.ok) {
-		throw new Error(`Could not download managed installer ${label} from ${url}: HTTP ${response.status}`);
+		throw new Error(
+			t("Could not download managed installer {label} from {url}: HTTP {status}", {
+				label,
+				url,
+				status: response.status,
+			}),
+		);
 	}
 	return await response.text();
 }
@@ -116,7 +128,10 @@ async function runManagedNpmCi(stageDir: string): Promise<void> {
 		"--progress=false",
 	];
 	const code = await waitForChildProcess(spawnProcess("npm", args, { cwd: stageDir, stdio: "inherit" }));
-	if (code !== 0) throw new Error(`npm ${args.join(" ")} exited with code ${code ?? "unknown"}`);
+	if (code !== 0)
+		throw new Error(
+			t("{command} exited with code {code}", { command: `npm ${args.join(" ")}`, code: code ?? t("unknown") }),
+		);
 }
 
 /**
@@ -145,12 +160,20 @@ function verifyManagedRelease(releaseDir: string, expectedVersion: string): void
 		env: getManagedReleaseVerifyEnv(),
 	});
 	if (result.error || result.status !== 0) {
-		const reason = result.error?.message || result.stderr.trim() || `exit code ${result.status ?? "unknown"}`;
-		throw new Error(`Could not verify managed Pi ${expectedVersion}: ${reason}`);
+		const reason =
+			result.error?.message ||
+			result.stderr.trim() ||
+			t("exit code {code}", { code: result.status ?? t("unknown") });
+		throw new Error(t("Could not verify managed Pi {version}: {reason}", { version: expectedVersion, reason }));
 	}
 	const installedVersion = result.stdout.trim();
 	if (installedVersion !== expectedVersion) {
-		throw new Error(`Managed Pi smoke test returned version ${installedVersion}; expected ${expectedVersion}.`);
+		throw new Error(
+			t("Managed Pi smoke test returned version {actual}; expected {expected}.", {
+				actual: installedVersion,
+				expected: expectedVersion,
+			}),
+		);
 	}
 }
 
@@ -221,7 +244,7 @@ export function cleanupManagedInstall(): void {
 
 async function runManagedSelfUpdate(managedRoot: string, version: string): Promise<void> {
 	if (!MANAGED_RELEASE_VERSION_RE.test(version)) {
-		throw new Error(`Invalid managed release version: ${version}`);
+		throw new Error(t("Invalid managed release version: {version}", { version }));
 	}
 
 	let releaseLock: () => Promise<void>;
@@ -229,7 +252,7 @@ async function runManagedSelfUpdate(managedRoot: string, version: string): Promi
 		releaseLock = await lockfile.lock(join(managedRoot, "update"), { realpath: false });
 	} catch (error: unknown) {
 		if (error instanceof Error && "code" in error && error.code === "ELOCKED") {
-			throw new Error("Another managed Pi update is already running.");
+			throw new Error(t("Another managed Pi update is already running."));
 		}
 		throw error;
 	}
@@ -308,7 +331,9 @@ interface PackageCommandOptions {
 function reportSettingsErrors(settingsManager: SettingsManager, context: string): void {
 	const errors = settingsManager.drainErrors();
 	for (const { scope, error } of errors) {
-		console.error(chalk.yellow(`Warning (${context}, ${scope} settings): ${error.message}`));
+		console.error(
+			chalk.yellow(t("Warning ({context}, {scope} settings): {error}", { context, scope, error: error.message })),
+		);
 		if (error.stack) {
 			console.error(chalk.dim(error.stack));
 		}
@@ -331,34 +356,34 @@ function getPackageCommandUsage(command: PackageCommand): string {
 const CONFIG_COMMAND_USAGE = `${APP_NAME} config [-l] [--approve|--no-approve]`;
 
 function printConfigCommandHelp(): void {
-	console.log(`${chalk.bold("Usage:")}
+	console.log(`${chalk.bold(t("Usage:"))}
   ${CONFIG_COMMAND_USAGE}
 
-Open the resource configuration TUI to enable or disable package resources.
-Without -l, starts in global settings (~/${CONFIG_DIR_NAME}/agent/settings.json).
-Press Tab in the TUI to switch between global and project-local modes.
+${t("Open the resource configuration TUI to enable or disable package resources.")}
+${t("Without -l, starts in global settings (~/.{configDir}/agent/settings.json).", { configDir: CONFIG_DIR_NAME })}
+${t("Press Tab in the TUI to switch between global and project-local modes.")}
 
-Options:
-  -l, --local       Edit project overrides (${CONFIG_DIR_NAME}/settings.json)
-  -a, --approve     Trust project-local files for this command with -l
-  -na, --no-approve Ignore project-local files for this command with -l
+${t("Options:")}
+  -l, --local       ${t("Edit project overrides ({configDir}/settings.json)", { configDir: CONFIG_DIR_NAME })}
+  -a, --approve     ${t("Trust project-local files for this command with -l")}
+  -na, --no-approve ${t("Ignore project-local files for this command with -l")}
 `);
 }
 
 function printPackageCommandHelp(command: PackageCommand): void {
 	switch (command) {
 		case "install":
-			console.log(`${chalk.bold("Usage:")}
+			console.log(`${chalk.bold(t("Usage:"))}
   ${getPackageCommandUsage("install")}
 
-Install a package and add it to settings.
+${t("Install a package and add it to settings.")}
 
-Options:
-  -l, --local       Install project-locally (${CONFIG_DIR_NAME}/settings.json)
-  -a, --approve     Trust project-local files for this command
-  -na, --no-approve Ignore project-local files for this command
+${t("Options:")}
+  -l, --local       ${t("Install project-locally ({configDir}/settings.json)", { configDir: CONFIG_DIR_NAME })}
+  -a, --approve     ${t("Trust project-local files for this command")}
+  -na, --no-approve ${t("Ignore project-local files for this command")}
 
-Examples:
+${t("Examples:")}
   ${APP_NAME} install npm:@foo/bar
   ${APP_NAME} install git:github.com/user/repo
   ${APP_NAME} install git:git@github.com:user/repo
@@ -369,57 +394,57 @@ Examples:
 			return;
 
 		case "remove":
-			console.log(`${chalk.bold("Usage:")}
+			console.log(`${chalk.bold(t("Usage:"))}
   ${getPackageCommandUsage("remove")}
 
-Remove a package and its source from settings.
-Alias: ${APP_NAME} uninstall <source> [-l]
+${t("Remove a package and its source from settings.")}
+${t("Alias:")} ${APP_NAME} uninstall <source> [-l]
 
-Options:
-  -l, --local       Remove from project settings (${CONFIG_DIR_NAME}/settings.json)
-  -a, --approve     Trust project-local files for this command
-  -na, --no-approve Ignore project-local files for this command
+${t("Options:")}
+  -l, --local       ${t("Remove from project settings ({configDir}/settings.json)", { configDir: CONFIG_DIR_NAME })}
+  -a, --approve     ${t("Trust project-local files for this command")}
+  -na, --no-approve ${t("Ignore project-local files for this command")}
 
-Examples:
+${t("Examples:")}
   ${APP_NAME} remove npm:@foo/bar
   ${APP_NAME} uninstall npm:@foo/bar
 `);
 			return;
 
 		case "update":
-			console.log(`${chalk.bold("Usage:")}
+			console.log(`${chalk.bold(t("Usage:"))}
   ${getPackageCommandUsage("update")}
 
-Update pi, installed packages, or model catalogs.
+${t("Update pi, installed packages, or model catalogs.")}
 
-Options:
-  --self                  Update pi only (default when no target is given)
-  --extensions            Update installed packages only
-  --models                Refresh model catalogs only
-  --all                   Update pi and installed packages
-  --extension <source>    Update one package only
-  -a, --approve           Trust project-local files for this command
-  -na, --no-approve       Ignore project-local files for this command
-  --force                 Reinstall pi even if the current version is latest
+${t("Options:")}
+  --self                  ${t("Update pi only (default when no target is given)")}
+  --extensions            ${t("Update installed packages only")}
+  --models                ${t("Refresh model catalogs only")}
+  --all                   ${t("Update pi and installed packages")}
+  --extension <source>    ${t("Update one package only")}
+  -a, --approve           ${t("Trust project-local files for this command")}
+  -na, --no-approve       ${t("Ignore project-local files for this command")}
+  --force                 ${t("Reinstall pi even if the current version is latest")}
 
-Short forms:
-  ${APP_NAME} update                Update pi only
-  ${APP_NAME} update --all          Update pi and all extensions
-  ${APP_NAME} update --models       Refresh model catalogs only
-  ${APP_NAME} update <source>       Update one package
-  ${APP_NAME} update pi             Update pi only (self works as alias to pi)
+${t("Short forms:")}
+  ${APP_NAME} update                ${t("Update pi only")}
+  ${APP_NAME} update --all          ${t("Update pi and all extensions")}
+  ${APP_NAME} update --models       ${t("Refresh model catalogs only")}
+  ${APP_NAME} update <source>       ${t("Update one package")}
+  ${APP_NAME} update pi             ${t("Update pi only (self works as alias to pi)")}
 `);
 			return;
 
 		case "list":
-			console.log(`${chalk.bold("Usage:")}
+			console.log(`${chalk.bold(t("Usage:"))}
   ${getPackageCommandUsage("list")}
 
-List installed packages from user and project settings.
+${t("List installed packages from user and project settings.")}
 
-Options:
-  -a, --approve      Trust project-local files for this command
-  -na, --no-approve  Ignore project-local files for this command
+${t("Options:")}
+  -a, --approve      ${t("Trust project-local files for this command")}
+  -na, --no-approve  ${t("Ignore project-local files for this command")}
 `);
 			return;
 	}
@@ -533,7 +558,7 @@ function parsePackageCommand(args: string[]): PackageCommandOptions | undefined 
 			if (!value || value.startsWith("-")) {
 				missingOptionValue = missingOptionValue ?? arg;
 			} else if (extensionFlagSource) {
-				conflictingOptions = conflictingOptions ?? "--extension can only be provided once";
+				conflictingOptions = conflictingOptions ?? t("--extension can only be provided once");
 				index++;
 			} else {
 				extensionFlagSource = value;
@@ -559,28 +584,28 @@ function parsePackageCommand(args: string[]): PackageCommandOptions | undefined 
 	if (command === "update") {
 		if (allFlag && (selfFlag || extensionsFlag || modelsFlag || extensionFlagSource)) {
 			conflictingOptions =
-				conflictingOptions ?? "--all cannot be combined with --self, --extensions, --models, or --extension";
+				conflictingOptions ?? t("--all cannot be combined with --self, --extensions, --models, or --extension");
 		}
 		if (allFlag && source) {
-			conflictingOptions = conflictingOptions ?? "--all cannot be combined with a positional source";
+			conflictingOptions = conflictingOptions ?? t("--all cannot be combined with a positional source");
 		}
 
 		if (modelsFlag) {
 			if (selfFlag || extensionsFlag || allFlag || extensionFlagSource) {
 				conflictingOptions =
-					conflictingOptions ?? "--models cannot be combined with --self, --extensions, --all, or --extension";
+					conflictingOptions ?? t("--models cannot be combined with --self, --extensions, --all, or --extension");
 			}
 			if (source) {
-				conflictingOptions = conflictingOptions ?? "--models cannot be combined with a positional source";
+				conflictingOptions = conflictingOptions ?? t("--models cannot be combined with a positional source");
 			}
 			updateTarget = { type: "models" };
 		} else if (extensionFlagSource) {
 			if (selfFlag || extensionsFlag || allFlag) {
 				conflictingOptions =
-					conflictingOptions ?? "--extension cannot be combined with --self, --extensions, or --all";
+					conflictingOptions ?? t("--extension cannot be combined with --self, --extensions, or --all");
 			}
 			if (source) {
-				conflictingOptions = conflictingOptions ?? "--extension cannot be combined with a positional source";
+				conflictingOptions = conflictingOptions ?? t("--extension cannot be combined with a positional source");
 			}
 			updateTarget = { type: "extensions", source: extensionFlagSource };
 		} else if (source) {
@@ -591,7 +616,7 @@ function parsePackageCommand(args: string[]): PackageCommandOptions | undefined 
 				if (extensionsFlag || selfFlag || allFlag) {
 					conflictingOptions =
 						conflictingOptions ??
-						"positional update targets cannot be combined with --self, --extensions, or --all";
+						t("positional update targets cannot be combined with --self, --extensions, or --all");
 				}
 				updateTarget = { type: "extensions", source };
 			}
@@ -649,7 +674,7 @@ async function refreshModelCatalogs(agentDir: string): Promise<void> {
 			signal: controller.signal,
 		});
 		if (result.aborted) {
-			throw new Error("Model catalog refresh timed out.");
+			throw new Error(t("Model catalog refresh timed out."));
 		}
 		const failures: string[] = [];
 		for (const [provider, error] of result.errors) {
@@ -657,7 +682,14 @@ async function refreshModelCatalogs(agentDir: string): Promise<void> {
 			if (error instanceof ModelsError && error.code === "oauth") {
 				console.warn(
 					chalk.yellow(
-						`Warning: skipped model catalog for ${provider}: ${error.message}\nLog in again with \`${APP_NAME} auth login ${provider}\` to refresh it.`,
+						t(
+							"Warning: skipped model catalog for {provider}: {message}\nLog in again with `{app} auth login {provider}` to refresh it.",
+							{
+								provider,
+								message: error.message,
+								app: APP_NAME,
+							},
+						),
 					),
 				);
 			} else {
@@ -665,38 +697,47 @@ async function refreshModelCatalogs(agentDir: string): Promise<void> {
 			}
 		}
 		if (failures.length > 0) {
-			throw new Error(`Could not refresh model catalogs: ${failures.join("; ")}`);
+			throw new Error(t("Could not refresh model catalogs: {errors}", { errors: failures.join("; ") }));
 		}
 	} finally {
 		clearTimeout(timeout);
 	}
-	console.log(chalk.green("Model catalogs refreshed"));
+	console.log(chalk.green(t("Model catalogs refreshed")));
 }
 
 function printSelfUpdateUnavailable(
 	npmCommand?: string[],
 	updatePackageTarget: SelfUpdatePackageTarget = PACKAGE_NAME,
 ): void {
-	console.error(`error: ${APP_NAME} cannot self-update this installation.`);
+	console.error(t("error: {app} cannot self-update this installation.", { app: APP_NAME }));
 	console.error(getSelfUpdateUnavailableInstruction(PACKAGE_NAME, npmCommand, updatePackageTarget));
 	console.error(
-		`To make \`${APP_NAME} update\` run your own update command, set PI_SELF_UPDATE_COMMAND or the selfUpdateCommand setting.`,
+		t(
+			"To make `{app} update` run your own update command, set PI_SELF_UPDATE_COMMAND or the selfUpdateCommand setting.",
+			{
+				app: APP_NAME,
+			},
+		),
 	);
 
 	const entrypoint = process.argv[1];
 	if (entrypoint) {
 		console.error("");
-		console.error(`Location of ${APP_NAME} executable: ${entrypoint}`);
+		console.error(t("Location of {app} executable: {path}", { app: APP_NAME, path: entrypoint }));
 	}
 }
 
 function printSelfUpdateFallback(command: SelfUpdateCommand): void {
-	console.error(chalk.dim(`If this keeps failing, run this command yourself: ${command.display}`));
+	console.error(
+		chalk.dim(t("If this keeps failing, run this command yourself: {command}", { command: command.display })),
+	);
 }
 
 function printPnpmSelfUpdateMetadataHint(): void {
-	console.error(chalk.yellow("If pnpm reports missing package versions, its cached registry metadata may be stale."));
-	console.error(chalk.yellow(`Run \`pnpm store prune\` and retry \`${APP_NAME} update --self\`.`));
+	console.error(
+		chalk.yellow(t("If pnpm reports missing package versions, its cached registry metadata may be stale.")),
+	);
+	console.error(chalk.yellow(t("Run `pnpm store prune` and retry `{app} update --self`.", { app: APP_NAME })));
 }
 
 function printSelfUpdateNote(note: string): void {
@@ -706,7 +747,7 @@ function printSelfUpdateNote(note: string): void {
 	}
 
 	console.log();
-	console.log(chalk.bold(chalk.yellow("Update note")));
+	console.log(chalk.bold(chalk.yellow(t("Update note"))));
 	try {
 		const width = Math.max(20, process.stdout.columns ?? 80);
 		const renderedLines = new Markdown(trimmedNote, 0, 0, SELF_UPDATE_NOTE_MARKDOWN_THEME)
@@ -732,12 +773,18 @@ async function getSelfUpdatePlan(force: boolean): Promise<SelfUpdatePlan> {
 	try {
 		latestRelease = await getLatestPiRelease(VERSION, { retry: true });
 	} catch (error: unknown) {
-		throw new Error(`Could not determine latest ${APP_NAME} version: ${formatVersionCheckError(error)}`, {
-			cause: error,
-		});
+		throw new Error(
+			t("Could not determine latest {app} version: {error}", {
+				app: APP_NAME,
+				error: formatVersionCheckError(error),
+			}),
+			{
+				cause: error,
+			},
+		);
 	}
 	if (!latestRelease) {
-		throw new Error(`Could not determine latest ${APP_NAME} version.`);
+		throw new Error(t("Could not determine latest {app} version.", { app: APP_NAME }));
 	}
 
 	const packageName = latestRelease.packageName ?? PACKAGE_NAME;
@@ -752,12 +799,12 @@ async function getSelfUpdatePlan(force: boolean): Promise<SelfUpdatePlan> {
 		};
 	}
 
-	console.log(chalk.green(`${APP_NAME} is already up to date (v${VERSION})`));
+	console.log(chalk.green(t("{app} is already up to date (v{version})", { app: APP_NAME, version: VERSION })));
 	return { packageName, installSpec, version: latestRelease.version, shouldRun: false };
 }
 
 async function runSelfUpdate(command: SelfUpdateCommand): Promise<void> {
-	console.log(chalk.dim(`Updating ${APP_NAME} with ${command.display}...`));
+	console.log(chalk.dim(t("Updating {app} with {command}...", { app: APP_NAME, command: command.display })));
 	for (const step of command.steps ?? [command]) {
 		await new Promise<void>((resolve, reject) => {
 			const child = spawnProcess(step.command, step.args, {
@@ -770,9 +817,13 @@ async function runSelfUpdate(command: SelfUpdateCommand): Promise<void> {
 				if (code === 0) {
 					resolve();
 				} else if (signal) {
-					reject(new Error(`${step.display} terminated by signal ${signal}`));
+					reject(new Error(t("{command} terminated by signal {signal}", { command: step.display, signal })));
 				} else {
-					reject(new Error(`${step.display} exited with code ${code ?? "unknown"}`));
+					reject(
+						new Error(
+							t("{command} exited with code {code}", { command: step.display, code: code ?? t("unknown") }),
+						),
+					);
 				}
 			});
 		});
@@ -788,8 +839,8 @@ async function runConfiguredSelfUpdate(argv: string[], plan: SelfUpdatePlan): Pr
 	try {
 		await runSelfUpdate(command);
 	} catch (error: unknown) {
-		const message = error instanceof Error ? error.message : "Unknown self-update command error";
-		console.error(chalk.red(`Error: ${message}`));
+		const message = error instanceof Error ? error.message : t("Unknown self-update command error");
+		console.error(chalk.red(t("Error: {error}", { error: message })));
 		process.exitCode = 1;
 		return;
 	}
@@ -799,12 +850,25 @@ async function runConfiguredSelfUpdate(argv: string[], plan: SelfUpdatePlan): Pr
 	const installedVersion =
 		change?.kind === "updated" && change.version === plan.version ? change.version : readVersionOnPath();
 	if (installedVersion === plan.version) {
-		console.log(chalk.green(`Updated ${APP_NAME} from ${VERSION} to ${plan.version}`));
+		console.log(
+			chalk.green(
+				t("Updated {app} from {fromVersion} to {toVersion}", {
+					app: APP_NAME,
+					fromVersion: VERSION,
+					toVersion: plan.version,
+				}),
+			),
+		);
 		return;
 	}
 	console.log(
 		chalk.yellow(
-			`Ran ${command.display}, but \`${APP_NAME} --version\` reports ${installedVersion ?? "no version"}, not ${plan.version}.`,
+			t("Ran {command}, but `{app} --version` reports {reportedVersion}, not {expectedVersion}.", {
+				command: command.display,
+				app: APP_NAME,
+				reportedVersion: installedVersion ?? t("no version"),
+				expectedVersion: plan.version,
+			}),
 		),
 	);
 }
@@ -880,12 +944,16 @@ function restoreLauncherShebang(packageName: string, shebang: string): void {
 		} finally {
 			rmSync(temporaryPath, { force: true });
 		}
-		console.log(chalk.dim(`Kept ${shebang} in ${launcherPath}`));
+		console.log(chalk.dim(t("Kept {shebang} in {path}", { shebang, path: launcherPath })));
 	} catch (error: unknown) {
 		const message = error instanceof Error ? error.message : String(error);
 		console.error(
 			chalk.yellow(
-				`Warning: could not restore ${shebang} in ${launcherPath ?? `the ${packageName} launcher`}: ${message}`,
+				t("Warning: could not restore {shebang} in {target}: {error}", {
+					shebang,
+					target: launcherPath ?? t("the {package} launcher", { package: packageName }),
+					error: message,
+				}),
 			),
 		);
 	}
@@ -916,7 +984,7 @@ function getCommandAppMode(): AppMode {
 
 function reportProjectTrustWarnings(warnings: readonly string[]): void {
 	for (const warning of warnings) {
-		console.error(chalk.yellow(`Warning: ${warning}`));
+		console.error(chalk.yellow(`${t("Warning: ")}${warning}`));
 	}
 }
 
@@ -947,7 +1015,9 @@ async function createCommandSettingsManager(options: {
 				}).loadProjectTrustExtensions()
 			: undefined;
 	for (const error of extensionsResult?.errors ?? []) {
-		projectTrustWarnings.push(`Failed to load extension "${error.path}": ${error.error}`);
+		projectTrustWarnings.push(
+			t('Failed to load extension "{path}": {error}', { path: error.path, error: error.error }),
+		);
 	}
 
 	const projectTrusted = await resolveProjectTrusted({
@@ -992,13 +1062,15 @@ export async function handleConfigCommand(
 		} else if (arg === "-na" || arg === "--no-approve") {
 			projectTrustOverride = false;
 		} else if (arg.startsWith("-")) {
-			console.error(chalk.red(`Unknown option ${arg} for "config".`));
-			console.error(chalk.dim(`Use "${APP_NAME} --help" or "${CONFIG_COMMAND_USAGE}".`));
+			console.error(chalk.red(t('Unknown option {option} for "{command}".', { option: arg, command: "config" })));
+			console.error(
+				chalk.dim(t('Use "{app} --help" or "{usage}".', { app: APP_NAME, usage: CONFIG_COMMAND_USAGE })),
+			);
 			process.exitCode = 1;
 			return true;
 		} else {
-			console.error(chalk.red(`Unexpected argument ${arg}.`));
-			console.error(chalk.dim(`Usage: ${CONFIG_COMMAND_USAGE}`));
+			console.error(chalk.red(t("Unexpected argument {argument}.", { argument: arg })));
+			console.error(chalk.dim(`${t("Usage:")} ${CONFIG_COMMAND_USAGE}`));
 			process.exitCode = 1;
 			return true;
 		}
@@ -1014,11 +1086,11 @@ export async function handleConfigCommand(
 	});
 	reportProjectTrustWarnings(projectTrustWarnings);
 	if (local && !settingsManager.isProjectTrusted()) {
-		console.error(chalk.red("Project is not trusted. Use --approve to modify local resource config."));
+		console.error(chalk.red(t("Project is not trusted. Use --approve to modify local resource config.")));
 		process.exitCode = 1;
 		return true;
 	}
-	reportSettingsErrors(settingsManager, "config command");
+	reportSettingsErrors(settingsManager, t("config command"));
 	const builtinExtensions = (runtimeOptions.extensionFactories ?? [])
 		.filter(isBuiltinExtension)
 		.map((input) => input.name);
@@ -1038,7 +1110,7 @@ export async function handleConfigCommand(
 		),
 	);
 	for (const warning of installWarnings) {
-		console.error(chalk.yellow(`Warning: ${warning}`));
+		console.error(chalk.yellow(`${t("Warning: ")}${warning}`));
 	}
 
 	await selectConfig({
@@ -1068,37 +1140,45 @@ export async function handlePackageCommand(
 	}
 
 	if (options.invalidOption) {
-		console.error(chalk.red(`Unknown option ${options.invalidOption} for "${options.command}".`));
-		console.error(chalk.dim(`Use "${APP_NAME} --help" or "${getPackageCommandUsage(options.command)}".`));
+		console.error(
+			chalk.red(
+				t('Unknown option {option} for "{command}".', { option: options.invalidOption, command: options.command }),
+			),
+		);
+		console.error(
+			chalk.dim(
+				t('Use "{app} --help" or "{usage}".', { app: APP_NAME, usage: getPackageCommandUsage(options.command) }),
+			),
+		);
 		process.exitCode = 1;
 		return true;
 	}
 
 	if (options.missingOptionValue) {
-		console.error(chalk.red(`Missing value for ${options.missingOptionValue}.`));
-		console.error(chalk.dim(`Usage: ${getPackageCommandUsage(options.command)}`));
+		console.error(chalk.red(t("Missing value for {option}.", { option: options.missingOptionValue })));
+		console.error(chalk.dim(`${t("Usage:")} ${getPackageCommandUsage(options.command)}`));
 		process.exitCode = 1;
 		return true;
 	}
 
 	if (options.invalidArgument) {
-		console.error(chalk.red(`Unexpected argument ${options.invalidArgument}.`));
-		console.error(chalk.dim(`Usage: ${getPackageCommandUsage(options.command)}`));
+		console.error(chalk.red(t("Unexpected argument {argument}.", { argument: options.invalidArgument })));
+		console.error(chalk.dim(`${t("Usage:")} ${getPackageCommandUsage(options.command)}`));
 		process.exitCode = 1;
 		return true;
 	}
 
 	if (options.conflictingOptions) {
 		console.error(chalk.red(options.conflictingOptions));
-		console.error(chalk.dim(`Usage: ${getPackageCommandUsage(options.command)}`));
+		console.error(chalk.dim(`${t("Usage:")} ${getPackageCommandUsage(options.command)}`));
 		process.exitCode = 1;
 		return true;
 	}
 
 	const source = options.source;
 	if ((options.command === "install" || options.command === "remove") && !source) {
-		console.error(chalk.red(`Missing ${options.command} source.`));
-		console.error(chalk.dim(`Usage: ${getPackageCommandUsage(options.command)}`));
+		console.error(chalk.red(t("Missing {command} source.", { command: options.command })));
+		console.error(chalk.dim(`${t("Usage:")} ${getPackageCommandUsage(options.command)}`));
 		process.exitCode = 1;
 		return true;
 	}
@@ -1107,8 +1187,8 @@ export async function handlePackageCommand(
 		try {
 			await refreshModelCatalogs(getAgentDir());
 		} catch (error: unknown) {
-			const message = error instanceof Error ? error.message : "Unknown model catalog refresh error";
-			console.error(chalk.red(`Error: ${message}`));
+			const message = error instanceof Error ? error.message : t("Unknown model catalog refresh error");
+			console.error(chalk.red(t("Error: {error}", { error: message })));
 			process.exitCode = 1;
 		}
 		return true;
@@ -1126,11 +1206,11 @@ export async function handlePackageCommand(
 	});
 	reportProjectTrustWarnings(projectTrustWarnings);
 	if (!settingsManager.isProjectTrusted() && writesProjectPackageConfig) {
-		console.error(chalk.red("Project is not trusted. Use --approve to modify local package config."));
+		console.error(chalk.red(t("Project is not trusted. Use --approve to modify local package config.")));
 		process.exitCode = 1;
 		return true;
 	}
-	reportSettingsErrors(settingsManager, "package command");
+	reportSettingsErrors(settingsManager, t("package command"));
 	const selfUpdateNpmCommand = settingsManager.getGlobalSettings().npmCommand;
 
 	const packageManager = new DefaultPackageManager({ cwd, agentDir, settingsManager });
@@ -1154,17 +1234,17 @@ export async function handlePackageCommand(
 		switch (options.command) {
 			case "install":
 				await packageManager.installAndPersist(source!, { local: options.local });
-				console.log(chalk.green(`Installed ${source}`));
+				console.log(chalk.green(t("Installed {source}", { source: source! })));
 				return true;
 
 			case "remove": {
 				const removed = await packageManager.removeAndPersist(source!, { local: options.local });
 				if (!removed) {
-					console.error(chalk.red(`No matching package found for ${source}`));
+					console.error(chalk.red(t("No matching package found for {source}", { source: source! })));
 					process.exitCode = 1;
 					return true;
 				}
-				console.log(chalk.green(`Removed ${source}`));
+				console.log(chalk.green(t("Removed {source}", { source: source! })));
 				return true;
 			}
 
@@ -1174,12 +1254,12 @@ export async function handlePackageCommand(
 				const projectPackages = configuredPackages.filter((pkg) => pkg.scope === "project");
 
 				if (configuredPackages.length === 0) {
-					console.log(chalk.dim("No packages installed."));
+					console.log(chalk.dim(t("No packages installed.")));
 					return true;
 				}
 
 				const formatPackage = (pkg: (typeof configuredPackages)[number]) => {
-					const display = pkg.filtered ? `${pkg.source} (filtered)` : pkg.source;
+					const display = pkg.filtered ? `${pkg.source} ${t("(filtered)")}` : pkg.source;
 					console.log(`  ${display}`);
 					if (pkg.installedPath) {
 						console.log(chalk.dim(`    ${pkg.installedPath}`));
@@ -1187,7 +1267,7 @@ export async function handlePackageCommand(
 				};
 
 				if (userPackages.length > 0) {
-					console.log(chalk.bold("User packages:"));
+					console.log(chalk.bold(t("User packages:")));
 					for (const pkg of userPackages) {
 						formatPackage(pkg);
 					}
@@ -1195,7 +1275,7 @@ export async function handlePackageCommand(
 
 				if (projectPackages.length > 0) {
 					if (userPackages.length > 0) console.log();
-					console.log(chalk.bold("Project packages:"));
+					console.log(chalk.bold(t("Project packages:")));
 					for (const pkg of projectPackages) {
 						formatPackage(pkg);
 					}
@@ -1208,7 +1288,11 @@ export async function handlePackageCommand(
 				const target = options.updateTarget ?? { type: "self" };
 				if (options.showExtensionsSkippedNote) {
 					console.log(
-						chalk.dim(`Extensions are skipped. Run ${APP_NAME} update --extensions to update extensions.`),
+						chalk.dim(
+							t("Extensions are skipped. Run {app} update --extensions to update extensions.", {
+								app: APP_NAME,
+							}),
+						),
 					);
 				}
 				if (updateTargetIncludesExtensions(target)) {
@@ -1216,24 +1300,32 @@ export async function handlePackageCommand(
 					await packageManager.update(updateSource);
 					// Only claim "up to date" when the update actually checked and nothing warned.
 					if (isOfflineModeEnabled()) {
-						console.log(chalk.yellow("Skipped package updates (offline mode)"));
+						console.log(chalk.yellow(t("Skipped package updates (offline mode)")));
 					} else if (updatedPackages.length === 0 && warningCount > 0) {
 						console.log(
 							chalk.yellow(
 								updateSource
-									? `${updateSource} was not updated, see the warnings above`
-									: "No packages were updated, see the warnings above",
+									? t("{source} was not updated, see the warnings above", { source: updateSource })
+									: t("No packages were updated, see the warnings above"),
 							),
 						);
 					} else if (updatedPackages.length === 0) {
 						console.log(
 							chalk.green(
-								updateSource ? `${updateSource} is already up to date` : "Packages are already up to date",
+								updateSource
+									? t("{source} is already up to date", { source: updateSource })
+									: t("Packages are already up to date"),
 							),
 						);
 					} else {
 						const count = updatedPackages.length;
-						console.log(chalk.green(`Updated ${count} package${count === 1 ? "" : "s"}:`));
+						console.log(
+							chalk.green(
+								count === 1
+									? t("Updated {count} package:", { count })
+									: t("Updated {count} packages:", { count }),
+							),
+						);
 						for (const message of updatedPackages) {
 							console.log(`  ${message}`);
 						}
@@ -1248,7 +1340,12 @@ export async function handlePackageCommand(
 					if (managedInstallRoot && options.force) {
 						console.error(
 							chalk.red(
-								`Managed ${APP_NAME} installations do not support --force; rerun the installer to repair this installation.`,
+								t(
+									"Managed {app} installations do not support --force; rerun the installer to repair this installation.",
+									{
+										app: APP_NAME,
+									},
+								),
 							),
 						);
 						process.exitCode = 1;
@@ -1267,24 +1364,43 @@ export async function handlePackageCommand(
 							printSelfUpdateNote(selfUpdatePlan.note);
 						}
 						try {
-							console.log(chalk.dim(`Updating managed ${APP_NAME} installation...`));
+							console.log(chalk.dim(t("Updating managed {app} installation...", { app: APP_NAME })));
 							await runManagedSelfUpdate(managedInstallRoot, selfUpdatePlan.version);
 						} catch (error: unknown) {
-							const message = error instanceof Error ? error.message : "Unknown managed update error";
-							console.error(chalk.red(`Error: ${message}`));
+							const message = error instanceof Error ? error.message : t("Unknown managed update error");
+							console.error(chalk.red(t("Error: {error}", { error: message })));
 							process.exitCode = 1;
 							return true;
 						}
-						console.log(chalk.green(`Updated ${APP_NAME} from ${VERSION} to ${selfUpdatePlan.version}`));
+						console.log(
+							chalk.green(
+								t("Updated {app} from {fromVersion} to {toVersion}", {
+									app: APP_NAME,
+									fromVersion: VERSION,
+									toVersion: selfUpdatePlan.version,
+								}),
+							),
+						);
 						return true;
 					}
 
 					const installMethod = detectInstallMethod();
 					if (process.platform === "win32" && installMethod !== "npm" && installMethod !== "pnpm") {
 						console.error(
-							chalk.red(`${APP_NAME} self-update on Windows is only supported for npm and pnpm installs.`),
+							chalk.red(
+								t("{app} self-update on Windows is only supported for npm and pnpm installs.", {
+									app: APP_NAME,
+								}),
+							),
 						);
-						console.error(chalk.dim(`Detected install method: ${installMethod}. Update ${APP_NAME} manually.`));
+						console.error(
+							chalk.dim(
+								t("Detected install method: {method}. Update {app} manually.", {
+									method: installMethod,
+									app: APP_NAME,
+								}),
+							),
+						);
 						process.exitCode = 1;
 						return true;
 					}
@@ -1308,8 +1424,8 @@ export async function handlePackageCommand(
 						}
 						await runSelfUpdate(selfUpdateCommand);
 					} catch (error: unknown) {
-						const message = error instanceof Error ? error.message : "Unknown package command error";
-						console.error(chalk.red(`Error: ${message}`));
+						const message = error instanceof Error ? error.message : t("Unknown package command error");
+						console.error(chalk.red(t("Error: {error}", { error: message })));
 						if (installMethod === "pnpm") {
 							printPnpmSelfUpdateMetadataHint();
 						}
@@ -1320,7 +1436,15 @@ export async function handlePackageCommand(
 					if (bunLauncherShebang) {
 						restoreLauncherShebang(selfUpdatePlan.packageName, bunLauncherShebang);
 					}
-					console.log(chalk.green(`Updated ${APP_NAME} from ${VERSION} to ${selfUpdatePlan.version}`));
+					console.log(
+						chalk.green(
+							t("Updated {app} from {fromVersion} to {toVersion}", {
+								app: APP_NAME,
+								fromVersion: VERSION,
+								toVersion: selfUpdatePlan.version,
+							}),
+						),
+					);
 					// The pi.dev installer migrates global npm installs to a managed install
 					// that pins all dependencies. It does not migrate pnpm, yarn, or bun installs.
 					if (installMethod === "npm") {
@@ -1329,8 +1453,12 @@ export async function handlePackageCommand(
 								? 'powershell -c "irm https://pi.dev/install.ps1 | iex"'
 								: "curl -fsSL https://pi.dev/install.sh | sh";
 						console.log();
-						console.log(chalk.yellow(`This npm installation of ${APP_NAME} does not pin its dependencies.`));
-						console.log(chalk.yellow("Run the installer to migrate to a managed installation that does:"));
+						console.log(
+							chalk.yellow(
+								t("This npm installation of {app} does not pin its dependencies.", { app: APP_NAME }),
+							),
+						);
+						console.log(chalk.yellow(t("Run the installer to migrate to a managed installation that does:")));
 						console.log();
 						console.log(`  ${chalk.bold(installerCommand)}`);
 					}
@@ -1339,8 +1467,8 @@ export async function handlePackageCommand(
 			}
 		}
 	} catch (error: unknown) {
-		const message = error instanceof Error ? error.message : "Unknown package command error";
-		console.error(chalk.red(`Error: ${message}`));
+		const message = error instanceof Error ? error.message : t("Unknown package command error");
+		console.error(chalk.red(t("Error: {error}", { error: message })));
 		process.exitCode = 1;
 		return true;
 	}

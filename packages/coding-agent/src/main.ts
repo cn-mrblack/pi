@@ -68,6 +68,8 @@ import { printTimings, resetTimings, time } from "./core/timings.ts";
 import { hasTrustRequiringProjectResources, ProjectTrustStore } from "./core/trust-manager.ts";
 import { builtInExtensions } from "./extensions/index.ts";
 import { loadMcpCommand } from "./extensions/mcp/cli.lazy.ts";
+import { resolveLocale, setLocale } from "./i18n/locale.ts";
+import { t } from "./i18n/translate.ts";
 import { runMigrations, showDeprecationWarnings } from "./migrations.ts";
 import { writeDiagnosticsToStderr } from "./modes/diagnostics-stderr.ts";
 import { InteractiveMode, runPrintMode, runRpcMode } from "./modes/index.ts";
@@ -76,8 +78,6 @@ import { validateThemeJson } from "./modes/interactive/theme/theme-schema.ts";
 import { cleanupManagedInstall, handleConfigCommand, handlePackageCommand } from "./package-manager-cli.ts";
 import { isLocalPath, normalizePath, resolvePath } from "./utils/paths.ts";
 import { cleanupWindowsSelfUpdateQuarantine } from "./utils/windows-self-update.ts";
-
-const EXTENSION_LOAD_FAILURE_HINT = `Hint: Start without extensions using "${APP_NAME} -ne".`;
 
 /**
  * Read all content from piped stdin.
@@ -182,8 +182,8 @@ async function runAuthCommand(args: string[]): Promise<boolean> {
 	try {
 		command = parseAuthCommand(args);
 	} catch (error) {
-		const message = error instanceof AuthCommandError ? error.message : "Failed to parse auth command";
-		console.error(chalk.red(`Error: ${message}`));
+		const message = error instanceof AuthCommandError ? error.message : t("Failed to parse auth command");
+		console.error(chalk.red(t("Error: {error}", { error: message })));
 		process.exitCode = 1;
 		return true;
 	}
@@ -191,9 +191,17 @@ async function runAuthCommand(args: string[]): Promise<boolean> {
 
 	const parsed = parseArgs(command.args);
 	if (parsed.unknownFlags.size > 0) {
-		const option = parsed.unknownFlags.keys().next().value;
-		console.error(chalk.red(`Unknown option --${option} for "${getAuthCommandName(command.kind)}".`));
-		console.error(chalk.dim(`Use "${APP_NAME} --help" or "${getAuthCommandUsage(command.kind)}".`));
+		const option = parsed.unknownFlags.keys().next().value!;
+		console.error(
+			chalk.red(
+				t('Unknown option --{option} for "{command}".', { option, command: getAuthCommandName(command.kind) }),
+			),
+		);
+		console.error(
+			chalk.dim(
+				t('Use "{help}" or "{usage}".', { help: `${APP_NAME} --help`, usage: getAuthCommandUsage(command.kind) }),
+			),
+		);
 		process.exitCode = 1;
 		return true;
 	}
@@ -244,7 +252,7 @@ async function runAuthCommand(args: string[]): Promise<boolean> {
 		process.exitCode = result.status === "ready" ? 0 : result.status === "not_ready" ? 1 : 2;
 	} catch (error) {
 		const message = error instanceof AuthCommandError ? error.message : "Failed to resolve credential";
-		console.error(chalk.red(`Error: ${message}`));
+		console.error(chalk.red(t("Error: {error}", { error: message })));
 		process.exitCode = command.kind === "check" ? 2 : 1;
 	}
 	return true;
@@ -349,7 +357,9 @@ function validateForkFlags(parsed: Args): void {
 	].filter((flag): flag is string => flag !== undefined);
 
 	if (conflictingFlags.length > 0) {
-		console.error(chalk.red(`Error: --fork cannot be combined with ${conflictingFlags.join(", ")}`));
+		console.error(
+			chalk.red(t("Error: --fork cannot be combined with {flags}", { flags: conflictingFlags.join(", ") })),
+		);
 		process.exit(1);
 	}
 }
@@ -364,7 +374,9 @@ function validateSessionIdFlags(parsed: Args): void {
 	].filter((flag): flag is string => flag !== undefined);
 
 	if (conflictingFlags.length > 0) {
-		console.error(chalk.red(`Error: --session-id cannot be combined with ${conflictingFlags.join(", ")}`));
+		console.error(
+			chalk.red(t("Error: --session-id cannot be combined with {flags}", { flags: conflictingFlags.join(", ") })),
+		);
 		process.exit(1);
 	}
 
@@ -372,7 +384,7 @@ function validateSessionIdFlags(parsed: Args): void {
 		assertValidSessionId(parsed.sessionId);
 	} catch (error: unknown) {
 		const message = error instanceof Error ? error.message : String(error);
-		console.error(chalk.red(`Error: ${message}`));
+		console.error(chalk.red(t("Error: {error}", { error: message })));
 		process.exit(1);
 	}
 }
@@ -382,7 +394,7 @@ function openSessionOrExit(path: string, sessionDir?: string): SessionManager {
 		return SessionManager.open(path, sessionDir);
 	} catch (error: unknown) {
 		const message = error instanceof Error ? error.message : String(error);
-		console.error(chalk.red(`Error: ${message}`));
+		console.error(chalk.red(t("Error: {error}", { error: message })));
 		process.exit(1);
 	}
 }
@@ -392,7 +404,7 @@ function forkSessionOrExit(sourcePath: string, cwd: string, sessionDir?: string,
 		return SessionManager.forkFrom(sourcePath, cwd, sessionDir, { id: sessionId });
 	} catch (error: unknown) {
 		const message = error instanceof Error ? error.message : String(error);
-		console.error(chalk.red(`Error: ${message}`));
+		console.error(chalk.red(t("Error: {error}", { error: message })));
 		process.exit(1);
 	}
 }
@@ -411,7 +423,7 @@ export async function createSessionManager(
 		if (parsed.sessionId) {
 			const existingTarget = findLocalSessionByExactId(parsed.sessionId, cwd, sessionDir);
 			if (existingTarget) {
-				console.error(chalk.red(`Session already exists with id '${parsed.sessionId}'`));
+				console.error(chalk.red(t("Session already exists with id '{id}'", { id: parsed.sessionId })));
 				process.exit(1);
 			}
 		}
@@ -425,7 +437,7 @@ export async function createSessionManager(
 				return forkSessionOrExit(resolved.path, cwd, sessionDir, parsed.sessionId);
 
 			case "not_found":
-				console.error(chalk.red(`No session found matching '${resolved.arg}'`));
+				console.error(chalk.red(t("No session found matching '{session}'", { session: resolved.arg })));
 				process.exit(1);
 		}
 	}
@@ -439,17 +451,17 @@ export async function createSessionManager(
 				return openSessionOrExit(resolved.path, sessionDir);
 
 			case "global": {
-				console.log(chalk.yellow(`Session found in different project: ${resolved.cwd}`));
-				const shouldFork = await promptConfirm("Fork this session into current directory?");
+				console.log(chalk.yellow(t("Session found in different project: {cwd}", { cwd: resolved.cwd })));
+				const shouldFork = await promptConfirm(t("Fork this session into current directory?"));
 				if (!shouldFork) {
-					console.log(chalk.dim("Aborted."));
+					console.log(chalk.dim(t("Aborted.")));
 					process.exit(0);
 				}
 				return forkSessionOrExit(resolved.path, cwd, sessionDir);
 			}
 
 			case "not_found":
-				console.error(chalk.red(`No session found matching '${resolved.arg}'`));
+				console.error(chalk.red(t("No session found matching '{session}'", { session: resolved.arg })));
 				process.exit(1);
 		}
 	}
@@ -462,7 +474,7 @@ export async function createSessionManager(
 				settingsManager,
 			);
 			if (!selectedPath) {
-				console.log(chalk.dim("No session selected"));
+				console.log(chalk.dim(t("No session selected")));
 				process.exit(0);
 			}
 			return SessionManager.open(selectedPath, sessionDir);
@@ -482,7 +494,9 @@ export async function createSessionManager(
 		}
 		console.error(
 			chalk.yellow(
-				`Warning: No project session found with id '${parsed.sessionId}'; creating a new session with that id.`,
+				t("Warning: No project session found with id '{id}'; creating a new session with that id.", {
+					id: parsed.sessionId,
+				}),
 			),
 		);
 	}
@@ -605,11 +619,14 @@ export interface MainOptions {
 
 export async function main(cliArgs: string[], options?: MainOptions) {
 	resetTimings();
+	// Early argument errors (--agent-dir, a deleted cwd) render before settings load: PI_LANG and the system
+	// locale apply now, and the language setting refines the locale once bootstrap reads it.
+	setLocale(resolveLocale(process.env));
 	// First, before anything reads the agent dir, and before subcommands are recognized so the flag works with them.
 	// Modules have already loaded at this point: a value they cached from getAgentDir() at load ignores the flag.
 	const agentDirArg = applyAgentDirArg(cliArgs);
 	if (agentDirArg.kind === "error") {
-		console.error(chalk.red(`Error: ${agentDirArg.message}`));
+		console.error(chalk.red(t("Error: {error}", { error: agentDirArg.message })));
 		process.exit(1);
 	}
 	const args = agentDirArg.args;
@@ -642,7 +659,7 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
 		console.error(
 			chalk.red(
-				"Error: The current working directory no longer exists. Change to an existing directory and try again.",
+				t("Error: The current working directory no longer exists. Change to an existing directory and try again."),
 			),
 		);
 		process.exit(1);
@@ -651,6 +668,8 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 	const bootstrapSettingsManager = SettingsManager.create(cwd, agentDir, { projectTrusted: false });
 	applyHttpProxySettings(bootstrapSettingsManager.getGlobalSettings().httpProxy);
 	configureHttpDispatcher();
+	// Set the UI locale before anything renders user-facing text: package commands and startup dialogs follow.
+	setLocale(resolveLocale(process.env, bootstrapSettingsManager.getLanguage()));
 
 	if (await handlePackageCommand(args, { extensionFactories })) {
 		const exitCode = process.exitCode ?? 0;
@@ -679,7 +698,7 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 	if (parsed.diagnostics.length > 0) {
 		for (const d of parsed.diagnostics) {
 			const color = d.type === "error" ? chalk.red : chalk.yellow;
-			console.error(color(`${d.type === "error" ? "Error" : "Warning"}: ${d.message}`));
+			console.error(color(`${d.type === "error" ? t("Error") : t("Warning")}: ${d.message}`));
 		}
 		if (parsed.diagnostics.some((d) => d.type === "error")) {
 			process.exit(1);
@@ -698,11 +717,11 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 			const outputPath = parsed.messages.length > 0 ? parsed.messages[0] : undefined;
 			result = await exportFromFile(parsed.export, outputPath);
 		} catch (error: unknown) {
-			const message = error instanceof Error ? error.message : "Failed to export session";
-			console.error(chalk.red(`Error: ${message}`));
+			const message = error instanceof Error ? error.message : t("Failed to export session");
+			console.error(chalk.red(t("Error: {error}", { error: message })));
 			process.exit(1);
 		}
-		console.log(`Exported to: ${result}`);
+		console.log(t("Exported to: {path}", { path: result }));
 		process.exit(0);
 	}
 
@@ -713,7 +732,7 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 	}
 
 	if (parsed.mode === "rpc" && parsed.fileArgs.length > 0) {
-		console.error(chalk.red("Error: @file arguments are not supported in RPC mode"));
+		console.error(chalk.red(t("Error: @file arguments are not supported in RPC mode")));
 		process.exit(1);
 	}
 
@@ -777,7 +796,7 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 	if (parsed.name !== undefined) {
 		const name = normalizeSessionName(parsed.name);
 		if (name === undefined) {
-			console.error(chalk.red("Error: --name requires a non-empty value"));
+			console.error(chalk.red(t("Error: --name requires a non-empty value")));
 			process.exit(1);
 		}
 		sessionManager.appendSessionInfo(name);
@@ -1014,7 +1033,7 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 	}
 	if (hasRuntimeErrors) {
 		if (runtime.diagnostics.some((diagnostic) => diagnostic.message.includes("Failed to load extension"))) {
-			console.error(chalk.yellow(EXTENSION_LOAD_FAILURE_HINT));
+			console.error(chalk.yellow(t('Hint: Start without extensions using "{app} -ne".', { app: APP_NAME })));
 		}
 		process.exit(1);
 	}
@@ -1027,7 +1046,7 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 
 	const startupBenchmark = isTruthyEnvFlag(process.env.PI_STARTUP_BENCHMARK);
 	if (startupBenchmark && appMode !== "interactive") {
-		console.error(chalk.red("Error: PI_STARTUP_BENCHMARK only supports interactive mode"));
+		console.error(chalk.red(t("Error: PI_STARTUP_BENCHMARK only supports interactive mode")));
 		process.exit(1);
 	}
 

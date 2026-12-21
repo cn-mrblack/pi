@@ -14,6 +14,7 @@ import {
 	type Model,
 	type ModelsSimpleStreamOptions,
 } from "@earendil-works/pi-ai";
+import { t } from "../i18n/translate.ts";
 import type { ModelRuntime } from "./model-runtime.ts";
 import type { SessionEntry, SessionManager, UsageEntry } from "./session-manager.ts";
 import type { CacheWarmingMode } from "./settings-manager.ts";
@@ -111,14 +112,14 @@ export class CacheWarmer {
 	}
 
 	get status(): CacheWarmingStatus {
-		if (this.getMode() === "off") return { state: "inactive", reason: "cache warming disabled" };
+		if (this.getMode() === "off") return { state: "inactive", reason: t("cache warming disabled") };
 		const run = this.run;
 		if (!run) return this.inactive;
-		if (!run.isCurrent()) return { state: "inactive", reason: "conversation context changed" };
+		if (!run.isCurrent()) return { state: "inactive", reason: t("conversation context changed") };
 		const decision = this.evaluate(run);
 		const refreshing = run.timer === undefined;
 		if (!decision.economicsAvailable && !refreshing) {
-			return { state: "inactive", reason: "cache economics unavailable" };
+			return { state: "inactive", reason: t("cache economics unavailable") };
 		}
 		return {
 			state: refreshing ? "refreshing" : "scheduled",
@@ -133,7 +134,7 @@ export class CacheWarmer {
 		this.clearRun();
 		const mode = this.getMode();
 		if (mode === "off") {
-			this.stop("cache warming disabled");
+			this.stop(t("cache warming disabled"));
 			return;
 		}
 		if (!isCacheWarmingReplayable(request.model, request.options)) {
@@ -173,7 +174,7 @@ export class CacheWarmer {
 		const run = this.run;
 		if (!run) return;
 		if (this.getMode() === "streaming") {
-			this.stop("agent run settled");
+			this.stop(t("agent run settled"));
 			return;
 		}
 		run.phase = "idle";
@@ -247,10 +248,10 @@ export class CacheWarmer {
 		const extensionOverride = action !== decision.action;
 		if (action === "stop") {
 			const reason = extensionOverride
-				? "stopped by extension"
+				? t("stopped by extension")
 				: decision.economicsAvailable
-					? "expected savings below threshold"
-					: "cache economics unavailable";
+					? t("expected savings below threshold")
+					: t("cache economics unavailable");
 			this.stop(reason, { decision, extensionOverride });
 			return;
 		}
@@ -279,13 +280,13 @@ export class CacheWarmer {
 
 	private refreshDeadlineMissed(run: ActiveRun): boolean {
 		if (Date.now() <= run.refreshDeadlineAt) return false;
-		this.stop("cache refresh deadline missed");
+		this.stop(t("cache refresh deadline missed"));
 		return true;
 	}
 
 	private validateRun(run: ActiveRun): boolean {
 		if (this.run !== run) return false;
-		const reason = this.getModeStopReason(run) ?? (!run.isCurrent() ? "conversation context changed" : undefined);
+		const reason = this.getModeStopReason(run) ?? (!run.isCurrent() ? t("conversation context changed") : undefined);
 		if (!reason) return true;
 		this.stop(reason);
 		return false;
@@ -293,8 +294,8 @@ export class CacheWarmer {
 
 	private getModeStopReason(run: ActiveRun): string | undefined {
 		const mode = this.getMode();
-		if (mode === "off") return "cache warming disabled";
-		if (mode === "streaming" && run.phase === "idle") return "agent run settled";
+		if (mode === "off") return t("cache warming disabled");
+		if (mode === "streaming" && run.phase === "idle") return t("agent run settled");
 		return undefined;
 	}
 
@@ -308,18 +309,23 @@ function formatDollars(value: number): string {
 }
 
 function formatCacheWarmingEconomics(decision: CacheWarmingDecision): string {
-	if (!decision.economicsAvailable) return "cache economics unavailable";
+	if (!decision.economicsAvailable) return t("cache economics unavailable");
 	const probability = Math.round(decision.continuationProbability * 100);
 	const probabilityText =
 		decision.phase === "streaming"
-			? `${probability}% continuation probability while agent is running`
-			: `${probability}% continuation probability`;
+			? t("{probability}% continuation probability while agent is running", { probability })
+			: t("{probability}% continuation probability", { probability });
 	const comparison = decision.action === "warm" ? ">=" : "<";
-	return `${probabilityText}, expected savings ${formatDollars(decision.expectedSavings)} ${comparison} $${CACHE_WARMING_MINIMUM_EXPECTED_SAVINGS.toFixed(3)}`;
+	return t("{text}, expected savings {savings} {comparison} {minimum}", {
+		text: probabilityText,
+		savings: formatDollars(decision.expectedSavings),
+		comparison,
+		minimum: `$${CACHE_WARMING_MINIMUM_EXPECTED_SAVINGS.toFixed(3)}`,
+	});
 }
 
 function formatCacheWarmingDecisionTime(nextWarmAt: number | undefined, now: number): string {
-	if (nextWarmAt === undefined || nextWarmAt <= now) return "Decision now";
+	if (nextWarmAt === undefined || nextWarmAt <= now) return t("Decision now");
 	let remainingSeconds = Math.ceil((nextWarmAt - now) / 1000);
 	const hours = Math.floor(remainingSeconds / 3600);
 	remainingSeconds %= 3600;
@@ -329,7 +335,7 @@ function formatCacheWarmingDecisionTime(nextWarmAt: number | undefined, now: num
 	if (hours > 0) parts.push(`${hours}h`);
 	if (minutes > 0) parts.push(`${minutes}m`);
 	if (seconds > 0 || parts.length === 0) parts.push(`${seconds}s`);
-	return `Decision in ${parts.join(" ")}`;
+	return t("Decision in {time}", { time: parts.join(" ") });
 }
 
 /** One-line status for `/session`. */
@@ -338,13 +344,13 @@ export function formatCacheWarmingStatus(status: CacheWarmingStatus, now = Date.
 	// A decision is attached once pi (or an extension) acted on it; "inactive"
 	// without one never got that far.
 	if (!decision || (status.state === "inactive" && !decision.economicsAvailable && !status.extensionOverride)) {
-		return `Inactive (${status.reason ?? "unknown reason"})`;
+		return t("Inactive ({reason})", { reason: status.reason ?? t("unknown reason") });
 	}
 	const details = status.extensionOverride
-		? `extension override, ${formatCacheWarmingEconomics(decision)}`
+		? `${t("extension override")}, ${formatCacheWarmingEconomics(decision)}`
 		: `${formatCacheWarmingEconomics(decision)} -> ${decision.action}`;
-	if (status.state === "inactive") return `Stopped (${details})`;
-	if (status.state === "refreshing") return `Warming cache (${details})`;
+	if (status.state === "inactive") return t("Stopped ({details})", { details });
+	if (status.state === "refreshing") return t("Warming cache ({details})", { details });
 	return `${formatCacheWarmingDecisionTime(status.nextWarmAt, now)} (${details})`;
 }
 
@@ -352,5 +358,5 @@ export function formatCacheWarmingStatus(status: CacheWarmingStatus, now = Date.
 export function formatCacheWarmingUsage(totalCost: number, note?: string): string {
 	const noteText = note ? ` (${note})` : "";
 	const cost = totalCost.toFixed(6).replace(/(\.\d{3}\d*?)0+$/, "$1");
-	return `Cache warmed${noteText}: $${cost}`;
+	return t("Cache warmed{note}: {cost}", { note: noteText, cost: `$${cost}` });
 }

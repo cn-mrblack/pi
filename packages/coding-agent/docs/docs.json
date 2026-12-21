@@ -201,6 +201,213 @@
           "path": "message-types.md"
         }
       ]
+    },
+    {
+      "title": "中文文档",
+      "items": [
+        {
+          "title": "开始使用",
+          "items": [
+            {
+              "title": "概览",
+              "path": "zh/index.md"
+            },
+            {
+              "title": "快速上手",
+              "path": "zh/quickstart.md"
+            },
+            {
+              "title": "Pi 的工作方式",
+              "path": "zh/how-pi-works.md"
+            }
+          ]
+        },
+        {
+          "title": "指南",
+          "items": [
+            {
+              "title": "运行 Pi",
+              "items": [
+                {
+                  "title": "在终端中使用 Pi",
+                  "path": "zh/usage.md"
+                },
+                {
+                  "title": "选择模型",
+                  "path": "zh/models.md"
+                },
+                {
+                  "title": "会话与上下文",
+                  "path": "zh/sessions.md"
+                },
+                {
+                  "title": "安全地运行 Pi",
+                  "path": "zh/security.md"
+                },
+                {
+                  "title": "在隔离环境中运行 Pi",
+                  "path": "zh/containerization.md"
+                },
+                {
+                  "title": "使用 llama.cpp 运行本地模型",
+                  "path": "zh/llama-cpp.md"
+                },
+                {
+                  "title": "在 NVIDIA RTX 上用 llama.cpp 运行 Pi",
+                  "path": "zh/nvidia-rtx-llama-cpp.md"
+                },
+                {
+                  "title": "配置你的终端",
+                  "path": "zh/terminal-setup.md"
+                },
+                {
+                  "title": "配置 shell 命令",
+                  "path": "zh/shell-aliases.md"
+                },
+                {
+                  "title": "在 tmux 中运行 Pi",
+                  "path": "zh/tmux.md"
+                },
+                {
+                  "title": "在 Windows 上运行 Pi",
+                  "path": "zh/windows.md"
+                },
+                {
+                  "title": "在 Android 上用 Termux 运行 Pi",
+                  "path": "zh/termux.md"
+                }
+              ]
+            },
+            {
+              "title": "定制 Pi",
+              "items": [
+                {
+                  "title": "配置",
+                  "path": "zh/configuration.md"
+                },
+                {
+                  "title": "提示模板",
+                  "path": "zh/prompt-templates.md"
+                },
+                {
+                  "title": "技能",
+                  "path": "zh/skills.md"
+                },
+                {
+                  "title": "用主题自定义 Pi",
+                  "path": "zh/themes.md"
+                },
+                {
+                  "title": "Pi 包",
+                  "path": "zh/packages.md"
+                },
+                {
+                  "title": "MCP 服务器",
+                  "path": "zh/mcp.md"
+                }
+              ]
+            },
+            {
+              "title": "自动化或嵌入 Pi",
+              "items": [
+                {
+                  "title": "扩展",
+                  "path": "zh/extensions.md"
+                },
+                {
+                  "title": "自定义提供商",
+                  "path": "zh/custom-provider.md"
+                },
+                {
+                  "title": "虚拟模型",
+                  "path": "zh/virtual-models.md"
+                },
+                {
+                  "title": "终端 UI",
+                  "path": "zh/tui.md"
+                },
+                {
+                  "title": "CLI 集成",
+                  "path": "zh/cli-integration.md"
+                },
+                {
+                  "title": "SDK",
+                  "path": "zh/sdk.md"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "参考",
+          "items": [
+            {
+              "title": "命令行参考",
+              "path": "zh/cli.md"
+            },
+            {
+              "title": "Codemode",
+              "path": "zh/codemode.md"
+            },
+            {
+              "title": "斜杠命令",
+              "path": "zh/slash-commands.md"
+            },
+            {
+              "title": "设置参考",
+              "path": "zh/settings.md"
+            },
+            {
+              "title": "模型配置参考",
+              "path": "zh/models-configuration.md"
+            },
+            {
+              "title": "环境变量",
+              "path": "zh/environment-variables.md"
+            },
+            {
+              "title": "键绑定参考",
+              "path": "zh/keybindings.md"
+            },
+            {
+              "title": "提供商",
+              "path": "zh/providers.md"
+            },
+            {
+              "title": "订阅",
+              "path": "zh/subscriptions.md"
+            },
+            {
+              "title": "会话格式",
+              "path": "zh/session-format.md"
+            },
+            {
+              "title": "压缩参考",
+              "path": "zh/compaction.md"
+            },
+            {
+              "title": "JSON 事件流",
+              "path": "zh/json.md"
+            },
+            {
+              "title": "RPC 模式",
+              "path": "zh/rpc.md"
+            },
+            {
+              "title": "RPC 命令",
+              "path": "zh/rpc-commands.md"
+            },
+            {
+              "title": "RPC 扩展 UI",
+              "path": "zh/rpc-extension-ui.md"
+            },
+            {
+              "title": "消息类型",
+              "path": "zh/message-types.md"
+            }
+          ]
+        }
+      ]
     }
   ],
   "redirects": [

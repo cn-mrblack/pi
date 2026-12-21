@@ -9,6 +9,7 @@
 import type { AssistantMessage, ImageContent } from "@earendil-works/pi-ai";
 import type { AgentSessionRuntime } from "../core/agent-session-runtime.ts";
 import { flushRawStdout, waitForRawStdoutBackpressure, writeRawStdout } from "../core/output-guard.ts";
+import { t } from "../i18n/translate.ts";
 import { killTrackedDetachedChildren } from "../utils/shell.ts";
 import { writeDiagnosticsToStderr } from "./diagnostics-stderr.ts";
 import { toJsonEvent } from "./json-event.ts";
@@ -119,7 +120,8 @@ export async function runPrintMode(runtimeHost: AgentSessionRuntime, options: Pr
 				},
 			},
 			onError: (err) => {
-				console.error(`Extension error (${err.extensionPath}): ${err.error}`);
+				// The extension's own message stays as written; only the frame translates.
+				console.error(t("Extension error ({path}): {error}", { path: err.extensionPath, error: err.error }));
 			},
 		});
 	};
@@ -149,7 +151,7 @@ export async function runPrintMode(runtimeHost: AgentSessionRuntime, options: Pr
 			if (lastMessage?.role === "assistant") {
 				const assistantMsg = lastMessage as AssistantMessage;
 				if (assistantMsg.stopReason === "error" || assistantMsg.stopReason === "aborted") {
-					console.error(assistantMsg.errorMessage || `Request ${assistantMsg.stopReason}`);
+					console.error(assistantMsg.errorMessage || t("Request {reason}", { reason: assistantMsg.stopReason }));
 					exitCode = 1;
 				} else {
 					for (const content of assistantMsg.content) {
@@ -158,7 +160,7 @@ export async function runPrintMode(runtimeHost: AgentSessionRuntime, options: Pr
 						}
 					}
 					if (assistantMsg.stopReason === "length") {
-						console.error("Response was truncated: the model reached its output token limit.");
+						console.error(t("Response was truncated: the model reached its output token limit."));
 						exitCode = 1;
 					}
 				}

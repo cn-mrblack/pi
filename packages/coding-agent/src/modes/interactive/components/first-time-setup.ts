@@ -1,5 +1,6 @@
 import { Container, getKeybindings, Spacer, Text } from "@earendil-works/pi-tui";
 import { APP_NAME } from "../../../config.ts";
+import { t } from "../../../i18n/translate.ts";
 import { theme } from "../theme/theme.ts";
 import { DynamicBorder } from "./dynamic-border.ts";
 import { keyHint, rawKeyHint } from "./keybinding-hints.ts";
@@ -47,16 +48,22 @@ export class FirstTimeSetupComponent extends Container {
 		this.addChild(new Text(logo, 1, 0));
 		this.addChild(new Spacer(1));
 		this.addChild(
-			new Text(theme.fg("accent", theme.bold(`Welcome to ${APP_NAME}, the minimal coding agent.`)), 1, 0),
+			new Text(
+				theme.fg("accent", theme.bold(t("Welcome to {app}, the minimal coding agent.", { app: APP_NAME }))),
+				1,
+				0,
+			),
 		);
 		this.addChild(new Spacer(1));
 
-		this.addChild(new Text(theme.fg("text", FIRST_TIME_SETUP_QUESTION), 1, 0));
+		this.addChild(new Text(theme.fg("text", t(FIRST_TIME_SETUP_QUESTION)), 1, 0));
 		this.addChild(
 			new Text(
 				theme.fg(
 					"muted",
-					"Opting in stores a tracking identifier in settings.json and enables anonymous\nusage analytics. This helps us to better debug, reproduce, and resolve issues\nand bugs within Pi. You can observe what is shared using /privacy and make\nchanges anytime in settings.json.",
+					t(
+						"Opting in stores a tracking identifier in settings.json and enables anonymous\nusage analytics. This helps us to better debug, reproduce, and resolve issues\nand bugs within Pi. You can observe what is shared using /privacy and make\nchanges anytime in settings.json.",
+					),
 				),
 				1,
 				0,
@@ -64,18 +71,18 @@ export class FirstTimeSetupComponent extends Container {
 		);
 		this.addChild(new Spacer(1));
 		this.addOptionList(
-			ANALYTICS_OPTIONS.map((option) => option.label),
+			ANALYTICS_OPTIONS.map((option) => t(option.label)),
 			this.analyticsIndex,
 		);
 
 		this.addChild(new Spacer(1));
 		this.addChild(
 			new Text(
-				rawKeyHint("↑↓", "navigate") +
+				rawKeyHint("↑↓", t("navigate")) +
 					"  " +
-					keyHint("tui.select.confirm", "finish") +
+					keyHint("tui.select.confirm", t("finish")) +
 					"  " +
-					keyHint("tui.select.cancel", "skip setup"),
+					keyHint("tui.select.cancel", t("skip setup")),
 				1,
 				0,
 			),

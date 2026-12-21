@@ -16,6 +16,7 @@ import {
 } from "@earendil-works/pi-tui";
 import type { SessionTreeNode } from "../../../core/session-manager.ts";
 import { formatReadLineRange } from "../../../core/tools/render-utils.ts";
+import { t } from "../../../i18n/translate.ts";
 import { shortenHomePath } from "../../../utils/paths.ts";
 import { theme } from "../theme/theme.ts";
 import { DynamicBorder } from "./dynamic-border.ts";
@@ -674,7 +675,7 @@ class TreeList implements Component {
 		const lines: string[] = [];
 
 		if (this.filteredNodes.length === 0) {
-			lines.push(truncateToWidth(theme.fg("muted", "  No entries found"), width));
+			lines.push(truncateToWidth(theme.fg("muted", `  ${t("No entries found")}`), width));
 			lines.push(truncateToWidth(theme.fg("muted", `  (0/0)${this.getStatusLabels()}`), width));
 			return lines;
 		}
@@ -1176,8 +1177,8 @@ class SearchLine implements Component, Focusable {
 
 		const query = this.treeList.getSearchQuery();
 		const line = query
-			? `  ${theme.fg("muted", "Type to search:")} ${theme.fg("accent", query)}`
-			: `  ${theme.fg("muted", "Type to search:")} `;
+			? `  ${theme.fg("muted", t("Type to search:"))} ${theme.fg("accent", query)}`
+			: `  ${theme.fg("muted", t("Type to search:"))} `;
 		if (!this.focused) return [truncateToWidth(line, width)];
 
 		const content = truncateToWidth(line, Math.max(0, width - 1));
@@ -1194,8 +1195,8 @@ class TreeHelp implements Component {
 	render(width: number): string[] {
 		const items = TREE_HELP_ITEMS.map(({ keys, label, labelFirst }) => {
 			const text = formatHelpKeys(keys);
-			if (!text) return label;
-			return labelFirst ? `${label} ${text}` : `${text} ${label}`;
+			if (!text) return t(label);
+			return labelFirst ? `${t(label)} ${text}` : `${text} ${t(label)}`;
 		});
 
 		const availableWidth = Math.max(1, width);
@@ -1311,11 +1312,11 @@ class LabelInput implements Component, Focusable {
 		const lines: string[] = [];
 		const indent = "  ";
 		const availableWidth = width - indent.length;
-		lines.push(truncateToWidth(`${indent}${theme.fg("muted", "Label (empty to remove):")}`, width));
+		lines.push(truncateToWidth(`${indent}${theme.fg("muted", t("Label (empty to remove):"))}`, width));
 		lines.push(...this.input.render(availableWidth).map((line) => truncateToWidth(`${indent}${line}`, width)));
 		lines.push(
 			truncateToWidth(
-				`${indent}${keyHint("tui.select.confirm", "save")}  ${keyHint("tui.select.cancel", "cancel")}`,
+				`${indent}${keyHint("tui.select.confirm", t("save"))}  ${keyHint("tui.select.cancel", t("cancel"))}`,
 				width,
 			),
 		);
@@ -1389,7 +1390,7 @@ export class TreeSelectorComponent extends Container implements Focusable {
 
 		this.addChild(new Spacer(1));
 		this.addChild(new DynamicBorder());
-		this.addChild(new Text(theme.bold("  Session Tree"), 1, 0));
+		this.addChild(new Text(theme.bold(`  ${t("Session Tree")}`), 1, 0));
 		this.addChild(new TreeHelp());
 		this.addChild(this.searchLine);
 		this.addChild(new DynamicBorder());

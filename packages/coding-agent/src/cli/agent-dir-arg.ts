@@ -6,6 +6,7 @@
 
 import { resolve } from "node:path";
 import { ENV_AGENT_DIR, expandTildePath } from "../config.ts";
+import { t } from "../i18n/translate.ts";
 
 /** The arguments without `--agent-dir <dir>`, and the directory it named (the last one wins). */
 export type AgentDirArg =
@@ -38,7 +39,7 @@ function takeAgentDirArg(args: string[]): AgentDirArg {
 			continue;
 		}
 		agentDir = args[++i];
-		if (!agentDir) return { kind: "error", message: "--agent-dir requires a directory" };
+		if (!agentDir) return { kind: "error", message: t("--agent-dir requires a directory") };
 	}
 	return { kind: "ok", args: rest, agentDir };
 }

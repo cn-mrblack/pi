@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { t } from "../i18n/translate.ts";
 
 export interface SessionCwdIssue {
 	sessionFile?: string;
@@ -33,12 +34,19 @@ export function getMissingSessionCwdIssue(
 }
 
 export function formatMissingSessionCwdError(issue: SessionCwdIssue): string {
-	const sessionFile = issue.sessionFile ? `\nSession file: ${issue.sessionFile}` : "";
-	return `Stored session working directory does not exist: ${issue.sessionCwd}${sessionFile}\nCurrent working directory: ${issue.fallbackCwd}`;
+	const sessionFile = issue.sessionFile ? `\n${t("Session file")}: ${issue.sessionFile}` : "";
+	return t(
+		"Stored session working directory does not exist: {sessionCwd}{sessionFile}\nCurrent working directory: {cwd}",
+		{
+			sessionCwd: issue.sessionCwd,
+			sessionFile,
+			cwd: issue.fallbackCwd,
+		},
+	);
 }
 
 export function formatMissingSessionCwdPrompt(issue: SessionCwdIssue): string {
-	return `Session cwd does not exist: ${issue.sessionCwd}`;
+	return t("Session cwd does not exist: {cwd}", { cwd: issue.sessionCwd });
 }
 
 /** How to open a session whose stored cwd is missing: run it in the current cwd once, or fork it there. */
@@ -49,9 +57,9 @@ export function getMissingSessionCwdOptions(
 	issue: SessionCwdIssue,
 ): Array<{ label: string; value: MissingSessionCwdChoice | undefined }> {
 	return [
-		{ label: `Continue in ${issue.fallbackCwd} (asks again next time)`, value: "continue" },
-		{ label: `Fork into ${issue.fallbackCwd} (new session ID, original kept)`, value: "fork" },
-		{ label: "Cancel", value: undefined },
+		{ label: t("Continue in {cwd} (asks again next time)", { cwd: issue.fallbackCwd }), value: "continue" },
+		{ label: t("Fork into {cwd} (new session ID, original kept)", { cwd: issue.fallbackCwd }), value: "fork" },
+		{ label: t("Cancel"), value: undefined },
 	];
 }
 

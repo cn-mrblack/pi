@@ -443,6 +443,12 @@ export const SettingsSchema = Type.Object(
 				description: 'WebSocket connect or open handshake timeout in milliseconds; 0 or "disabled" disables it.',
 			}),
 		),
+		language: Type.Optional(
+			Type.Union([Type.Literal("en"), Type.Literal("zh")], {
+				description:
+					"UI language of Pi's own messages. Unset follows the PI_LANG environment variable, then the system locale (LC_ALL, LC_MESSAGES, LANG); English is the fallback. Global setting only.",
+			}),
+		),
 		tuiMode: Type.Optional(
 			Type.Union([Type.Literal("regular"), Type.Literal("fullscreen")], {
 				default: SETTINGS_DEFAULTS.tuiMode,
@@ -515,6 +521,7 @@ export type PackageSource = Static<typeof PackageSourceSchema>;
 export type FullscreenExitOutput = NonNullable<SettingsInput["fullscreenExitOutput"]>;
 export type TuiMode = NonNullable<SettingsInput["tuiMode"]>;
 export type CacheWarmingMode = NonNullable<SettingsInput["cacheWarming"]>;
+export type Language = NonNullable<SettingsInput["language"]>;
 export interface Settings
 	extends Omit<SettingsInput, "queueMode" | "retry" | "showCacheMissNotices" | "skills" | "websockets"> {
 	retry?: RetrySettings;

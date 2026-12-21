@@ -1,6 +1,7 @@
 import { setKeybindings } from "@earendil-works/pi-tui";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { KeybindingsManager } from "../src/core/keybindings.ts";
+import { setLocale } from "../src/i18n/locale.ts";
 import {
 	type SettingsCallbacks,
 	type SettingsConfig,
@@ -84,6 +85,38 @@ describe("SettingsSelectorComponent", () => {
 		for (let i = 0; i < 3; i++) list.handleInput("\r");
 
 		expect(onSessionShareDestinationChange.mock.calls.flat()).toEqual(["gist", "radius", "auto"]);
+	});
+
+	it("cycles through interface languages", () => {
+		const onLanguageChange = vi.fn();
+		const config = {
+			language: "en",
+			warnings: {},
+			defaultModel: "not set",
+			availableDefaultModels: [],
+			availableThinkingLevels: [],
+			modelThinkingLevels: {},
+			availableThemes: [],
+		} as unknown as SettingsConfig;
+		const callbacks = { onLanguageChange } as unknown as SettingsCallbacks;
+
+		// Values are [Auto, English, 中文]: the endonyms stay untranslated in every locale.
+		const list = new SettingsSelectorComponent(config, callbacks).getSettingsList();
+		list.selectItem("language");
+		for (let i = 0; i < 3; i++) list.handleInput("\r");
+		expect(onLanguageChange.mock.calls.flat()).toEqual(["zh", undefined, "en"]);
+
+		// Under zh the Auto entry is 自动 and the reverse map still resolves every label.
+		setLocale("zh");
+		try {
+			onLanguageChange.mockClear();
+			const zhList = new SettingsSelectorComponent({ ...config, language: "zh" }, callbacks).getSettingsList();
+			zhList.selectItem("language");
+			for (let i = 0; i < 3; i++) zhList.handleInput("\r");
+			expect(onLanguageChange.mock.calls.flat()).toEqual([undefined, "en", "zh"]);
+		} finally {
+			setLocale("en");
+		}
 	});
 
 	it("toggles individual notices in the notices submenu", () => {

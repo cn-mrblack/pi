@@ -723,6 +723,19 @@
       ],
       "description": "WebSocket connect or open handshake timeout in milliseconds; 0 or \"disabled\" disables it."
     },
+    "language": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "en"
+        },
+        {
+          "type": "string",
+          "const": "zh"
+        }
+      ],
+      "description": "UI language of Pi's own messages. Unset follows the PI_LANG environment variable, then the system locale (LC_ALL, LC_MESSAGES, LANG); English is the fallback. Global setting only."
+    },
     "tuiMode": {
       "anyOf": [
         {

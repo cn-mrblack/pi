@@ -610,6 +610,9 @@ export const VERSION: string = pkg.version || "0.0.0";
 export const ENV_AGENT_DIR = `${APP_NAME.toUpperCase()}_CODING_AGENT_DIR`;
 export const ENV_SESSION_DIR = `${APP_NAME.toUpperCase()}_CODING_AGENT_SESSION_DIR`;
 
+// e.g., PI_LANG or TAU_LANG: UI language, ahead of the "language" setting and the system locale
+export const ENV_LANG = `${APP_NAME.toUpperCase()}_LANG`;
+
 export function expandTildePath(path: string): string {
 	return normalizePath(path);
 }

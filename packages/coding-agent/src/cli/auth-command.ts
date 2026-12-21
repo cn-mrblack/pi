@@ -1,5 +1,6 @@
 import type { AuthResult } from "@earendil-works/pi-ai";
 import { APP_NAME } from "../config.ts";
+import { t } from "../i18n/translate.ts";
 import type { Args } from "./args.ts";
 
 export type AuthCommandKind = "check" | "api_key" | "bearer_token";
@@ -37,36 +38,36 @@ export function isAuthCommandHelp(args: string[]): boolean {
 }
 
 export function printAuthCommandHelp(): void {
-	console.log(`Usage:
+	console.log(`${t("Usage:")}
   pi auth login <provider> [--api-key] [--no-browser]
   pi auth logout <provider>
   pi auth print-api-key [--provider <provider>] [--model <model>]
   pi auth print-bearer-token [--provider <provider>] [--model <model>] [--min-expiry <duration>]
   pi auth check [--provider <provider>] [--model <model>] [--json] [--credentials] [--no-refresh]
 
-Log in to and out of model providers, print their credentials for external clients, or check that they are ready.
-Credentials are stored in ~/.pi/agent/auth.json.
+${t("Log in to and out of model providers, print their credentials for external clients, or check that they are ready.")}
+${t("Credentials are stored in ~/.pi/agent/auth.json.")}
 
-Commands:
-  login <provider>        Sign in with an account in the browser, or save an API key, then exit
-  logout <provider>       Remove the stored credentials; environment variables and models.json stay
-  print-api-key           Print the resolved API key
-  print-bearer-token      Print a resolved OAuth bearer token (refreshes if expired)
-  check                   Print ready, not_ready, or invalid; exit with 0, 1, or 2
+${t("Commands:")}
+  login <provider>        ${t("Sign in with an account in the browser, or save an API key, then exit")}
+  logout <provider>       ${t("Remove the stored credentials; environment variables and models.json stay")}
+  print-api-key           ${t("Print the resolved API key")}
+  print-bearer-token      ${t("Print a resolved OAuth bearer token (refreshes if expired)")}
+  check                   ${t("Print ready, not_ready, or invalid; exit with 0, 1, or 2")}
 
-Options for print-api-key, print-bearer-token, and check (at least one is required):
-  --provider <provider>   Resolve credentials for a provider
-  --model <model>         Resolve credentials from a model
+${t("Options for print-api-key, print-bearer-token, and check (at least one is required):")}
+  --provider <provider>   ${t("Resolve credentials for a provider")}
+  --model <model>         ${t("Resolve credentials from a model")}
 
-Options for login:
-  --api-key               Save an API key instead of signing in with an account
-  --no-browser            Do not open a browser; use another sign-in method, e.g. device code
+${t("Options for login:")}
+  --api-key               ${t("Save an API key instead of signing in with an account")}
+  --no-browser            ${t("Do not open a browser; use another sign-in method, e.g. device code")}
 
-Other options:
-  --min-expiry <duration> Minimum remaining token lifetime for print-bearer-token, e.g. 30m or 1h
-  --json                  Print the check result as JSON
-  --credentials           Emit the credential from check, or include it in JSON output
-  --no-refresh            Do not refresh expired OAuth credentials during check`);
+${t("Other options:")}
+  --min-expiry <duration> ${t("Minimum remaining token lifetime for print-bearer-token, e.g. 30m or 1h")}
+  --json                  ${t("Print the check result as JSON")}
+  --credentials           ${t("Emit the credential from check, or include it in JSON output")}
+  --no-refresh            ${t("Do not refresh expired OAuth credentials during check")}`);
 }
 
 export function parseAuthCommand(args: string[]): AuthCommand | undefined {
@@ -82,7 +83,13 @@ export function parseAuthCommand(args: string[]): AuthCommand | undefined {
 					: undefined;
 	if (!kind) {
 		throw new AuthCommandError(
-			`Unknown auth command "${args[1] ?? ""}". Use "${APP_NAME} auth login", "${APP_NAME} auth logout", "${APP_NAME} auth print-api-key", "${APP_NAME} auth print-bearer-token", or "${APP_NAME} auth check".`,
+			t(
+				'Unknown auth command "{command}". Use "{app} auth login", "{app} auth logout", "{app} auth print-api-key", "{app} auth print-bearer-token", or "{app} auth check".',
+				{
+					command: args[1] ?? "",
+					app: APP_NAME,
+				},
+			),
 		);
 	}
 
@@ -95,17 +102,17 @@ export function parseAuthCommand(args: string[]): AuthCommand | undefined {
 		const arg = args[index];
 		if (arg === "--min-expiry") {
 			if (kind !== "bearer_token")
-				throw new AuthCommandError("--min-expiry is only supported by print-bearer-token");
+				throw new AuthCommandError(t("--min-expiry is only supported by print-bearer-token"));
 			const value = args[++index];
 			const match = value ? /^(\d+)(ms|s|m|h)$/iu.exec(value) : undefined;
-			if (!match) throw new AuthCommandError("--min-expiry must use a duration such as 30m or 1h");
+			if (!match) throw new AuthCommandError(t("--min-expiry must use a duration such as 30m or 1h"));
 			const amount = Number(match[1]);
 			const unit = match[2];
 			minExpiryMs = amount * (unit === "ms" ? 1 : unit === "s" ? 1_000 : unit === "m" ? 60_000 : 3_600_000);
 			continue;
 		}
 		if (arg === "--json" || arg === "--credentials" || arg === "--no-refresh") {
-			if (kind !== "check") throw new AuthCommandError(`${arg} is only supported by auth check`);
+			if (kind !== "check") throw new AuthCommandError(t("{flag} is only supported by auth check", { flag: arg }));
 			if (arg === "--json") json = true;
 			else if (arg === "--credentials") credentials = true;
 			else noRefresh = true;
@@ -123,20 +130,22 @@ export function validateAuthCommandArgs(args: Args, kind: AuthCommandKind): { pr
 	const provider = args.provider?.trim() || undefined;
 	const model = args.model?.trim() || undefined;
 	if (args.unknownFlags.size > 0) {
-		const option = args.unknownFlags.keys().next().value;
-		throw new AuthCommandError(`Unknown option --${option} for "${getAuthCommandName(kind)}".`);
+		const option = args.unknownFlags.keys().next().value!;
+		throw new AuthCommandError(
+			t('Unknown option --{option} for "{command}".', { option, command: getAuthCommandName(kind) }),
+		);
 	}
 	if (args.apiKey !== undefined || args.messages.length > 0 || args.fileArgs.length > 0) {
-		throw new AuthCommandError("Auth commands only accept --provider and --model");
+		throw new AuthCommandError(t("Auth commands only accept --provider and --model"));
 	}
 	if (kind === "check") {
 		if (!provider && !model) {
-			throw new AuthCommandError("Auth checks require --provider <provider> or --model <model>");
+			throw new AuthCommandError(t("Auth checks require --provider <provider> or --model <model>"));
 		}
 		return { provider, model };
 	}
 	if (!provider && !model) {
-		throw new AuthCommandError("Credential printing requires --provider <provider> or --model <model>");
+		throw new AuthCommandError(t("Credential printing requires --provider <provider> or --model <model>"));
 	}
 	return { provider, model };
 }

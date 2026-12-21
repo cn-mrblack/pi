@@ -15,6 +15,7 @@ import type {
 	CompactionModelOverride,
 	DefaultProjectTrust,
 	FullscreenExitOutput,
+	Language,
 	MermaidRenderingMode,
 	NoticeSettings,
 	PackageSource,
@@ -37,6 +38,7 @@ export type {
 	DefaultProjectTrust,
 	FullscreenExitOutput,
 	ImageSettings,
+	Language,
 	MarkdownSettings,
 	MermaidRenderingMode,
 	NoticeSettings,
@@ -1041,6 +1043,18 @@ export class SettingsManager {
 	setDefaultProjectTrust(defaultProjectTrust: DefaultProjectTrust): void {
 		this.globalSettings.defaultProjectTrust = defaultProjectTrust;
 		this.markModified("defaultProjectTrust");
+		this.save();
+	}
+
+	getLanguage(): Language | undefined {
+		const value = this.globalSettings.language;
+		// Settings files are user-written JSON: a value the schema rejects is diagnosed but kept, so narrow here.
+		return value === "en" || value === "zh" ? value : undefined;
+	}
+
+	setLanguage(language: Language | undefined): void {
+		this.globalSettings.language = language;
+		this.markModified("language");
 		this.save();
 	}
 

@@ -6,6 +6,7 @@ import { findMatchingProviders } from "../core/provider-matching.ts";
 import { RADIUS_PROVIDER_ID } from "../core/radius.ts";
 import { planRadiusMcpServer } from "../core/radius-mcp.ts";
 import { addMcpServerConfig } from "../extensions/mcp/config.ts";
+import { t } from "../i18n/translate.ts";
 import { displayUrl, webUrl } from "../utils/web-url.ts";
 
 import type { LoginTerminal } from "./auth-terminal.ts";
@@ -50,12 +51,12 @@ export async function runAuthLogin(args: string[], options: AuthLoginOptions): P
 			.filter((candidate) => candidate.auth.oauth || candidate.auth.apiKey?.login)
 			.map((candidate) => candidate.id)
 			.sort();
-		terminal.error(`Unknown provider "${replaceControlCharacters(providerRef)}".`);
-		terminal.error(`Providers: ${loginProviders.join(", ")}`);
+		terminal.error(t('Unknown provider "{provider}".', { provider: replaceControlCharacters(providerRef) }));
+		terminal.error(t("Providers: {providers}", { providers: loginProviders.join(", ") }));
 		return 1;
 	}
 	if (!terminal.interactive) {
-		terminal.error(`"${AUTH_LOGIN_USAGE}" requires an interactive terminal`);
+		terminal.error(t('"{usage}" requires an interactive terminal', { usage: AUTH_LOGIN_USAGE }));
 		return 1;
 	}
 
@@ -64,7 +65,8 @@ export async function runAuthLogin(args: string[], options: AuthLoginOptions): P
 		terminal.error(authType.message);
 		return 1;
 	}
-	const signedInLabel = provider.auth.oauth?.signedInLabel ?? `Logged in to ${provider.name}`;
+	const signedInLabel =
+		provider.auth.oauth?.signedInLabel ?? t("Logged in to {provider}", { provider: provider.name });
 	try {
 		await modelRuntime.login(
 			provider.id,
@@ -75,17 +77,26 @@ export async function runAuthLogin(args: string[], options: AuthLoginOptions): P
 	} catch (error: unknown) {
 		const message = error instanceof Error ? error.message : String(error);
 		if (error instanceof CredentialSynchronizationError) {
-			terminal.error(`${signedInLabel}, but local model state could not be synchronized: ${message}`);
+			terminal.error(
+				t("{label}, but local model state could not be synchronized: {error}", {
+					label: signedInLabel,
+					error: message,
+				}),
+			);
 		} else if (signal.aborted || message === "Login cancelled") {
-			terminal.error("Login cancelled.");
+			terminal.error(t("Login cancelled."));
 		} else {
-			terminal.error(`Failed to log in to ${provider.name}: ${message}`);
+			terminal.error(t("Failed to log in to {provider}: {error}", { provider: provider.name, error: message }));
 		}
 		return 1;
 	}
 
 	terminal.write(
-		`${authType.type === "oauth" ? signedInLabel : `Saved API key for ${provider.name}`}. Credentials saved to ${getAuthPath()}`,
+		t("{label}. Credentials saved to {path}", {
+			label:
+				authType.type === "oauth" ? signedInLabel : t("Saved API key for {provider}", { provider: provider.name }),
+			path: getAuthPath(),
+		}),
 	);
 	await refreshProviderCatalog(provider, modelRuntime, terminal, signal);
 	if (provider.id === RADIUS_PROVIDER_ID) configureRadiusMcpServer(provider, options);
@@ -95,7 +106,7 @@ export async function runAuthLogin(args: string[], options: AuthLoginOptions): P
 function parseLoginRequest(
 	args: string[],
 ): { type: "valid"; request: LoginRequest } | { type: "invalid"; message: string } {
-	const usage = { type: "invalid", message: `Usage: ${AUTH_LOGIN_USAGE}` } as const;
+	const usage = { type: "invalid", message: t("Usage: {usage}", { usage: AUTH_LOGIN_USAGE }) } as const;
 	const request: LoginRequest = { providerRef: "", apiKey: false, browser: true };
 	for (const arg of args) {
 		if (arg === "--api-key") request.apiKey = true;
@@ -105,7 +116,10 @@ function parseLoginRequest(
 	}
 	if (!request.providerRef) return usage;
 	if (request.apiKey && !request.browser) {
-		return { type: "invalid", message: "--no-browser only applies to account sign-in; omit it with --api-key." };
+		return {
+			type: "invalid",
+			message: t("--no-browser only applies to account sign-in; omit it with --api-key."),
+		};
 	}
 	return { type: "valid", request };
 }
@@ -122,10 +136,20 @@ function selectAuthType(
 	if (!apiKey && provider.auth.oauth) return { type: "oauth" };
 	if (hasApiKeyLogin) return { type: "api_key" };
 	if (apiKey && provider.auth.oauth) {
-		return { type: "unavailable", message: `${provider.name} has no API key login. Omit --api-key to sign in.` };
+		return {
+			type: "unavailable",
+			message: t("{provider} has no API key login. Omit --api-key to sign in.", { provider: provider.name }),
+		};
 	}
-	const method = provider.auth.apiKey?.name ?? "ambient credentials";
-	return { type: "unavailable", message: `${provider.name} is configured outside ${APP_NAME} (${method}).` };
+	const method = provider.auth.apiKey?.name ?? t("ambient credentials");
+	return {
+		type: "unavailable",
+		message: t("{provider} is configured outside {app} ({method}).", {
+			provider: provider.name,
+			app: APP_NAME,
+			method,
+		}),
+	};
 }
 
 /** Adapt provider prompts and events to the command's selected sign-in method. */
@@ -171,7 +195,7 @@ function createLoginInteraction(
 		},
 		notify(event) {
 			if (event.type === "auth_url") {
-				terminal.write(`Open this URL to sign in:\n  ${displayUrl(event.url)}`);
+				terminal.write(`${t("Open this URL to sign in:")}\n  ${displayUrl(event.url)}`);
 				if (event.instructions) terminal.write(event.instructions);
 				const target = webUrl(event.url);
 				if (target !== undefined && request.browser) terminal.openUrl(target);
@@ -179,18 +203,25 @@ function createLoginInteraction(
 				const rerun = `"${APP_NAME} auth login ${providerId} --no-browser"`;
 				const [onlyMethod, ...moreMethods] = skippedMethods;
 				if (onlyMethod !== undefined && moreMethods.length === 0) {
-					terminal.write(`To use "${onlyMethod}" instead, run ${rerun}`);
+					terminal.write(t('To use "{method}" instead, run {command}', { method: onlyMethod, command: rerun }));
 				} else if (onlyMethod !== undefined) {
 					const labels = skippedMethods.map((label) => `"${label}"`).join(", ");
-					terminal.write(`Other sign-in methods: ${labels}. Run ${rerun} to choose one.`);
+					terminal.write(
+						t("Other sign-in methods: {methods}. Run {command} to choose one.", {
+							methods: labels,
+							command: rerun,
+						}),
+					);
 				}
 			} else if (event.type === "device_code") {
-				terminal.write(`Open ${displayUrl(event.verificationUri)} and enter code: ${event.userCode}`);
+				terminal.write(
+					t("Open {url} and enter code: {code}", { url: displayUrl(event.verificationUri), code: event.userCode }),
+				);
 				const target = webUrl(event.verificationUri);
 				if (target !== undefined && request.browser && event.openBrowserOnConfirm !== false) {
 					terminal.openUrl(target);
 				}
-				terminal.write("Waiting for authentication...");
+				terminal.write(t("Waiting for authentication..."));
 			} else if (event.type === "info") {
 				terminal.write(event.message);
 				for (const link of event.links ?? []) {
@@ -214,10 +245,10 @@ async function selectInTerminal(
 		terminal.write(`  ${index + 1}. ${option.label}${option.description ? ` - ${option.description}` : ""}`);
 	});
 	while (true) {
-		const answer = (await terminal.question(`Select 1-${options.length}: `, signal)).trim();
+		const answer = (await terminal.question(t("Select 1-{count}: ", { count: options.length }), signal)).trim();
 		const option = /^\d+$/u.test(answer) ? options[Number(answer) - 1] : undefined;
 		if (option) return option.id;
-		terminal.write(`Enter a number from 1 to ${options.length}.`);
+		terminal.write(t("Enter a number from 1 to {count}.", { count: options.length }));
 	}
 }
 
@@ -230,7 +261,12 @@ async function refreshProviderCatalog(
 ) {
 	// The login is saved by now, so Ctrl+C only skips the refresh.
 	const cancelled = () => {
-		terminal.write(`Skipped the ${provider.name} model catalog refresh; ${APP_NAME} refreshes it on next start.`);
+		terminal.write(
+			t("Skipped the {provider} model catalog refresh; {app} refreshes it on next start.", {
+				provider: provider.name,
+				app: APP_NAME,
+			}),
+		);
 	};
 	try {
 		const result = await modelRuntime.refresh({
@@ -241,11 +277,17 @@ async function refreshProviderCatalog(
 			cancelled();
 		} else if (result.aborted) {
 			terminal.write(
-				`The ${provider.name} model catalog refresh timed out; ${APP_NAME} refreshes it on next start.`,
+				t("The {provider} model catalog refresh timed out; {app} refreshes it on next start.", {
+					provider: provider.name,
+					app: APP_NAME,
+				}),
 			);
 		} else if (result.errors.size > 0) {
 			terminal.write(
-				`The ${provider.name} model catalog could not be refreshed; ${APP_NAME} retries on next start.`,
+				t("The {provider} model catalog could not be refreshed; {app} retries on next start.", {
+					provider: provider.name,
+					app: APP_NAME,
+				}),
 			);
 		}
 	} catch (error: unknown) {
@@ -254,7 +296,10 @@ async function refreshProviderCatalog(
 			return;
 		}
 		terminal.write(
-			`The ${provider.name} model catalog could not be refreshed: ${error instanceof Error ? error.message : String(error)}`,
+			t("The {provider} model catalog could not be refreshed: {error}", {
+				provider: provider.name,
+				error: error instanceof Error ? error.message : String(error),
+			}),
 		);
 	}
 }
@@ -270,9 +315,19 @@ function configureRadiusMcpServer(provider: Provider, options: AuthLoginOptions)
 	try {
 		const replaced = addMcpServerConfig(plan.mcpPath, plan.name, plan.config);
 		terminal.write(
-			`${replaced ? "Updated" : "Added"} MCP server "${plan.name}" in ${plan.mcpPath} to use the ${provider.name} login.`,
+			t('{verb} MCP server "{name}" in {path} to use the {provider} login.', {
+				verb: replaced ? t("Updated") : t("Added"),
+				name: plan.name,
+				path: plan.mcpPath,
+				provider: provider.name,
+			}),
 		);
 	} catch (error: unknown) {
-		terminal.error(`Could not update ${plan.mcpPath}: ${error instanceof Error ? error.message : String(error)}`);
+		terminal.error(
+			t("Could not update {path}: {error}", {
+				path: plan.mcpPath,
+				error: error instanceof Error ? error.message : String(error),
+			}),
+		);
 	}
 }

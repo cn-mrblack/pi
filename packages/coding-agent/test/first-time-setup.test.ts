@@ -2,11 +2,12 @@ import { setKeybindings } from "@earendil-works/pi-tui";
 import { mkdtempSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { shouldRunFirstTimeSetup } from "../src/cli/startup-ui.ts";
 import { ENV_AGENT_DIR } from "../src/config.ts";
 import { KeybindingsManager } from "../src/core/keybindings.ts";
 import { SettingsManager } from "../src/core/settings-manager.ts";
+import { setLocale } from "../src/i18n/locale.ts";
 import {
 	FirstTimeSetupComponent,
 	type FirstTimeSetupResult,
@@ -159,5 +160,30 @@ describe("FirstTimeSetupComponent", () => {
 		component.handleInput("\x1b");
 
 		expect(onCancel).toHaveBeenCalledOnce();
+	});
+});
+
+describe("FirstTimeSetupComponent under the zh locale", () => {
+	beforeAll(() => {
+		initTheme("dark");
+		setKeybindings(KeybindingsManager.create());
+		setLocale("zh");
+	});
+
+	afterAll(() => {
+		setLocale("en");
+	});
+
+	it("renders the welcome line, question and options in Chinese", () => {
+		const component = new FirstTimeSetupComponent({
+			onSubmit: vi.fn(),
+			onCancel: vi.fn(),
+		});
+
+		const output = component.render(80).join("\n");
+		expect(output).toContain("欢迎使用 pi —— 极简编程代理。");
+		expect(output).toContain("要加入匿名使用数据共享吗?");
+		expect(output).toContain("共享匿名使用数据");
+		expect(output).not.toContain("Opt-in to anonymous usage data sharing?");
 	});
 });

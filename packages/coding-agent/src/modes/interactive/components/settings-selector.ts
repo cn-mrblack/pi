@@ -19,6 +19,7 @@ import {
 	type CacheWarmingMode,
 	type DefaultProjectTrust,
 	type FullscreenExitOutput,
+	type Language,
 	type MermaidRenderingMode,
 	type NoticeSettings,
 	type QuietStartup,
@@ -26,6 +27,7 @@ import {
 	type TuiMode,
 	type WarningSettings,
 } from "../../../core/settings-manager.ts";
+import { t } from "../../../i18n/translate.ts";
 import {
 	getSettingsListTheme,
 	parseAutoThemeSetting,
@@ -39,6 +41,9 @@ import { SelectSubmenu, SteppedSubmenu, type SteppedSubmenuStep } from "./settin
 
 const MODEL_PICKER_LAYOUT = { minPrimaryColumnWidth: 12, maxPrimaryColumnWidth: 46 };
 
+// Language names are endonyms: the same in every locale, so they are never translated.
+const LANGUAGE_LABELS: Record<Language, string> = { en: "English", zh: "中文" };
+
 const THINKING_DESCRIPTIONS: Record<ThinkingLevel, string> = {
 	off: "No reasoning",
 	minimal: "Very brief reasoning",
@@ -49,15 +54,12 @@ const THINKING_DESCRIPTIONS: Record<ThinkingLevel, string> = {
 	max: "Maximum reasoning",
 };
 
+// English source labels; the constructor translates them into the cycle values and the reverse map.
 const DEFAULT_PROJECT_TRUST_LABELS: Record<DefaultProjectTrust, string> = {
 	ask: "Ask",
 	always: "Always trust",
 	never: "Never trust",
 };
-
-const DEFAULT_PROJECT_TRUST_BY_LABEL = new Map(
-	Object.entries(DEFAULT_PROJECT_TRUST_LABELS).map(([value, label]) => [label, value as DefaultProjectTrust]),
-);
 
 export interface SettingsConfig {
 	autoCompact: boolean;
@@ -92,6 +94,7 @@ export interface SettingsConfig {
 	outputPad: 0 | 1;
 	autocompleteMaxVisible: number;
 	quietStartup: QuietStartup;
+	language?: Language;
 	defaultProjectTrust: DefaultProjectTrust;
 	clearOnShrink: boolean;
 	showTerminalProgress: boolean;
@@ -132,6 +135,7 @@ export interface SettingsCallbacks {
 	onOutputPadChange: (padding: 0 | 1) => void;
 	onAutocompleteMaxVisibleChange: (maxVisible: number) => void;
 	onQuietStartupChange: (quiet: QuietStartup) => void;
+	onLanguageChange: (language: Language | undefined) => void;
 	onDefaultProjectTrustChange: (defaultProjectTrust: DefaultProjectTrust) => void;
 	onClearOnShrinkChange: (enabled: boolean) => void;
 	onShowTerminalProgressChange: (enabled: boolean) => void;
@@ -199,8 +203,8 @@ class ToggleSettingsSubmenu<K extends string> extends Container {
 
 		const items: SettingItem[] = toggles.map((toggle) => ({
 			id: toggle.key,
-			label: toggle.label,
-			description: toggle.description,
+			label: t(toggle.label),
+			description: t(toggle.description),
 			currentValue: (values[toggle.key] ?? defaults[toggle.key]) ? "true" : "false",
 			values: ["true", "false"],
 		}));
@@ -234,8 +238,8 @@ function modelDisplayLabel(model: Model<any>): string {
 
 function modelThinkingOverridesSummary(overrides: Record<string, ThinkingLevel>): string {
 	const count = Object.keys(overrides).length;
-	if (count === 0) return "none";
-	return `${count} configured`;
+	if (count === 0) return t("none");
+	return t("{count} configured", { count });
 }
 
 function modelItemLabel(model: Model<any>): string {
@@ -246,7 +250,7 @@ function themeItems(availableThemes: string[], currentTheme: string): SelectItem
 	return availableThemes.map((name) => ({
 		value: name,
 		label: `${name === currentTheme ? "✓ " : "  "}${name}`,
-		...(name === SYSTEM_THEME_NAME ? { description: "Theme created from your terminal's colors" } : {}),
+		...(name === SYSTEM_THEME_NAME ? { description: t("Theme created from your terminal's colors") } : {}),
 	}));
 }
 
@@ -261,8 +265,8 @@ function singleModeThemeItems(availableThemes: string[], currentTheme: string): 
 		...system,
 		{
 			value: AUTOMATIC_THEME_VALUE,
-			label: "  automatic",
-			description: "Use separate themes for light and dark terminal appearance",
+			label: `  ${t("automatic")}`,
+			description: t("Use separate themes for light and dark terminal appearance"),
 		},
 		...items,
 	];
@@ -343,8 +347,8 @@ class ThemeSubmenu extends Container {
 	private showSingleMenu(): void {
 		this.mode = "single";
 		const menu = new SelectSubmenu(
-			"Theme",
-			"Select a theme, or choose automatic to follow terminal appearance.",
+			t("Theme"),
+			t("Select a theme, or choose automatic to follow terminal appearance."),
 			singleModeThemeItems(this.availableThemes, this.singleTheme),
 			this.singleTheme,
 			(value) => {
@@ -369,22 +373,22 @@ class ThemeSubmenu extends Container {
 	private showAutomaticMenu(): void {
 		this.mode = "automatic";
 		const content = new Container();
-		content.addChild(new Text(theme.bold(theme.fg("accent", "Automatic Theme")), 0, 0));
+		content.addChild(new Text(theme.bold(theme.fg("accent", t("Automatic Theme"))), 0, 0));
 		content.addChild(new Spacer(1));
-		content.addChild(new Text(theme.fg("muted", "Choose themes for terminal light and dark appearance."), 0, 0));
-		content.addChild(new Text(theme.fg("muted", "Light/dark detection requires terminal support."), 0, 0));
+		content.addChild(new Text(theme.fg("muted", t("Choose themes for terminal light and dark appearance.")), 0, 0));
+		content.addChild(new Text(theme.fg("muted", t("Light/dark detection requires terminal support.")), 0, 0));
 		content.addChild(new Spacer(1));
 
 		const items: SettingItem[] = [
 			{
 				id: "light-theme",
-				label: "Light theme",
-				description: "Theme to use in automatic mode when the terminal is light",
+				label: t("Light theme"),
+				description: t("Theme to use in automatic mode when the terminal is light"),
 				currentValue: this.lightTheme,
 				submenu: (currentValue, done) =>
 					this.createThemeSelect(
-						"Light Theme",
-						"Select the theme to use for light terminal appearance",
+						t("Light Theme"),
+						t("Select the theme to use for light terminal appearance"),
 						currentValue,
 						done,
 						(value) => {
@@ -396,13 +400,13 @@ class ThemeSubmenu extends Container {
 			},
 			{
 				id: "dark-theme",
-				label: "Dark theme",
-				description: "Theme to use in automatic mode when the terminal is dark",
+				label: t("Dark theme"),
+				description: t("Theme to use in automatic mode when the terminal is dark"),
 				currentValue: this.darkTheme,
 				submenu: (currentValue, done) =>
 					this.createThemeSelect(
-						"Dark Theme",
-						"Select the theme to use for dark terminal appearance",
+						t("Dark Theme"),
+						t("Select the theme to use for dark terminal appearance"),
 						currentValue,
 						done,
 						(value) => {
@@ -414,17 +418,17 @@ class ThemeSubmenu extends Container {
 			},
 			{
 				id: "apply",
-				label: "Apply",
-				description: "Save and go back",
-				currentValue: "save and go back",
-				values: ["save and go back"],
+				label: t("Apply"),
+				description: t("Save and go back"),
+				currentValue: t("Save and go back"),
+				values: [t("Save and go back")],
 			},
 			{
 				id: "single-mode",
-				label: "Change mode",
-				description: "Switch to one theme for light and dark",
-				currentValue: "switch to single theme",
-				values: ["switch to single theme"],
+				label: t("Change mode"),
+				description: t("Switch to one theme for light and dark"),
+				currentValue: t("Switch to single theme"),
+				values: [t("Switch to single theme")],
 			},
 		];
 
@@ -506,6 +510,15 @@ export class SettingsSelectorComponent extends Container {
 		const supportsImages = getCapabilities().images;
 		const followUpKey = keyDisplayText("app.message.followUp");
 		const cycleThinkingKey = keyDisplayText("app.thinking.cycle");
+		// Cycle values and reverse maps come from translated labels, so they match what SettingsList cycles.
+		const projectTrustByLabel = new Map(
+			Object.entries(DEFAULT_PROJECT_TRUST_LABELS).map(([value, label]) => [t(label), value as DefaultProjectTrust]),
+		);
+		const languageByLabel = new Map<string, Language | undefined>([
+			[t("Auto"), undefined],
+			[LANGUAGE_LABELS.en, "en"],
+			[LANGUAGE_LABELS.zh, "zh"],
+		]);
 		let currentWarnings = { ...config.warnings };
 		let currentNotices = { ...config.notices };
 		const currentModelThinkingLevels = { ...config.modelThinkingLevels };
@@ -518,117 +531,124 @@ export class SettingsSelectorComponent extends Container {
 		const items: SettingItem[] = [
 			{
 				id: "autocompact",
-				label: "Auto-compact",
-				description: "Automatically compact context when it gets too large",
+				label: t("Auto-compact"),
+				description: t("Automatically compact context when it gets too large"),
 				currentValue: config.autoCompact ? "true" : "false",
 				values: ["true", "false"],
 			},
 			{
 				id: "steering-mode",
-				label: "Steering mode",
-				description:
+				label: t("Steering mode"),
+				description: t(
 					"Enter while streaming queues steering messages. 'one-at-a-time': deliver one, wait for response. 'all': deliver all at once.",
+				),
 				currentValue: config.steeringMode,
 				values: ["one-at-a-time", "all"],
 			},
 			{
 				id: "follow-up-mode",
-				label: "Follow-up mode",
-				description: `${followUpKey} queues follow-up messages until agent stops. 'one-at-a-time': deliver one, wait for response. 'all': deliver all at once.`,
+				label: t("Follow-up mode"),
+				description: t(
+					"{key} queues follow-up messages until agent stops. 'one-at-a-time': deliver one, wait for response. 'all': deliver all at once.",
+					{ key: followUpKey },
+				),
 				currentValue: config.followUpMode,
 				values: ["one-at-a-time", "all"],
 			},
 			{
 				id: "transport",
-				label: "Transport",
-				description: "Preferred transport for providers that support multiple transports",
+				label: t("Transport"),
+				description: t("Preferred transport for providers that support multiple transports"),
 				currentValue: config.transport,
 				values: ["sse", "websocket", "websocket-cached", "auto"],
 			},
 			{
 				id: "share-destination",
-				label: "Session share destination",
-				description:
+				label: t("Session share destination"),
+				description: t(
 					"Where to upload sessions with /share (auto prefers Radius when authenticated, otherwise GitHub Gist)",
+				),
 				currentValue: config.sessionShareDestination,
 				values: ["auto", "gist", "radius"],
 			},
 			{
 				id: "http-idle-timeout",
-				label: "HTTP idle timeout",
-				description:
+				label: t("HTTP idle timeout"),
+				description: t(
 					"Maximum idle gap while waiting for HTTP headers or body chunks. Disable for local models that pause longer than five minutes.",
+				),
 				currentValue: formatHttpIdleTimeoutMs(config.httpIdleTimeoutMs),
 				values: HTTP_IDLE_TIMEOUT_CHOICES.map((choice) => choice.label),
 			},
 			{
 				id: "cache-warming-mode",
-				label: "Cache warming",
-				description:
+				label: t("Cache warming"),
+				description: t(
 					"off; streaming while the agent runs; idle also between runs while continuation stays profitable",
+				),
 				currentValue: config.cacheWarmingMode,
 				values: [...CACHE_WARMING_MODES],
 			},
 			{
 				id: "hide-thinking",
-				label: "Hide thinking",
-				description: "Hide thinking blocks in assistant responses",
+				label: t("Hide thinking"),
+				description: t("Hide thinking blocks in assistant responses"),
 				currentValue: config.hideThinkingBlock ? "true" : "false",
 				values: ["true", "false"],
 			},
 			{
 				id: "mermaid-rendering",
-				label: "Mermaid diagrams",
-				description: "Render Mermaid code blocks as Unicode diagrams",
+				label: t("Mermaid diagrams"),
+				description: t("Render Mermaid code blocks as Unicode diagrams"),
 				currentValue: config.mermaidRenderingMode,
 				values: ["off", "final", "streaming"],
 			},
 			{
 				id: "show-link-urls",
-				label: "Show link URLs",
-				description: "Print link targets after link text, also when the terminal makes links clickable",
+				label: t("Show link URLs"),
+				description: t("Print link targets after link text, also when the terminal makes links clickable"),
 				currentValue: config.showLinkUrls ? "true" : "false",
 				values: ["true", "false"],
 			},
 			{
 				id: "collapse-changelog",
-				label: "Collapse changelog",
-				description: "Show condensed changelog after updates",
+				label: t("Collapse changelog"),
+				description: t("Show condensed changelog after updates"),
 				currentValue: config.collapseChangelog ? "true" : "false",
 				values: ["true", "false"],
 			},
 			{
 				id: "quiet-startup",
-				label: "Quiet startup",
-				description: "Disable verbose printing at startup (header: keep only the startup header)",
+				label: t("Quiet startup"),
+				description: t("Disable verbose printing at startup (header: keep only the startup header)"),
 				currentValue: String(config.quietStartup),
 				values: ["true", "header", "false"],
 			},
 			{
 				id: "default-project-trust",
-				label: "Default project trust",
-				description: "Fallback behavior when no extension or saved trust decision decides project trust",
-				currentValue: DEFAULT_PROJECT_TRUST_LABELS[config.defaultProjectTrust],
-				values: Object.values(DEFAULT_PROJECT_TRUST_LABELS),
+				label: t("Default project trust"),
+				description: t("Fallback behavior when no extension or saved trust decision decides project trust"),
+				currentValue: t(DEFAULT_PROJECT_TRUST_LABELS[config.defaultProjectTrust]),
+				values: [...projectTrustByLabel.keys()],
 			},
 			{
 				id: "double-escape-action",
-				label: "Double-escape action",
-				description: "Action when pressing Escape twice with empty editor",
+				label: t("Double-escape action"),
+				description: t("Action when pressing Escape twice with empty editor"),
 				currentValue: config.doubleEscapeAction,
 				values: ["tree", "fork", "none"],
 			},
 			{
 				id: "tree-filter-mode",
-				label: "Tree filter mode",
-				description: "Default filter when opening /tree",
+				label: t("Tree filter mode"),
+				description: t("Default filter when opening /tree"),
 				currentValue: config.treeFilterMode,
 				values: ["default", "no-tools", "user-only", "labeled-only", "all"],
 			},
 			{
 				id: "warnings",
-				label: "Warnings",
-				description: "Enable or disable individual warnings",
+				label: t("Warnings"),
+				description: t("Enable or disable individual warnings"),
 				currentValue: "configure",
 				submenu: (_currentValue, done) =>
 					new ToggleSettingsSubmenu(
@@ -644,8 +664,8 @@ export class SettingsSelectorComponent extends Container {
 			},
 			{
 				id: "notices",
-				label: "Notices",
-				description: "Notices about cache misses, cache warming, compaction costs and dropped reasoning",
+				label: t("Notices"),
+				description: t("Notices about cache misses, cache warming, compaction costs and dropped reasoning"),
 				currentValue: "configure",
 				submenu: (_currentValue, done) =>
 					new ToggleSettingsSubmenu(
@@ -661,15 +681,17 @@ export class SettingsSelectorComponent extends Container {
 			},
 			{
 				id: "model-thinking",
-				label: "Default thinking level per model",
-				description: `Override the default thinking level for specific models. ${cycleThinkingKey} cycles in-session.`,
+				label: t("Default thinking level per model"),
+				description: t("Override the default thinking level for specific models. {key} cycles in-session.", {
+					key: cycleThinkingKey,
+				}),
 				currentValue: modelThinkingOverridesSummary(currentModelThinkingLevels),
 				submenu: (_currentValue, done) => {
 					const steps: SteppedSubmenuStep[] = [
 						{
 							key: "model",
-							title: "Per-Model Thinking Level",
-							description: "Select a model to configure",
+							title: t("Per-Model Thinking Level"),
+							description: t("Select a model to configure"),
 							options: () => {
 								const sorted = [...config.availableDefaultModels].sort((a, b) => {
 									const aKey = modelSettingKey(a);
@@ -692,8 +714,8 @@ export class SettingsSelectorComponent extends Container {
 								if (items.length === 0) {
 									items.push({
 										value: "__none__",
-										label: "No models available",
-										description: "Log in to a provider or configure an API key first",
+										label: t("No models available"),
+										description: t("Log in to a provider or configure an API key first"),
 									});
 								}
 								return items;
@@ -706,9 +728,9 @@ export class SettingsSelectorComponent extends Container {
 							key: "level",
 							title: (ctx) => {
 								const m = defaultModelByValue.get(ctx.model);
-								return `Thinking Level for ${m ? modelDisplayLabel(m) : ctx.model}`;
+								return t("Thinking Level for {model}", { model: m ? modelDisplayLabel(m) : ctx.model });
 							},
-							description: "Select default thinking level for this model",
+							description: t("Select default thinking level for this model"),
 							options: (ctx) => {
 								const model = defaultModelByValue.get(ctx.model);
 								if (!model) return [];
@@ -719,13 +741,13 @@ export class SettingsSelectorComponent extends Container {
 								const items: SelectItem[] = levels.map((level) => ({
 									value: level,
 									label: `${level === activeLevel ? "✓ " : "  "}${level}`,
-									description: THINKING_DESCRIPTIONS[level],
+									description: t(THINKING_DESCRIPTIONS[level]),
 								}));
 								if (currentModelThinkingLevels[ctx.model] !== undefined) {
 									items.push({
 										value: CLEAR_OVERRIDE_VALUE,
-										label: "  (clear override)",
-										description: `Revert to global default (${config.thinkingLevel})`,
+										label: `  ${t("(clear override)")}`,
+										description: t("Revert to global default ({level})", { level: config.thinkingLevel }),
 									});
 								}
 								return items;
@@ -761,38 +783,51 @@ export class SettingsSelectorComponent extends Container {
 				},
 			},
 			{
+				id: "language",
+				label: t("Language"),
+				description: t("UI language of Pi's own messages. Auto follows PI_LANG and the system locale."),
+				currentValue: config.language ? LANGUAGE_LABELS[config.language] : t("Auto"),
+				values: [t("Auto"), LANGUAGE_LABELS.en, LANGUAGE_LABELS.zh],
+			},
+			{
 				id: "tui-mode",
-				label: "TUI mode",
-				description: "Interface layout; regular mode uses the terminal's normal scrollback",
+				label: t("TUI mode"),
+				description: t("Interface layout; regular mode uses the terminal's normal scrollback"),
 				currentValue: config.tuiMode,
 				values: ["regular", "fullscreen"],
 			},
 			{
 				id: "fullscreen-exit-output",
-				label: "Fullscreen exit output",
-				description: "Print the transcript or only a session resume hint when exiting fullscreen mode",
+				label: t("Fullscreen exit output"),
+				description: t("Print the transcript or only a session resume hint when exiting fullscreen mode"),
 				currentValue: config.fullscreenExitOutput,
 				values: ["transcript", "resume-hint"],
 			},
 			{
 				id: "fullscreen-scrollbar",
-				label: "Fullscreen scrollbar",
-				description: "Scrollbar behavior in fullscreen mode; has no effect in regular mode",
+				label: t("Fullscreen scrollbar"),
+				description: t("Scrollbar behavior in fullscreen mode; has no effect in regular mode"),
 				currentValue: config.fullscreenScrollbar,
 				values: ["auto", "always", "hidden"],
 			},
 			{
 				id: "fullscreen-copy-on-select",
-				label: "Fullscreen copy on select",
-				description: `Automatically copy selected text in fullscreen mode; disable to copy selections with ${keyDisplayText("app.message.copy")}`,
+				label: t("Fullscreen copy on select"),
+				description: t(
+					"Automatically copy selected text in fullscreen mode; disable to copy selections with {key}",
+					{
+						key: keyDisplayText("app.message.copy"),
+					},
+				),
 				currentValue: config.fullscreenCopyOnSelect ? "true" : "false",
 				values: ["true", "false"],
 			},
 			{
 				id: "fullscreen-wheel-scroll-lines",
-				label: "Fullscreen wheel scrolling",
-				description:
+				label: t("Fullscreen wheel scrolling"),
+				description: t(
 					"Lines per mouse-wheel event in fullscreen mode; 'auto' speeds up fast wheel spins where the terminal does not",
+				),
 				currentValue: String(config.fullscreenWheelScrollLines),
 				values: [
 					"auto",
@@ -804,8 +839,8 @@ export class SettingsSelectorComponent extends Container {
 			},
 			{
 				id: "theme",
-				label: "Theme",
-				description: "Color theme for the interface",
+				label: t("Theme"),
+				description: t("Color theme for the interface"),
 				currentValue: config.currentTheme,
 				submenu: (currentValue, done) =>
 					new ThemeSubmenu(currentValue, config.terminalTheme, config.availableThemes, callbacks, done),
@@ -817,15 +852,15 @@ export class SettingsSelectorComponent extends Container {
 			// Insert after autocompact
 			items.splice(1, 0, {
 				id: "show-images",
-				label: "Show images",
-				description: "Render images inline in terminal",
+				label: t("Show images"),
+				description: t("Render images inline in terminal"),
 				currentValue: config.showImages ? "true" : "false",
 				values: ["true", "false"],
 			});
 			items.splice(2, 0, {
 				id: "image-width-cells",
-				label: "Image width",
-				description: "Preferred inline image width in terminal cells",
+				label: t("Image width"),
+				description: t("Preferred inline image width in terminal cells"),
 				currentValue: String(config.imageWidthCells),
 				values: ["60", "80", "120"],
 			});
@@ -834,8 +869,8 @@ export class SettingsSelectorComponent extends Container {
 		// Image auto-resize toggle (always available, affects both attached and read images)
 		items.splice(supportsImages ? 3 : 1, 0, {
 			id: "auto-resize-images",
-			label: "Auto-resize images",
-			description: "Resize large images to 2000x2000 max for better model compatibility",
+			label: t("Auto-resize images"),
+			description: t("Resize large images to 2000x2000 max for better model compatibility"),
 			currentValue: config.autoResizeImages ? "true" : "false",
 			values: ["true", "false"],
 		});
@@ -844,8 +879,8 @@ export class SettingsSelectorComponent extends Container {
 		const autoResizeIndex = items.findIndex((item) => item.id === "auto-resize-images");
 		items.splice(autoResizeIndex + 1, 0, {
 			id: "block-images",
-			label: "Block images",
-			description: "Prevent images from being sent to LLM providers",
+			label: t("Block images"),
+			description: t("Prevent images from being sent to LLM providers"),
 			currentValue: config.blockImages ? "true" : "false",
 			values: ["true", "false"],
 		});
@@ -854,8 +889,8 @@ export class SettingsSelectorComponent extends Container {
 		const blockImagesIndex = items.findIndex((item) => item.id === "block-images");
 		items.splice(blockImagesIndex + 1, 0, {
 			id: "skill-commands",
-			label: "Skill commands",
-			description: "Register skills as /skill:name commands",
+			label: t("Skill commands"),
+			description: t("Register skills as /skill:name commands"),
 			currentValue: config.enableSkillCommands ? "true" : "false",
 			values: ["true", "false"],
 		});
@@ -864,8 +899,8 @@ export class SettingsSelectorComponent extends Container {
 		const skillCommandsIndex = items.findIndex((item) => item.id === "skill-commands");
 		items.splice(skillCommandsIndex + 1, 0, {
 			id: "show-hardware-cursor",
-			label: "Show hardware cursor",
-			description: "Use the terminal cursor instead of Pi's drawn cursor",
+			label: t("Show hardware cursor"),
+			description: t("Use the terminal cursor instead of Pi's drawn cursor"),
 			currentValue: config.showHardwareCursor ? "true" : "false",
 			values: ["true", "false"],
 		});
@@ -874,8 +909,8 @@ export class SettingsSelectorComponent extends Container {
 		const hardwareCursorIndex = items.findIndex((item) => item.id === "show-hardware-cursor");
 		items.splice(hardwareCursorIndex + 1, 0, {
 			id: "editor-padding",
-			label: "Editor padding",
-			description: "Horizontal padding for input editor (0-3)",
+			label: t("Editor padding"),
+			description: t("Horizontal padding for input editor (0-3)"),
 			currentValue: String(config.editorPaddingX),
 			values: ["0", "1", "2", "3"],
 		});
@@ -884,8 +919,8 @@ export class SettingsSelectorComponent extends Container {
 		const editorPaddingIndex = items.findIndex((item) => item.id === "editor-padding");
 		items.splice(editorPaddingIndex + 1, 0, {
 			id: "output-padding",
-			label: "Output padding",
-			description: "Horizontal padding for messages, tool output, and command output",
+			label: t("Output padding"),
+			description: t("Horizontal padding for messages, tool output, and command output"),
 			currentValue: String(config.outputPad),
 			values: ["0", "1"],
 		});
@@ -894,8 +929,8 @@ export class SettingsSelectorComponent extends Container {
 		const outputPaddingIndex = items.findIndex((item) => item.id === "output-padding");
 		items.splice(outputPaddingIndex + 1, 0, {
 			id: "autocomplete-max-visible",
-			label: "Autocomplete max items",
-			description: "Max visible items in autocomplete dropdown (3-20)",
+			label: t("Autocomplete max items"),
+			description: t("Max visible items in autocomplete dropdown (3-20)"),
 			currentValue: String(config.autocompleteMaxVisible),
 			values: ["3", "5", "7", "10", "15", "20"],
 		});
@@ -904,8 +939,8 @@ export class SettingsSelectorComponent extends Container {
 		const autocompleteIndex = items.findIndex((item) => item.id === "autocomplete-max-visible");
 		items.splice(autocompleteIndex + 1, 0, {
 			id: "clear-on-shrink",
-			label: "Clear on shrink",
-			description: "Clear empty rows when content shrinks (may cause flicker)",
+			label: t("Clear on shrink"),
+			description: t("Clear empty rows when content shrinks (may cause flicker)"),
 			currentValue: config.clearOnShrink ? "true" : "false",
 			values: ["true", "false"],
 		});
@@ -914,8 +949,8 @@ export class SettingsSelectorComponent extends Container {
 		const clearOnShrinkIndex = items.findIndex((item) => item.id === "clear-on-shrink");
 		items.splice(clearOnShrinkIndex + 1, 0, {
 			id: "terminal-progress",
-			label: "Terminal progress",
-			description: "Show OSC 9;4 progress indicators in the terminal tab bar",
+			label: t("Terminal progress"),
+			description: t("Show OSC 9;4 progress indicators in the terminal tab bar"),
 			currentValue: config.showTerminalProgress ? "true" : "false",
 			values: ["true", "false"],
 		});
@@ -984,8 +1019,12 @@ export class SettingsSelectorComponent extends Container {
 					case "quiet-startup":
 						callbacks.onQuietStartupChange(newValue === "header" ? "header" : newValue === "true");
 						break;
+					case "language":
+						// Values come from languageByLabel, so a hit includes the Auto entry mapped to undefined.
+						callbacks.onLanguageChange(languageByLabel.get(newValue));
+						break;
 					case "default-project-trust": {
-						const defaultProjectTrust = DEFAULT_PROJECT_TRUST_BY_LABEL.get(newValue);
+						const defaultProjectTrust = projectTrustByLabel.get(newValue);
 						if (defaultProjectTrust) {
 							callbacks.onDefaultProjectTrustChange(defaultProjectTrust);
 						}

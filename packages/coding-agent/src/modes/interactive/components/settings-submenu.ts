@@ -10,6 +10,7 @@ import {
 	Spacer,
 	Text,
 } from "@earendil-works/pi-tui";
+import { t } from "../../../i18n/translate.ts";
 import { getSelectListTheme, theme } from "../theme/theme.ts";
 import { keyText } from "./keybinding-hints.ts";
 
@@ -86,8 +87,11 @@ export class SelectSubmenu extends Container {
 
 		// Hint
 		this.addChild(new Spacer(1));
-		const keysHint = `${keyText("tui.select.confirm")} to select \u00b7 ${keyText("tui.select.cancel")} to go back`;
-		const hint = submenuOptions?.searchable ? `  Type to filter \u00b7 ${keysHint}` : `  ${keysHint}`;
+		const keysHint = t("{confirm} to select \u00b7 {cancel} to go back", {
+			confirm: keyText("tui.select.confirm"),
+			cancel: keyText("tui.select.cancel"),
+		});
+		const hint = submenuOptions?.searchable ? `  ${t("Type to filter")} \u00b7 ${keysHint}` : `  ${keysHint}`;
 		this.addChild(new Text(theme.fg("dim", hint), 0, 0));
 	}
 
@@ -206,7 +210,7 @@ export class SteppedSubmenu extends Container {
 	private buildStep(stepIndex: number): Component {
 		const step = this.steps[stepIndex];
 		const total = this.steps.length;
-		const stepLabel = total > 1 ? `Step ${stepIndex + 1}/${total} \u00b7 ` : "";
+		const stepLabel = total > 1 ? t("Step {current}/{total} \u00b7 ", { current: stepIndex + 1, total }) : "";
 
 		const title = typeof step.title === "function" ? step.title(this.context) : step.title;
 		const desc = typeof step.description === "function" ? step.description(this.context) : step.description;

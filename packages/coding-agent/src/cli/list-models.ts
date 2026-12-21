@@ -6,6 +6,7 @@ import type { Api, Model } from "@earendil-works/pi-ai";
 import { fuzzyFilter } from "@earendil-works/pi-tui";
 import { formatNoModelsAvailableMessage } from "../core/auth-guidance.ts";
 import type { ModelRuntime } from "../core/model-runtime.ts";
+import { t } from "../i18n/translate.ts";
 
 /**
  * Format a number as human-readable (e.g., 200000 -> "200K", 1000000 -> "1M")
@@ -37,7 +38,8 @@ export async function listModels(
 		return;
 	}
 
-	// Apply fuzzy filter if search pattern provided
+	// Apply fuzzy filter if search pattern provided. The no-match notice sits inside the branch so the
+	// pattern stays narrowed there (an unfiltered list is never empty: models.length was checked above).
 	let filteredModels: Model<Api>[] = models;
 	if (searchPattern) {
 		filteredModels = fuzzyFilter(
@@ -45,11 +47,10 @@ export async function listModels(
 			searchPattern,
 			(m) => `${m.provider} ${m.id}${m.label ? ` ${m.label}` : ""}`,
 		);
-	}
-
-	if (filteredModels.length === 0) {
-		console.log(`No models matching "${searchPattern}"`);
-		return;
+		if (filteredModels.length === 0) {
+			console.log(t('No models matching "{pattern}"', { pattern: searchPattern }));
+			return;
+		}
 	}
 
 	// Sort by provider, then by the provider's rank, then by model id

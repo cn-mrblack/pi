@@ -12,6 +12,7 @@ import { areExperimentalFeaturesEnabled } from "../core/experimental.ts";
 import { KeybindingsManager } from "../core/keybindings.ts";
 import { DefaultPackageManager, type ResolvedResource } from "../core/package-manager.ts";
 import { SettingsManager } from "../core/settings-manager.ts";
+import { t } from "../i18n/translate.ts";
 import { ExtensionInputComponent } from "../modes/interactive/components/extension-input.ts";
 import { ExtensionSelectorComponent } from "../modes/interactive/components/extension-selector.ts";
 import {
@@ -222,7 +223,12 @@ export async function showFirstTimeSetup(settingsManager: SettingsManager): Prom
 			onSubmit: (result) => void finish(result),
 			onCancel: () => void finish(undefined),
 		});
-		showStartupDialog(ui, component, dialogBlockedStatus("permission", FIRST_TIME_SETUP_QUESTION), settingsManager);
+		showStartupDialog(
+			ui,
+			component,
+			dialogBlockedStatus("permission", t(FIRST_TIME_SETUP_QUESTION)),
+			settingsManager,
+		);
 	});
 }
 
