@@ -9,7 +9,14 @@
 
 import { Container, Spacer, Text } from "@earendil-works/pi-tui";
 import type { ToolDefinition } from "../../core/extensions/types.ts";
-import { getTextOutput, replaceTabs, startToolTimer, str, toolTimerText } from "../../core/tools/render-utils.ts";
+import {
+	getTextOutput,
+	invalidArgText,
+	replaceTabs,
+	startToolTimer,
+	str,
+	toolTimerText,
+} from "../../core/tools/render-utils.ts";
 import { keyHint } from "../../modes/interactive/components/keybinding-hints.ts";
 import { VisualLinePreview } from "../../modes/interactive/components/visual-truncate.ts";
 import { CodeHighlighter, type Theme } from "../../modes/interactive/theme/theme.ts";
@@ -80,7 +87,7 @@ export const codemodeRenderers: Pick<
 		const component = (context.lastComponent as Container | undefined) ?? new Container();
 		component.clear();
 		if (code === null) {
-			component.addChild(new Text(`${title} ${theme.fg("error", "[invalid arg]")}`, 0, 0));
+			component.addChild(new Text(`${title} ${invalidArgText(theme)}`, 0, 0));
 			return component;
 		}
 		component.addChild(new Text(title, 0, 0));

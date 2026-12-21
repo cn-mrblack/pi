@@ -57,6 +57,7 @@ import {
 	resetApiProviders,
 	streamSimple,
 } from "@earendil-works/pi-ai/compat";
+import { t } from "../i18n/translate.ts";
 import { getThemeByName, theme } from "../modes/interactive/theme/theme.ts";
 import { stripFrontmatter } from "../utils/frontmatter.ts";
 import { processImage } from "../utils/image-process.ts";
@@ -3293,8 +3294,10 @@ export class AgentSession {
 
 			if (this._overflowRecoveryAttempted) {
 				const errorMessage = contextOverflow
-					? "Context overflow recovery failed after one compact-and-retry attempt. Try reducing context or switching to a larger-context model."
-					: "Truncated response recovery failed after one compact-and-retry attempt.";
+					? t(
+							"Context overflow recovery failed after one compact-and-retry attempt. Try reducing context or switching to a larger-context model.",
+						)
+					: t("Truncated response recovery failed after one compact-and-retry attempt.");
 				this._emit({
 					type: "compaction_end",
 					reason: "overflow",

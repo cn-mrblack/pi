@@ -3,13 +3,14 @@
  */
 
 import { Container, Loader, Spacer, Text, type TUI } from "@earendil-works/pi-tui";
-import { bashTruncationNote } from "../../../core/messages.ts";
+import { displayBashTruncationNote } from "../../../core/messages.ts";
 import {
 	DEFAULT_MAX_BYTES,
 	DEFAULT_MAX_LINES,
 	type TruncationResult,
 	truncateTail,
 } from "../../../core/tools/truncate.ts";
+import { t } from "../../../i18n/translate.ts";
 import { stripAnsi } from "../../../utils/ansi.ts";
 import { theme } from "../theme/theme.ts";
 import { DynamicBorder } from "./dynamic-border.ts";
@@ -55,7 +56,7 @@ export class BashExecutionComponent extends Container {
 			ui,
 			(spinner) => theme.fg(this.colorKey, spinner),
 			(text) => theme.fg("muted", text),
-			`Running... (${keyText("app.interrupt")} to cancel)`, // Plain text for loader
+			`${t("Running...")} (${keyText("app.interrupt")} ${t("to cancel")})`, // Plain text for loader
 		);
 
 		// Bottom border
@@ -184,19 +185,21 @@ export class BashExecutionComponent extends Container {
 			if (hiddenLineCount > 0) {
 				if (this.expanded) {
 					statusParts.push(
-						`${theme.fg("muted", "(")}${keyHint("app.tools.expand", "to collapse")}${theme.fg("muted", ")")}`,
+						`${theme.fg("muted", "(")}${keyHint("app.tools.expand", t("to collapse"))}${theme.fg("muted", ")")}`,
 					);
 				} else {
+					const hidden = t("{count} more lines (", { count: hiddenLineCount });
 					statusParts.push(
-						`${theme.fg("muted", `... ${hiddenLineCount} more lines (`)}${keyHint("app.tools.expand", "to expand")}${theme.fg("muted", ")")}`,
+						`${theme.fg("muted", `... ${hidden}`)}${keyHint("app.tools.expand", t("to expand"))}${theme.fg("muted", ")")}`,
 					);
 				}
 			}
 
 			if (this.status === "cancelled") {
-				statusParts.push(theme.fg("warning", "(cancelled)"));
-			} else if (this.status === "error") {
-				statusParts.push(theme.fg("error", `(exit ${this.exitCode})`));
+				statusParts.push(theme.fg("warning", t("(cancelled)")));
+			} else if (this.status === "error" && this.exitCode !== undefined) {
+				// setComplete() only marks a run errored when it has an exit code.
+				statusParts.push(theme.fg("error", t("(exit {code})", { code: this.exitCode })));
 			}
 
 			// Add truncation warning (context truncation, not preview truncation)
@@ -205,7 +208,10 @@ export class BashExecutionComponent extends Container {
 				statusParts.push(
 					theme.fg(
 						"warning",
-						bashTruncationNote({ fullOutputPath: this.fullOutputPath, fullOutputError: this.fullOutputError }),
+						displayBashTruncationNote({
+							fullOutputPath: this.fullOutputPath,
+							fullOutputError: this.fullOutputError,
+						}),
 					),
 				);
 			}

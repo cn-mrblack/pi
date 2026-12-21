@@ -7,6 +7,7 @@
 
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ImageContent, Message, TextContent } from "@earendil-works/pi-ai";
+import { t } from "../i18n/translate.ts";
 
 export const COMPACTION_SUMMARY_PREFIX = `The conversation history before this point was compacted into the following summary:
 
@@ -104,6 +105,17 @@ export function bashTruncationNote(msg: Pick<BashExecutionMessage, "fullOutputPa
 	if (msg.fullOutputPath) return `Output truncated. Full output: ${msg.fullOutputPath}`;
 	if (msg.fullOutputError) return `Output truncated. Could not save the full output: ${msg.fullOutputError}`;
 	return "Output truncated";
+}
+
+/** The same facts as {@link bashTruncationNote} for the transcript, in the active locale. */
+export function displayBashTruncationNote(
+	msg: Pick<BashExecutionMessage, "fullOutputPath" | "fullOutputError">,
+): string {
+	if (msg.fullOutputPath) return t("Output truncated. Full output: {path}", { path: msg.fullOutputPath });
+	if (msg.fullOutputError) {
+		return t("Output truncated. Could not save the full output: {error}", { error: msg.fullOutputError });
+	}
+	return t("Output truncated");
 }
 
 export function createBranchSummaryMessage(summary: string, fromId: string, timestamp: string): BranchSummaryMessage {

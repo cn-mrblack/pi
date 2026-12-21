@@ -16,6 +16,7 @@ import { clearCrashLog, readCrashLog } from "../../core/crash-log.ts";
 import type { KeybindingsManager } from "../../core/keybindings.ts";
 import { getRadiusGatewayUrl, RADIUS_PROVIDER_ID } from "../../core/radius.ts";
 import { serializeSessionBranch } from "../../core/session-export.ts";
+import { t } from "../../i18n/translate.ts";
 import { BorderedLoader } from "./components/bordered-loader.ts";
 import { ExtensionEditorComponent } from "./components/extension-editor.ts";
 import { ExtensionSelectorComponent } from "./components/extension-selector.ts";
@@ -41,6 +42,7 @@ interface BugReportOptions {
 
 type Overlay = Container & { dispose?: () => void };
 
+// English sources of the two consent paragraphs. Translated where the dialog is built, after startup sets the locale.
 const DISCLAIMER =
 	"This report goes to the Pi developers (Earendil) and is not shared publicly. It includes your pi version, operating system, the current model and provider configuration (without API keys), loaded extensions, settings, and provider error diagnostics from this session.";
 const TRANSCRIPT_NOTE =
@@ -50,11 +52,11 @@ const TRANSCRIPT_NOTE =
 export async function reportBug(context: BugReportContext, initialHint?: string): Promise<void> {
 	const options = await promptForOptions(context, initialHint);
 	if (!options) {
-		context.showStatus("Bug report cancelled");
+		context.showStatus(t("Bug report cancelled"));
 		return;
 	}
 	if (options.delivery === "upload" && process.env.PI_OFFLINE) {
-		context.showError("Uploading bug reports requires online mode. Use Export as Zip instead.");
+		context.showError(t("Uploading bug reports requires online mode. Use Export as Zip instead."));
 		return;
 	}
 
@@ -62,19 +64,19 @@ export async function reportBug(context: BugReportContext, initialHint?: string)
 	if (options.includeSummary) {
 		const loader = showLoader(
 			context,
-			`Writing summary with ${context.session.model?.name ?? "the current model"}...`,
+			t("Writing summary with {model}...", { model: modelName(context.session.model?.name) }),
 		);
 		try {
 			summary = await context.session.summarizeForBugReport({ hint: options.hint, signal: loader.signal });
 		} catch (error: unknown) {
 			restoreEditor(context, loader);
-			if (loader.signal.aborted) context.showStatus("Bug report cancelled");
-			else context.showError(`Failed to write bug report summary: ${errorMessage(error)}`);
+			if (loader.signal.aborted) context.showStatus(t("Bug report cancelled"));
+			else context.showError(t("Failed to write bug report summary: {error}", { error: errorMessage(error) }));
 			return;
 		}
 		restoreEditor(context, loader);
 		if (loader.signal.aborted) {
-			context.showStatus("Bug report cancelled");
+			context.showStatus(t("Bug report cancelled"));
 			return;
 		}
 	}
@@ -83,21 +85,23 @@ export async function reportBug(context: BugReportContext, initialHint?: string)
 	try {
 		bundle = buildBundle(context.session, options, summary);
 	} catch (error: unknown) {
-		context.showError(`Failed to build bug report: ${errorMessage(error)}`);
+		context.showError(t("Failed to build bug report: {error}", { error: errorMessage(error) }));
 		return;
 	}
 
 	if (options.delivery === "upload") {
 		const failure = await upload(context, bundle);
 		if (failure === undefined) return;
+		// The option is compared after the pick, so its translated text is built once and kept.
+		const zip = t("Export as Zip");
 		const fallback = await choose(
 			context,
-			"Upload failed",
-			["Export as Zip", "Cancel"],
-			`${failure}\n\nExport the report as a zip archive instead?`,
+			t("Upload failed"),
+			[zip, t("Cancel")],
+			t("{failure}\n\nExport the report as a zip archive instead?", { failure }),
 		);
-		if (fallback !== "Export as Zip") {
-			context.showStatus("Bug report cancelled");
+		if (fallback !== zip) {
+			context.showStatus(t("Bug report cancelled"));
 			return;
 		}
 	}
@@ -108,41 +112,68 @@ async function promptForOptions(
 	context: BugReportContext,
 	initialHint: string | undefined,
 ): Promise<BugReportOptions | undefined> {
-	const hint = await input(context, "Report a bug", `${DISCLAIMER}\n\nWhat went wrong? (optional)`, initialHint);
+	const hint = await input(
+		context,
+		t("Report a bug"),
+		`${t(DISCLAIMER)}\n\n${t("What went wrong? (optional)")}`,
+		initialHint,
+	);
 	if (hint === null) return undefined;
+	const yesTranscript = t("Yes, include the transcript");
+	const no = t("No");
 	const transcript = await choose(
 		context,
-		"Include the session transcript?",
-		["Yes, include the transcript", "No"],
-		TRANSCRIPT_NOTE,
+		t("Include the session transcript?"),
+		[yesTranscript, no],
+		t(TRANSCRIPT_NOTE),
 	);
 	if (!transcript) return undefined;
-	const includeSession = transcript !== "No";
+	const includeSession = transcript !== no;
 	let includeSummary = false;
 	if (!includeSession) {
 		const model = context.session.model;
+		const yesSummary = t("Yes, generate a summary");
 		const summary = await choose(
 			context,
-			`Attach a summary written by ${model?.name ?? "the current model"} instead?`,
-			["Yes, generate a summary", "No"],
-			`The transcript is sent to ${model?.provider ?? "your provider"} with your credentials and tokens. Only the generated summary is attached; the transcript stays on your machine.`,
+			t("Attach a summary written by {model} instead?", { model: modelName(model?.name) }),
+			[yesSummary, no],
+			t(
+				"The transcript is sent to {provider} with your credentials and tokens. Only the generated summary is attached; the transcript stays on your machine.",
+				{
+					provider: model?.provider ?? t("your provider"),
+				},
+			),
 		);
 		if (!summary) return undefined;
-		includeSummary = summary !== "No";
+		includeSummary = summary !== no;
 	}
 	const description = hint.trim();
+	// Each option is compared after the pick, so their translated texts are built once and kept.
+	const uploadOption = t("Upload Report");
+	const zipOption = t("Export as Zip");
+	const cancel = t("Cancel");
 	const delivery = await choose(
 		context,
-		"Bug report",
-		["Upload Report", "Export as Zip", "Cancel"],
-		`Description: ${description || "none"}\nTranscript: ${includeSession ? "included" : "not included"}\nSummary: ${includeSummary ? `written by ${context.session.model?.name ?? "the current model"}` : "none"}\n\nUpload sends the report to ${new URL(getRadiusGatewayUrl()).host}. Export writes a zip archive to the current directory instead.`,
+		t("Bug report"),
+		[uploadOption, zipOption, cancel],
+		t(
+			"Description: {description}\nTranscript: {transcript}\nSummary: {summary}\n\nUpload sends the report to {host}. Export writes a zip archive to the current directory instead.",
+			{
+				description: description || t("none"),
+				transcript: includeSession ? t("included") : t("not included"),
+				summary: includeSummary
+					? t("written by {model}", { model: modelName(context.session.model?.name) })
+					: t("none"),
+				host: new URL(getRadiusGatewayUrl()).host,
+			},
+		),
 	);
-	if (!delivery || delivery === "Cancel") return undefined;
+	if (!delivery || delivery === cancel) return undefined;
 	return {
 		hint: description || undefined,
 		includeSession,
 		includeSummary,
-		delivery: delivery === "Upload Report" ? "upload" : "zip",
+		delivery: delivery === uploadOption ? "upload" : "zip",
 	};
 }
 
@@ -175,7 +206,7 @@ function buildBundle(session: AgentSession, options: BugReportOptions, summary: 
 }
 
 async function upload(context: BugReportContext, bundle: BugReportBundle): Promise<string | undefined> {
-	const loader = showLoader(context, "Uploading bug report...");
+	const loader = showLoader(context, t("Uploading bug report..."));
 	try {
 		const provider = context.session.modelRuntime.getProvider(RADIUS_PROVIDER_ID);
 		const token = provider
@@ -186,12 +217,12 @@ async function upload(context: BugReportContext, bundle: BugReportBundle): Promi
 		const result = await uploadBugReport(bundle, { token, signal: loader.signal });
 		restoreEditor(context, loader);
 		recordInSession(context.session, bundle, { delivery: "upload" });
-		context.showStatus(`Bug report uploaded. Report ID: ${result.id}`);
+		context.showStatus(t("Bug report uploaded. Report ID: {id}", { id: result.id }));
 		return undefined;
 	} catch (error: unknown) {
 		restoreEditor(context, loader);
 		if (loader.signal.aborted) {
-			context.showStatus("Bug report cancelled");
+			context.showStatus(t("Bug report cancelled"));
 			return undefined;
 		}
 		return errorMessage(error);
@@ -203,11 +234,13 @@ async function exportZip(context: BugReportContext, bundle: BugReportBundle): Pr
 	try {
 		await writeBugReportArchive(bundle, archivePath);
 	} catch (error: unknown) {
-		context.showError(`Failed to write bug report: ${errorMessage(error)}`);
+		context.showError(t("Failed to write bug report: {error}", { error: errorMessage(error) }));
 		return;
 	}
 	recordInSession(context.session, bundle, { delivery: "zip", path: archivePath });
-	context.showStatus(`Bug report exported to: ${archivePath}\nReport ID: ${bundle.metadata.id}`);
+	context.showStatus(
+		t("Bug report exported to: {path}\nReport ID: {id}", { path: archivePath, id: bundle.metadata.id }),
+	);
 }
 
 function recordInSession(
@@ -294,5 +327,10 @@ function restoreEditor(context: BugReportContext, component: Overlay): void {
 }
 
 function errorMessage(error: unknown): string {
-	return error instanceof Error ? error.message : "Unknown error";
+	return error instanceof Error ? error.message : t("Unknown error");
+}
+
+/** The model to name in the prompts, for a session that has no model yet. */
+function modelName(name: string | undefined): string {
+	return name ?? t("the current model");
 }

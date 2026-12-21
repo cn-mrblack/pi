@@ -1,4 +1,5 @@
 import { SseDecoder } from "@earendil-works/pi-ai/utils/sse";
+import { t } from "../../i18n/translate.ts";
 
 export type LlamaModelStatus = "unloaded" | "loading" | "loaded" | "downloading" | "sleeping";
 
@@ -117,7 +118,8 @@ function parseLoadProgress(data: unknown): LlamaProgress | undefined {
 		if (index >= 0) ratio = (index + (stageRatio ?? 0)) / stages.length;
 	}
 	return {
-		message: stage ? `Loading ${stage.replaceAll("_", " ")}` : "Loading model",
+		// The stage word is llama.cpp's own, so it goes in as the server sent it.
+		message: stage ? t("Loading {stage}", { stage: stage.replaceAll("_", " ") }) : t("Loading model"),
 		ratio,
 	};
 }
@@ -137,7 +139,7 @@ function parseDownloadProgress(data: unknown): LlamaProgress | undefined {
 	}
 	if (total <= 0) return undefined;
 	return {
-		message: "Downloading model",
+		message: t("Downloading model"),
 		ratio: done / total,
 		detail: `${formatBytes(done)} / ${formatBytes(total)}`,
 	};
@@ -158,7 +160,7 @@ export function formatBytes(bytes: number): string {
 export function normalizeLlamaServerUrl(value: string): string {
 	const url = new URL(value.trim());
 	if (url.protocol !== "http:" && url.protocol !== "https:") {
-		throw new Error("Server URL must use http or https");
+		throw new Error(t("Server URL must use http or https"));
 	}
 	url.hash = "";
 	url.search = "";
@@ -192,9 +194,13 @@ export class LlamaClient {
 			return await fetch(`${this.serverUrl}${path}`, init);
 		} catch (error) {
 			if (init.signal?.aborted) throw error;
-			throw new Error(`Could not reach llama.cpp server at ${this.serverUrl}: ${connectionErrorDetail(error)}`, {
-				cause: error,
-			});
+			throw new Error(
+				t("Could not reach llama.cpp server at {url}: {detail}", {
+					url: this.serverUrl,
+					detail: connectionErrorDetail(error),
+				}),
+				{ cause: error },
+			);
 		}
 	}
 
@@ -211,17 +217,18 @@ export class LlamaClient {
 		} catch {
 			payload = undefined;
 		}
-		if (!response.ok) throw new Error(errorMessage(payload, `llama.cpp returned HTTP ${response.status}`));
+		if (!response.ok)
+			throw new Error(errorMessage(payload, t("llama.cpp returned HTTP {status}", { status: response.status })));
 		return payload;
 	}
 
 	async list(options: { reload?: boolean; signal?: AbortSignal } = {}): Promise<LlamaModelInfo[]> {
 		const payload = await this.request(`/models${options.reload ? "?reload=1" : ""}`, { signal: options.signal });
 		if (typeof payload !== "object" || payload === null || !Array.isArray((payload as { data?: unknown }).data)) {
-			throw new Error("llama.cpp returned an invalid model catalog");
+			throw new Error(t("llama.cpp returned an invalid model catalog"));
 		}
 		const data = (payload as { data: unknown[] }).data;
-		if (!data.every(isModelInfo)) throw new Error("Server is not running in llama.cpp router mode");
+		if (!data.every(isModelInfo)) throw new Error(t("Server is not running in llama.cpp router mode"));
 		return data;
 	}
 
@@ -307,13 +314,13 @@ export class LlamaClient {
 			if (event.event !== "model_status" && event.event !== "status_change") return;
 			const data = event.data as { status?: unknown } | undefined;
 			if (data?.status === "loaded") eventLoaded = true;
-			if (data?.status === "unloaded") eventError = "Model failed to load";
+			if (data?.status === "unloaded") eventError = t("Model failed to load");
 			const progress = parseLoadProgress(event.data);
 			if (progress) onProgress(progress);
 		}, watcher.signal).catch(() => {});
 		try {
 			await this.load(model, signal);
-			onProgress({ message: "Loading model" });
+			onProgress({ message: t("Loading model") });
 			while (true) {
 				if (signal?.aborted) throw signal.reason ?? new Error("Cancelled");
 				const entry = (await this.list({ signal })).find((candidate) => candidate.id === model);
@@ -322,8 +329,8 @@ export class LlamaClient {
 				if (entry?.status.failed || eventError) {
 					throw new Error(
 						entry?.status.exit_code === undefined
-							? (eventError ?? "Model failed to load")
-							: `Model exited with code ${entry.status.exit_code}`,
+							? (eventError ?? t("Model failed to load"))
+							: t("Model exited with code {code}", { code: entry.status.exit_code }),
 					);
 				}
 				await sleep(250, signal);
@@ -348,7 +355,7 @@ export class LlamaClient {
 		void this.watch((event) => {
 			if (event.model !== model) return;
 			if (event.event === "download_finished") finished = true;
-			if (event.event === "download_failed") failure = errorMessage(event.data, "Download failed");
+			if (event.event === "download_failed") failure = errorMessage(event.data, t("Download failed"));
 			if (event.event === "download_progress") {
 				sawDownloading = true;
 				const progress = parseDownloadProgress(event.data);
@@ -357,7 +364,7 @@ export class LlamaClient {
 		}, watcher.signal).catch(() => {});
 		try {
 			await this.download(model, signal);
-			onProgress({ message: "Downloading model" });
+			onProgress({ message: t("Downloading model") });
 			while (true) {
 				if (signal?.aborted) throw signal.reason ?? new Error("Cancelled");
 				if (failure) throw new Error(failure);

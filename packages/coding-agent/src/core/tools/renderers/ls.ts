@@ -7,6 +7,7 @@
  */
 
 import { Text } from "@earendil-works/pi-tui";
+import { t } from "../../../i18n/translate.ts";
 import { keyHint } from "../../../modes/interactive/components/keybinding-hints.ts";
 import type { Theme } from "../../../modes/interactive/theme/theme.ts";
 import type { ToolDefinition, ToolRenderResultOptions } from "../../extensions/types.ts";
@@ -19,7 +20,7 @@ function formatLsCall(args: { path?: string; limit?: number } | undefined, theme
 	const pathDisplay = renderToolPath(str(args?.path), theme, cwd, { emptyFallback: "." });
 	let text = `${theme.fg("toolTitle", theme.bold("ls"))} ${pathDisplay}`;
 	if (limit !== undefined) {
-		text += theme.fg("toolOutput", ` (limit ${limit})`);
+		text += theme.fg("toolOutput", ` ${t("(limit {count})", { count: limit })}`);
 	}
 	return text;
 }
@@ -41,7 +42,8 @@ function formatLsResult(
 		const remaining = lines.length - maxLines;
 		text += `\n${displayLines.map((line) => theme.fg("toolOutput", line)).join("\n")}`;
 		if (remaining > 0) {
-			text += `${theme.fg("muted", `\n... (${remaining} more lines,`)} ${keyHint("app.tools.expand", "to expand")}${theme.fg("muted", ")")}`;
+			const hidden = t("... ({count} more lines,", { count: remaining });
+			text += `${theme.fg("muted", `\n${hidden}`)} ${keyHint("app.tools.expand", t("to expand"))}${theme.fg("muted", ")")}`;
 		}
 	}
 
@@ -49,9 +51,11 @@ function formatLsResult(
 	const truncation = result.details?.truncation;
 	if (entryLimit || truncation?.truncated) {
 		const warnings: string[] = [];
-		if (entryLimit) warnings.push(`${entryLimit} entries limit`);
-		if (truncation?.truncated) warnings.push(`${formatSize(truncation.maxBytes ?? DEFAULT_MAX_BYTES)} limit`);
-		text += `\n${theme.fg("warning", `[Truncated: ${warnings.join(", ")}]`)}`;
+		if (entryLimit) warnings.push(t("{count} entries limit", { count: entryLimit }));
+		if (truncation?.truncated) {
+			warnings.push(t("{size} limit", { size: formatSize(truncation.maxBytes ?? DEFAULT_MAX_BYTES) }));
+		}
+		text += `\n${theme.fg("warning", `[${t("Truncated: {reasons}", { reasons: warnings.join(", ") })}]`)}`;
 	}
 	return text;
 }

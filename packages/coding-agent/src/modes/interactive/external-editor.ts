@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TUI, TuiMainScreen } from "@earendil-works/pi-tui";
+import { t } from "../../i18n/translate.ts";
 import { stripBom } from "../../utils/text.ts";
 
 export interface ExternalEditorOptions {
@@ -35,7 +36,9 @@ export async function editInExternalEditor(options: ExternalEditorOptions): Prom
 		const filePath = join(directory, "prompt.md");
 		writeFileSync(filePath, options.content, "utf-8");
 		const [editor, ...editorArgs] = options.command.split(" ");
-		process.stdout.write(`Launching external editor: ${options.command}\nPi will resume when the editor exits.\n`);
+		process.stdout.write(
+			`${t("Launching external editor: {command}\nPi will resume when the editor exits.", { command: options.command })}\n`,
+		);
 
 		// Do not use spawnSync here. On Windows, synchronous child_process calls can keep
 		// Node/libuv's console input read active after the parent pauses stdin, racing
@@ -56,12 +59,19 @@ export async function editInExternalEditor(options: ExternalEditorOptions): Prom
 		});
 
 		if (exit === null) {
-			return { status: "failed", message: `Failed to launch external editor: ${options.command}` };
+			return {
+				status: "failed",
+				message: t("Failed to launch external editor: {command}", { command: options.command }),
+			};
 		}
 		if (exit !== 0) {
 			return {
 				status: "failed",
-				message: `External editor exited with ${typeof exit === "number" ? `code ${exit}` : exit}; prompt unchanged`,
+				// A signal name arrives from the operating system as it is; only the frame around it is pi's.
+				message:
+					typeof exit === "number"
+						? t("External editor exited with code {code}; prompt unchanged", { code: exit })
+						: t("External editor exited with {signal}; prompt unchanged", { signal: exit }),
 			};
 		}
 
@@ -71,7 +81,9 @@ export async function editInExternalEditor(options: ExternalEditorOptions): Prom
 		// unwritable temp dir lands here.
 		return {
 			status: "failed",
-			message: `External editor failed: ${error instanceof Error ? error.message : String(error)}; prompt unchanged`,
+			message: t("External editor failed: {error}; prompt unchanged", {
+				error: error instanceof Error ? error.message : String(error),
+			}),
 		};
 	} finally {
 		try {

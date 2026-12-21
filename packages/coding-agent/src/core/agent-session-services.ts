@@ -2,6 +2,7 @@ import { join } from "node:path";
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import type { Model } from "@earendil-works/pi-ai";
 import { getAgentDir } from "../config.ts";
+import { t } from "../i18n/translate.ts";
 import { resolvePath } from "../utils/paths.ts";
 import type { SessionStartEvent, ToolDefinition } from "./extensions/index.ts";
 import { ModelRuntime } from "./model-runtime.ts";
@@ -113,14 +114,15 @@ function applyExtensionFlagValues(
 		}
 		diagnostics.push({
 			type: "error",
-			message: `Extension flag "--${name}" requires a value`,
+			message: t('Extension flag "--{name}" requires a value', { name }),
 		});
 	}
 
 	if (unknownFlags.length > 0) {
+		const flags = unknownFlags.map((name) => `--${name}`).join(", ");
 		diagnostics.push({
 			type: "error",
-			message: `Unknown option${unknownFlags.length === 1 ? "" : "s"}: ${unknownFlags.map((name) => `--${name}`).join(", ")}`,
+			message: t(unknownFlags.length === 1 ? "Unknown option: {flags}" : "Unknown options: {flags}", { flags }),
 		});
 	}
 
@@ -162,7 +164,7 @@ export async function createAgentSessionServices(
 			const message = error instanceof Error ? error.message : String(error);
 			diagnostics.push({
 				type: "error",
-				message: `Extension "${extensionPath}" error: ${message}`,
+				message: t('Extension "{path}" error: {error}', { path: extensionPath, error: message }),
 			});
 		}
 	}
@@ -174,7 +176,7 @@ export async function createAgentSessionServices(
 			const message = error instanceof Error ? error.message : String(error);
 			diagnostics.push({
 				type: "error",
-				message: `Extension "${extensionPath}" error: ${message}`,
+				message: t('Extension "{path}" error: {error}', { path: extensionPath, error: message }),
 			});
 		}
 	}
@@ -186,7 +188,7 @@ export async function createAgentSessionServices(
 			const message = error instanceof Error ? error.message : String(error);
 			diagnostics.push({
 				type: "error",
-				message: `Extension "${extensionPath}" error: ${message}`,
+				message: t('Extension "{path}" error: {error}', { path: extensionPath, error: message }),
 			});
 		}
 	}
@@ -196,7 +198,7 @@ export async function createAgentSessionServices(
 	// make the CLI exit.
 	const modelsJsonError = modelRuntime.getError();
 	if (modelsJsonError) {
-		diagnostics.push({ type: "warning", message: `models.json error: ${modelsJsonError}` });
+		diagnostics.push({ type: "warning", message: t("models.json error: {error}", { error: modelsJsonError }) });
 	}
 	diagnostics.push(...applyExtensionFlagValues(resourceLoader, options.extensionFlagValues));
 

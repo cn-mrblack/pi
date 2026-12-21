@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import { Compile } from "typebox/compile";
 import { getAgentDir } from "../config.ts";
+import { t } from "../i18n/translate.ts";
 import { stripBom } from "../utils/text.ts";
 import { isWSL } from "../utils/wsl.ts";
 import { KeybindingValueSchema } from "./key-id-schema.ts";
@@ -326,7 +327,7 @@ function loadRawConfig(path: string): RawConfigLoadResult {
 	try {
 		const parsed = JSON.parse(stripBom(readFileSync(path, "utf-8"))) as unknown;
 		if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-			return { error: "expected a JSON object" };
+			return { error: t("expected a JSON object") };
 		}
 		return { config: parsed as Record<string, unknown> };
 	} catch (error) {
@@ -368,7 +369,7 @@ export class KeybindingsManager extends TuiKeybindingsManager {
 
 	private static loadFromFile(path: string): { bindings: KeybindingsConfig; error?: string } {
 		const { config, error } = loadRawConfig(path);
-		if (error) return { bindings: {}, error: `Invalid keybindings file ${path}: ${error}` };
+		if (error) return { bindings: {}, error: t("Invalid keybindings file {path}: {error}", { path, error }) };
 		if (!config) return { bindings: {} };
 		return { bindings: toKeybindingsConfig(migrateKeybindingsConfig(config).config) };
 	}

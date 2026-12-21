@@ -1,6 +1,7 @@
 import { pathToFileURL } from "node:url";
 import type { ImageContent, TextContent } from "@earendil-works/pi-ai";
 import { getCapabilities, getImageDimensions, hyperlink, imageFallback } from "@earendil-works/pi-tui";
+import { t } from "../../i18n/translate.ts";
 import type { Theme } from "../../modes/interactive/theme/theme.ts";
 import { stripAnsi } from "../../utils/ansi.ts";
 import { resolvePath, shortenHomePath } from "../../utils/paths.ts";
@@ -157,14 +158,17 @@ export function toolTimerText(context: ToolRenderContext<ToolTimerState>, isPart
 	}
 	// A final result's recorded duration wins: it is monotonic and survives reloads. The renderer's own clock is the
 	// fallback for live progress and for results stored without one.
-	if (!isPartial && context.durationMs !== undefined) return `Took ${formatToolDuration(context.durationMs)}`;
+	if (!isPartial && context.durationMs !== undefined) {
+		return t("Took {duration}", { duration: formatToolDuration(context.durationMs) });
+	}
 	if (state.startedAt === undefined) return undefined;
 	const endTime = state.endedAt ?? Date.now();
-	return `${isPartial ? "Elapsed" : "Took"} ${formatToolDuration(endTime - state.startedAt)}`;
+	const elapsed = formatToolDuration(endTime - state.startedAt);
+	return isPartial ? t("Elapsed {duration}", { duration: elapsed }) : t("Took {duration}", { duration: elapsed });
 }
 
 export function invalidArgText(theme: Theme): string {
-	return theme.fg("error", "[invalid arg]");
+	return theme.fg("error", t("[invalid arg]"));
 }
 
 export function renderToolPath(

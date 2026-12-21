@@ -12,6 +12,7 @@ import {
 } from "@earendil-works/pi-ai";
 import { minimatch } from "minimatch";
 import { isValidThinkingLevel } from "../cli/args.ts";
+import { t } from "../i18n/translate.ts";
 import { DEFAULT_THINKING_LEVEL } from "./defaults.ts";
 import type { ModelRuntime } from "./model-runtime.ts";
 
@@ -222,7 +223,7 @@ function resolveText(
 	return {
 		...inner,
 		thinkingLevel: undefined,
-		warning: `Invalid thinking level "${suffix}" in pattern "${text}". Using default instead.`,
+		warning: t('Invalid thinking level "{suffix}" in pattern "{text}". Using default instead.', { suffix, text }),
 	};
 }
 
@@ -345,13 +346,21 @@ export function resolveModelScopeFromModels(
 		}
 	};
 	const noMatch = (pattern: string) =>
-		diagnostics.push({ type: "warning", code: "no-match", message: `No models match pattern "${pattern}"`, pattern });
+		diagnostics.push({
+			type: "warning",
+			code: "no-match",
+			message: t('No models match pattern "{pattern}"', { pattern }),
+			pattern,
+		});
 	const ambiguous = (pattern: string, candidates: readonly Model<Api>[]) => {
 		const providers = [...new Set(candidates.map((m) => m.provider))].sort((a, b) => a.localeCompare(b));
 		diagnostics.push({
 			type: "warning",
 			code: "ambiguous",
-			message: `Pattern "${pattern}" matches several providers: ${providers.join(", ")}. Use provider/id to choose one.`,
+			message: t('Pattern "{pattern}" matches several providers: {providers}. Use provider/id to choose one.', {
+				pattern,
+				providers: providers.join(", "),
+			}),
 			pattern,
 		});
 	};
@@ -460,7 +469,7 @@ export function resolveCliModel(options: {
 		return {
 			model: undefined,
 			warning: undefined,
-			error: "No models available. Check your installation or add models to models.json.",
+			error: t("No models available. Check your installation or add models to models.json."),
 		};
 	}
 
@@ -471,7 +480,9 @@ export function resolveCliModel(options: {
 		return {
 			model: undefined,
 			warning: undefined,
-			error: `Unknown provider "${cliProvider}". Use --list-models to see available providers/models.`,
+			error: t('Unknown provider "{provider}". Use --list-models to see available providers/models.', {
+				provider: cliProvider,
+			}),
 		};
 	}
 
@@ -490,14 +501,21 @@ export function resolveCliModel(options: {
 			.sort((a, b) => a.localeCompare(b))
 			.join(", ");
 		const authHint = inlineApiKey
-			? "--api-key does not choose a provider."
+			? t("--api-key does not choose a provider.")
 			: result.usableCount === 0
-				? "No matching provider is authenticated."
-				: "More than one matching provider is authenticated.";
+				? t("No matching provider is authenticated.")
+				: t("More than one matching provider is authenticated.");
 		return {
 			model: undefined,
 			warning: undefined,
-			error: `Model "${cliModel}" is ambiguous across providers: ${matches}. ${authHint} Use --provider or provider/model.`,
+			error: t(
+				'Model "{model}" is ambiguous across providers: {matches}. {hint} Use --provider or provider/model.',
+				{
+					model: cliModel,
+					matches,
+					hint: authHint,
+				},
+			),
 		};
 	}
 
@@ -506,7 +524,7 @@ export function resolveCliModel(options: {
 		return {
 			model: undefined,
 			warning: undefined,
-			error: `Model "${cliModel}" not found. Use --list-models to see available models.`,
+			error: t('Model "{model}" not found. Use --list-models to see available models.', { model: cliModel }),
 		};
 	}
 
@@ -520,7 +538,10 @@ export function resolveCliModel(options: {
 	return {
 		model: requestedThinking && requestedThinking !== "off" ? { ...fallbackModel, reasoning: true } : fallbackModel,
 		thinkingLevel: fallbackThinking,
-		warning: `Model "${modelId}" not found for provider "${target.provider}". Using custom model id.`,
+		warning: t('Model "{model}" not found for provider "{provider}". Using custom model id.', {
+			model: modelId,
+			provider: target.provider,
+		}),
 		error: undefined,
 	};
 }

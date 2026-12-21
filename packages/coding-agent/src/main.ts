@@ -525,7 +525,9 @@ function buildSessionOptions(
 	if (parsed.provider && !parsed.model) {
 		diagnostics.push({
 			type: "error",
-			message: `--provider requires --model (for example: --provider ${parsed.provider} --model <pattern>)`,
+			message: t("--provider requires --model (for example: --provider {provider} --model <pattern>)", {
+				provider: parsed.provider,
+			}),
 		});
 	}
 	if (parsed.model) {
@@ -898,11 +900,11 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 			...collectSettingsDiagnostics(settingsManager),
 			...resourceLoader.getExtensions().errors.map(({ path, error }) => ({
 				type: "error" as const,
-				message: `Failed to load extension "${path}": ${error}`,
+				message: t('Failed to load extension "{path}": {error}', { path, error }),
 			})),
 			...(resourceLoader.getExtensions().warnings ?? []).map(({ path, warning }) => ({
 				type: "warning" as const,
-				message: `Extension package "${path}": ${warning}`,
+				message: t('Extension package "{path}": {warning}', { path, warning }),
 			})),
 		];
 
@@ -933,7 +935,7 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 			if (!sessionOptions.model) {
 				diagnostics.push({
 					type: "error",
-					message: "--api-key requires a model to be specified via --model, --provider/--model, or --models",
+					message: t("--api-key requires a model to be specified via --model, --provider/--model, or --models"),
 				});
 			} else {
 				await modelRuntime.setRuntimeApiKey(sessionOptions.model.provider, parsed.apiKey);

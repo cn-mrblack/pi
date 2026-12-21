@@ -12,6 +12,7 @@ import { APP_NAME, CONFIG_DIR_NAME } from "../../config.ts";
 import { validateMcpServerConfig } from "../../core/mcp-servers.ts";
 import { ModelRuntime } from "../../core/model-runtime.ts";
 import { ProjectTrustStore } from "../../core/trust-manager.ts";
+import { t } from "../../i18n/translate.ts";
 import { openBrowser } from "../../utils/open-browser.ts";
 import { questionTerminal } from "../../utils/terminal-question.ts";
 import {
@@ -31,7 +32,12 @@ import {
 	signInMcpServer,
 } from "./runtime.ts";
 
-const HELP = `${chalk.bold("Usage:")}
+/** The environment-variable spelling of `--bearer-token-env-var` and `--oauth-client-secret` in the usage text. */
+const ENV_PLACEHOLDER = `\${NAME}`;
+
+/** Usage text of `pi mcp`; built when it prints, after startup sets the locale. */
+function help(): string {
+	return `${chalk.bold(t("Usage:"))}
   ${APP_NAME} mcp add <server> [options] -- <command> [args...]
   ${APP_NAME} mcp add <server> [options] --url <url>
   ${APP_NAME} mcp remove <server> [-l]
@@ -39,43 +45,46 @@ const HELP = `${chalk.bold("Usage:")}
   ${APP_NAME} mcp login <server> [-l] [--timeout <seconds>]
   ${APP_NAME} mcp logout <server> [-l]
 
-Configure and check MCP servers and sign in to OAuth servers without starting a session.
-Reads ~/${CONFIG_DIR_NAME}/agent/mcp.json and, in trusted projects, ${CONFIG_DIR_NAME}/mcp.json.
+${t("Configure and check MCP servers and sign in to OAuth servers without starting a session.")}
+${t("Reads ~/{config}/agent/mcp.json and, in trusted projects, {config}/mcp.json.", { config: CONFIG_DIR_NAME })}
 
-Commands:
-  add <server>            Add or replace a server in mcp.json
-  remove <server>         Remove a server from mcp.json
-  list                    Show state, tools, and errors (exits 1 on failure)
-  login <server>          Sign in through the browser
-  logout <server>         Delete the stored OAuth credentials
+${t("Commands:")}
+  add <server>            ${t("Add or replace a server in mcp.json")}
+  remove <server>         ${t("Remove a server from mcp.json")}
+  list                    ${t("Show state, tools, and errors (exits 1 on failure)")}
+  login <server>          ${t("Sign in through the browser")}
+  logout <server>         ${t("Delete the stored OAuth credentials")}
 
-Options for add, remove, login, and logout:
-  -l, --local             Use ${CONFIG_DIR_NAME}/mcp.json in the current project instead of the global file
+${t("Options for add, remove, login, and logout:")}
+  -l, --local             ${t("Use {config}/mcp.json in the current project instead of the global file", { config: CONFIG_DIR_NAME })}
 
-Options for add:
-  --url <url>             Streamable HTTP server URL (instead of a command)
-  --env <KEY=VALUE>       Environment variable for a stdio server (repeatable)
-  --cwd <dir>             Working directory for a stdio server
-  --header <KEY=VALUE>    HTTP header (repeatable)
+${t("Options for add:")}
+  --url <url>             ${t("Streamable HTTP server URL (instead of a command)")}
+  --env <KEY=VALUE>       ${t("Environment variable for a stdio server (repeatable)")}
+  --cwd <dir>             ${t("Working directory for a stdio server")}
+  --header <KEY=VALUE>    ${t("HTTP header (repeatable)")}
   --bearer-token-env-var <NAME>
-                          Send "Authorization: Bearer \${NAME}"
-  --oauth-client-id <id>  Pre-registered OAuth client id
+                          ${t('Send "Authorization: Bearer {name}"', { name: ENV_PLACEHOLDER })}
+  --oauth-client-id <id>  ${t("Pre-registered OAuth client id")}
   --oauth-client-secret <secret>
-                          OAuth client secret (may be \${NAME} or !command)
+                          ${t("OAuth client secret (may be {name} or !command)", { name: ENV_PLACEHOLDER })}
   --oauth-callback-port <port>
-                          Fixed OAuth callback port
+                          ${t("Fixed OAuth callback port")}
   --oauth-client-name <name>
-                          Client name sent when registering with the OAuth server
+                          ${t("Client name sent when registering with the OAuth server")}
   --oauth-client-registration <mode>
-                          auto (default), cimd, or dcr
-  --exposure <mode>       codemode (default), deferred, direct, or hidden
-  --description <text>    What the server offers, shown in the system prompt
+                          ${t("auto (default), cimd, or dcr")}
+  --exposure <mode>       ${t("codemode (default), deferred, direct, or hidden")}
+  --description <text>    ${t("What the server offers, shown in the system prompt")}
 
-Other options:
-  --json                  Print the list as JSON
-  --timeout <seconds>     Time limit for the whole sign-in (default: 300)`;
+${t("Other options:")}
+  --json                  ${t("Print the list as JSON")}
+  --timeout <seconds>     ${t("Time limit for the whole sign-in (default: {seconds})", { seconds: DEFAULT_LOGIN_TIMEOUT_SECONDS })}`;
+}
 
-const HELP_HINT = chalk.dim(`Use "${APP_NAME} mcp --help" for usage.`);
+function helpHint(): string {
+	return chalk.dim(t('Use "{app} mcp --help" for usage.', { app: APP_NAME }));
+}
 
 const DEFAULT_LOGIN_TIMEOUT_SECONDS = 300;
 
@@ -203,7 +212,7 @@ function parseOptions(
 		const name = arg.slice(2);
 		const kind = known[name];
 		if (!kind) {
-			error(`Unknown option ${typed}.\n${HELP_HINT}`);
+			error(`${t("Unknown option {option}.", { option: typed })}\n${helpHint()}`);
 			return undefined;
 		}
 		if (kind === "flag") {
@@ -212,7 +221,7 @@ function parseOptions(
 		}
 		const value = args[++index];
 		if (value === undefined) {
-			error(`${arg} needs a value.`);
+			error(t("{flag} needs a value.", { flag: arg }));
 			return undefined;
 		}
 		if (kind === "list") lists.set(name, [...(lists.get(name) ?? []), value]);
@@ -227,7 +236,7 @@ export async function runMcpCommand(args: string[], options: McpCommandOptions):
 	const error = options.error ?? ((line: string) => console.error(line));
 	const [command, ...rest] = args;
 	if (command === undefined || command === "help" || args.includes("--help") || args.includes("-h")) {
-		log(HELP);
+		log(help());
 		return 0;
 	}
 
@@ -239,10 +248,8 @@ export async function runMcpCommand(args: string[], options: McpCommandOptions):
 	}
 	const projectTrusted = new ProjectTrustStore(options.agentDir).get(options.cwd) === true;
 	const loaded = loadMcpConfig({ agentDir: options.agentDir, cwd: options.cwd, projectTrusted });
-	const untrustedNote =
-		!projectTrusted && existsSync(projectConfig)
-			? `${projectConfig} is ignored because the project is not trusted. Start ${APP_NAME} in the project to trust it.`
-			: undefined;
+	// A path, so `list` can print it in the active locale and keep its JSON `note` as it is.
+	const untrustedConfigPath = !projectTrusted && existsSync(projectConfig) ? projectConfig : undefined;
 	const credentials = options.credentials ?? new McpOAuthCredentialStore();
 	const providerToken = options.providerToken ?? createProviderTokenReader(options.agentDir);
 
@@ -251,10 +258,10 @@ export async function runMcpCommand(args: string[], options: McpCommandOptions):
 			const parsed = parseOptions(rest, { json: "flag" }, error);
 			if (!parsed) return 1;
 			if (parsed.positional.length > 0) {
-				error(`Usage: ${APP_NAME} mcp list [--json]\n${HELP_HINT}`);
+				error(`${t("Usage:")} ${APP_NAME} mcp list [--json]\n${helpHint()}`);
 				return 1;
 			}
-			return list(loaded, parsed.values.has("json"), untrustedNote, options, credentials, providerToken, log);
+			return list(loaded, parsed.values.has("json"), untrustedConfigPath, options, credentials, providerToken, log);
 		}
 		case "login":
 		case "logout": {
@@ -266,7 +273,7 @@ export async function runMcpCommand(args: string[], options: McpCommandOptions):
 			if (!parsed) return 1;
 			const [name, ...extra] = parsed.positional;
 			if (!name || extra.length > 0) {
-				error(`Usage: ${APP_NAME} mcp ${command} <server> [-l]\n${HELP_HINT}`);
+				error(`${t("Usage:")} ${APP_NAME} mcp ${command} <server> [-l]\n${helpHint()}`);
 				return 1;
 			}
 			const entry = loaded.servers.find((server) => server.name === name);
@@ -274,35 +281,64 @@ export async function runMcpCommand(args: string[], options: McpCommandOptions):
 				const names = loaded.servers.map((server) => server.name);
 				const suggestion = names.find((candidate) => editDistance(candidate, name) <= 2);
 				error(
-					`No MCP server named "${name}".${suggestion ? ` Did you mean "${suggestion}"?` : ""}${untrustedNote ? ` ${untrustedNote}` : ""} Configured: ${names.join(", ") || "none"}.`,
+					t('No MCP server named "{name}". {hint}Configured: {configured}.', {
+						name,
+						// Each part ends with a space, so the sentence separator lives in each language's template.
+						hint: [
+							suggestion ? `${t('Did you mean "{server}"?', { server: suggestion })} ` : "",
+							untrustedConfigPath ? `${untrustedNote(untrustedConfigPath)} ` : "",
+						].join(""),
+						configured: names.join(", ") || t("none"),
+					}),
 				);
 				return 1;
 			}
 			if (parsed.values.has("local") && entry.scope !== "project") {
-				error(`MCP server "${name}" is defined in ${entry.source}, not in the project; omit --local.`);
+				error(
+					t('MCP server "{name}" is defined in {source}, not in the project; omit --local.', {
+						name,
+						source: entry.source,
+					}),
+				);
 				return 1;
 			}
 			const authProvider = getAuthProvider(entry);
 			if (authProvider) {
 				error(
-					`MCP server "${name}" uses the credentials of provider "${authProvider}". Run "${APP_NAME} auth ${command} ${authProvider}".`,
+					t(
+						'MCP server "{name}" uses the credentials of provider "{provider}". Run "{app} auth {action} {provider}".',
+						{
+							name,
+							provider: authProvider,
+							app: APP_NAME,
+							action: command,
+						},
+					),
 				);
 				return 1;
 			}
 			const connection = createConnection(entry, options, credentials, providerToken);
 			const url = connection.oauthUrl;
 			if (!url) {
-				error(`MCP server "${name}" does not use OAuth. Only HTTP servers without an Authorization header do.`);
+				error(
+					t('MCP server "{name}" does not use OAuth. Only HTTP servers without an Authorization header do.', {
+						name,
+					}),
+				);
 				return 1;
 			}
 			if (command === "logout") {
 				const removed = credentials.remove(name, url);
-				log(removed ? `Signed out of MCP server "${name}".` : `No stored credentials for MCP server "${name}".`);
+				log(
+					removed
+						? t('Signed out of MCP server "{name}".', { name })
+						: t('No stored credentials for MCP server "{name}".', { name }),
+				);
 				return 0;
 			}
 			const timeout = Number(parsed.values.get("timeout") ?? DEFAULT_LOGIN_TIMEOUT_SECONDS);
 			if (!Number.isFinite(timeout) || timeout <= 0) {
-				error("--timeout must be a positive number of seconds.");
+				error(t("--timeout must be a positive number of seconds."));
 				return 1;
 			}
 			try {
@@ -312,9 +348,17 @@ export async function runMcpCommand(args: string[], options: McpCommandOptions):
 			}
 		}
 		default:
-			error(`Unknown mcp command "${command}".\n${HELP_HINT}`);
+			error(`${t('Unknown mcp command "{command}".', { command })}\n${helpHint()}`);
 			return 1;
 	}
+}
+
+/** Why `pi mcp` skips the project's `mcp.json`: the project is not trusted yet. */
+function untrustedNote(configPath: string): string {
+	return t("{path} is ignored because the project is not trusted. Start {app} in the project to trust it.", {
+		path: configPath,
+		app: APP_NAME,
+	});
 }
 
 /** Levenshtein distance, to suggest a configured server name for a mistyped one. */
@@ -337,7 +381,7 @@ function parsePairs(option: string, pairs: string[] | undefined, error: (line: s
 	for (const pair of pairs) {
 		const separator = pair.indexOf("=");
 		if (separator <= 0) {
-			error(`--${option} expects KEY=VALUE, got "${pair}".`);
+			error(t('--{option} expects KEY=VALUE, got "{value}".', { option, value: pair }));
 			return undefined;
 		}
 		record[pair.slice(0, separator)] = pair.slice(separator + 1);
@@ -352,7 +396,7 @@ function add(
 	log: (line: string) => void,
 	error: (line: string) => void,
 ): number {
-	const usage = `Usage: ${APP_NAME} mcp add <server> [options] (--url <url> | -- <command> [args...])\n${HELP_HINT}`;
+	const usage = `${t("Usage:")} ${APP_NAME} mcp add <server> [options] (--url <url> | -- <command> [args...])\n${helpHint()}`;
 	const parsed = parseOptions(
 		args,
 		{
@@ -400,7 +444,11 @@ function add(
 		(option) => values.has(option) || lists.has(option),
 	);
 	if (misplaced) {
-		error(`--${misplaced} only applies to ${url === undefined ? "HTTP servers (--url)" : "stdio servers"}.`);
+		error(
+			url === undefined
+				? t("--{option} only applies to HTTP servers (--url).", { option: misplaced })
+				: t("--{option} only applies to stdio servers.", { option: misplaced }),
+		);
 		return 1;
 	}
 
@@ -452,19 +500,36 @@ function add(
 	try {
 		replaced = addMcpServerConfig(path, name, validated);
 	} catch (addError) {
-		error(`Could not update ${path}: ${errorMessage(addError)}`);
+		error(t("Could not update {path}: {error}", { path, error: errorMessage(addError) }));
 		return 1;
 	}
-	log(`${replaced ? "Replaced" : "Added"} ${scope} MCP server "${name}" in ${path}.`);
+	log(
+		t('{verb} {scope} MCP server "{name}" in {path}.', {
+			verb: replaced ? t("Replaced") : t("Added"),
+			scope,
+			name,
+			path,
+		}),
+	);
 	if (project && new ProjectTrustStore(options.agentDir).get(options.cwd) !== true) {
-		log(`The project is not trusted, so ${path} is ignored until you start ${APP_NAME} in the project and trust it.`);
+		log(
+			t("The project is not trusted, so {path} is ignored until you start {app} in the project and trust it.", {
+				path,
+				app: APP_NAME,
+			}),
+		);
 	}
 	// HTTP servers without an Authorization header may use OAuth.
 	const mayNeedSignIn =
 		"url" in validated &&
 		!Object.keys(validated.headers ?? {}).some((header) => header.toLowerCase() === "authorization");
 	log(
-		`Check it with: ${APP_NAME} mcp list${mayNeedSignIn ? `. If it requires sign-in: ${APP_NAME} mcp login ${name}` : ""}`,
+		mayNeedSignIn
+			? t("Check it with: {list}. If it requires sign-in: {login}", {
+					list: `${APP_NAME} mcp list`,
+					login: `${APP_NAME} mcp login ${name}`,
+				})
+			: t("Check it with: {command}", { command: `${APP_NAME} mcp list` }),
 	);
 	return 0;
 }
@@ -480,7 +545,7 @@ function remove(
 	if (!parsed) return 1;
 	const [name, ...extra] = parsed.positional;
 	if (!name || extra.length > 0) {
-		error(`Usage: ${APP_NAME} mcp remove <server> [-l]\n${HELP_HINT}`);
+		error(`${t("Usage:")} ${APP_NAME} mcp remove <server> [-l]\n${helpHint()}`);
 		return 1;
 	}
 	const project = parsed.values.has("local");
@@ -491,18 +556,28 @@ function remove(
 	try {
 		removed = removeMcpServerConfig(path, name);
 	} catch (removeError) {
-		error(`Could not update ${path}: ${errorMessage(removeError)}`);
+		error(t("Could not update {path}: {error}", { path, error: errorMessage(removeError) }));
 		return 1;
 	}
 	if (removed) {
-		log(`Removed ${scope} MCP server "${name}" from ${path}.`);
+		log(t('{verb} {scope} MCP server "{name}" from {path}.', { verb: t("Removed"), scope, name, path }));
 		return 0;
 	}
 	const other = loadMcpConfig({ agentDir: options.agentDir, cwd: options.cwd, projectTrusted: true }).servers.find(
 		(server) => server.name === name && server.scope !== scope,
 	);
 	error(
-		`No ${scope} MCP server named "${name}" in ${path}.${other ? ` It is defined in ${other.source}${other.scope === "project" ? "; use --local" : "; omit --local"}.` : ""}`,
+		t('No {scope} MCP server named "{name}" in {path}. {found}', {
+			scope,
+			name,
+			path,
+			found: other
+				? t("It is defined in {source}; {flag}.", {
+						source: other.source,
+						flag: other.scope === "project" ? t("use --local") : t("omit --local"),
+					})
+				: "",
+		}),
 	);
 	return 1;
 }
@@ -510,7 +585,7 @@ function remove(
 async function list(
 	loaded: LoadedMcpConfig,
 	json: boolean,
-	untrustedNote: string | undefined,
+	untrustedConfigPath: string | undefined,
 	options: McpCommandOptions,
 	credentials: McpOAuthCredentialStore,
 	providerToken: (provider: string) => Promise<string | undefined>,
@@ -556,7 +631,16 @@ async function list(
 	if (json) {
 		log(
 			JSON.stringify(
-				{ servers: reports, errors: loaded.errors, ...(untrustedNote ? { note: untrustedNote } : {}) },
+				{
+					servers: reports,
+					errors: loaded.errors,
+					// The machine-readable note stays in English like the rest of the payload.
+					...(untrustedConfigPath
+						? {
+								note: `${untrustedConfigPath} is ignored because the project is not trusted. Start ${APP_NAME} in the project to trust it.`,
+							}
+						: {}),
+				},
 				null,
 				2,
 			),
@@ -564,23 +648,29 @@ async function list(
 		return failed ? 1 : 0;
 	}
 	if (reports.length === 0 && loaded.errors.length === 0) {
-		log(`No MCP servers configured. Add them to ${join(options.agentDir, "mcp.json")} or .pi/mcp.json.`);
+		log(
+			t("No MCP servers configured. Add them to {path} or .pi/mcp.json.", {
+				path: join(options.agentDir, "mcp.json"),
+			}),
+		);
 	}
 	for (const report of reports) {
 		const state =
 			report.state === "connected"
-				? `connected, ${report.tools.length} tool${report.tools.length === 1 ? "" : "s"}`
+				? `${t("connected")}${t(report.tools.length === 1 ? ", {count} tool" : ", {count} tools", {
+						count: report.tools.length,
+					})}`
 				: report.state === "needs-auth"
-					? "needs sign-in"
-					: report.state;
+					? t("needs sign-in")
+					: t(report.state);
 		log(`${report.name}: ${state} (${report.exposure}, ${report.scope})`);
 		log(`  ${report.transport}`);
-		if (report.override) log(`  project override: ${report.override}`);
+		if (report.override) log(`  ${t("project override: {path}", { path: report.override })}`);
 		if (report.state === "needs-auth") {
 			log(
 				report.authProvider
-					? `  sign in with: /login ${report.authProvider} in ${APP_NAME}`
-					: `  sign in with: ${APP_NAME} mcp login ${report.name}`,
+					? t("  sign in with: /login {provider} in {app}", { provider: report.authProvider, app: APP_NAME })
+					: t("  sign in with: {command}", { command: `${APP_NAME} mcp login ${report.name}` }),
 			);
 		}
 		if (report.tools.length > 0) {
@@ -588,13 +678,13 @@ async function list(
 				const exposure = report.toolExposure?.[tool];
 				return exposure ? `${tool} [${exposure}]` : tool;
 			});
-			log(`  tools: ${tools.join(", ")}`);
+			log(`  ${t("tools")}: ${tools.join(", ")}`);
 		}
-		if (report.resources) log("  offers resources");
+		if (report.resources) log(`  ${t("offers resources")}`);
 		if (report.error) log(`  ${report.error.split("\n").join("\n  ")}`);
 	}
-	for (const configError of loaded.errors) log(`config error: ${configError}`);
-	if (untrustedNote) log(untrustedNote);
+	for (const configError of loaded.errors) log(t("config error: {error}", { error: configError }));
+	if (untrustedConfigPath) log(untrustedNote(untrustedConfigPath));
 	return failed ? 1 : 0;
 }
 
@@ -612,11 +702,16 @@ async function login(
 	// Connecting first answers whether a sign-in is needed and records the server's challenge.
 	try {
 		await connection.getClient();
-		log(`Already signed in to MCP server "${name}" (${connection.tools.length} tools).`);
+		log(t('Already signed in to MCP server "{name}" ({count} tools).', { name, count: connection.tools.length }));
 		return 0;
 	} catch {
 		if (connection.state !== "needs-auth") {
-			error(`MCP server "${name}" failed to connect: ${connection.error ?? "unknown error"}`);
+			error(
+				t('MCP server "{name}" failed to connect: {error}', {
+					name,
+					error: connection.error ?? t("unknown error"),
+				}),
+			);
 			return 1;
 		}
 	}
@@ -631,7 +726,7 @@ async function login(
 			challenge: connection.challenge,
 			prompt: {
 				showAuthorizationUrl: (authorizationUrl) => {
-					log(`Sign in to MCP server "${name}" in your browser:\n${authorizationUrl.href}`);
+					log(t('Sign in to MCP server "{name}" in your browser:\n{url}', { name, url: authorizationUrl.href }));
 					openUrl(authorizationUrl.href);
 				},
 				promptForRedirectUrl: (signal) => waitForRedirectUrl(signal, interactive),
@@ -641,8 +736,11 @@ async function login(
 	} catch (signInError) {
 		error(
 			signInError instanceof McpSignInCancelledError
-				? `Sign-in to MCP server "${name}" was cancelled or not completed within ${Math.round(timeoutMs / 1000)} seconds.`
-				: `Sign-in to MCP server "${name}" failed: ${errorMessage(signInError)}`,
+				? t('Sign-in to MCP server "{name}" was cancelled or not completed within {seconds} seconds.', {
+						name,
+						seconds: Math.round(timeoutMs / 1000),
+					})
+				: t('Sign-in to MCP server "{name}" failed: {error}', { name, error: errorMessage(signInError) }),
 		);
 		return 1;
 	}
@@ -650,10 +748,10 @@ async function login(
 	try {
 		await connection.reconnect();
 	} catch (connectError) {
-		error(`Signed in, but ${errorMessage(connectError)}`);
+		error(t("Signed in, but {error}", { error: errorMessage(connectError) }));
 		return 1;
 	}
-	log(`Signed in to MCP server "${name}" (${connection.tools.length} tools).`);
+	log(t('Signed in to MCP server "{name}" ({count} tools).', { name, count: connection.tools.length }));
 	return 0;
 }
 
@@ -667,10 +765,10 @@ async function waitForRedirectUrl(signal: AbortSignal, interactive: boolean): Pr
 		return undefined;
 	}
 	try {
-		return await questionTerminal("If the browser cannot reach this machine, paste the URL it was redirected to: ", {
-			signal,
-			output: process.stderr,
-		});
+		return await questionTerminal(
+			t("If the browser cannot reach this machine, paste the URL it was redirected to: "),
+			{ signal, output: process.stderr },
+		);
 	} catch {
 		return undefined;
 	}

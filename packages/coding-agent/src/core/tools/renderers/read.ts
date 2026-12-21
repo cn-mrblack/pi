@@ -10,6 +10,7 @@ import { basename, dirname, isAbsolute, relative, resolve as resolvePath, sep } 
 import type { ImageContent, TextContent } from "@earendil-works/pi-ai";
 import { Text } from "@earendil-works/pi-tui";
 import { getReadmePath } from "../../../config.ts";
+import { t } from "../../../i18n/translate.ts";
 import { keyHint, keyText } from "../../../modes/interactive/components/keybinding-hints.ts";
 import { getLanguageFromPath, highlightCode, type Theme } from "../../../modes/interactive/theme/theme.ts";
 import { formatPathRelativeToCwdOrAbsolute } from "../../../utils/paths.ts";
@@ -88,10 +89,10 @@ function formatCompactReadCall(
 	args: ReadRenderArgs | undefined,
 	theme: Theme,
 ): string {
-	const expandHint = theme.fg("dim", ` (${keyText("app.tools.expand")} to expand)`);
+	const expandHint = theme.fg("dim", ` (${t("{key} to expand", { key: keyText("app.tools.expand") })})`);
 	if (classification.kind === "skill") {
 		return (
-			theme.fg("customMessageLabel", `\x1b[1m[skill]\x1b[22m `) +
+			theme.fg("customMessageLabel", `\x1b[1m${t("[skill]")}\x1b[22m `) +
 			theme.fg("customMessageText", classification.label) +
 			styledReadLineRange(args, theme) +
 			expandHint
@@ -99,7 +100,7 @@ function formatCompactReadCall(
 	}
 
 	return (
-		theme.fg("toolTitle", theme.bold(`read ${classification.kind}`)) +
+		theme.fg("toolTitle", theme.bold(`read ${t(classification.kind)}`)) +
 		" " +
 		theme.fg("accent", classification.label) +
 		styledReadLineRange(args, theme) +
@@ -116,9 +117,11 @@ function formatReadResult(
 	isError: boolean,
 ): string {
 	const unsupportedBy = result.details?.imageUnsupportedByModel;
-	const imageWarning = unsupportedBy
-		? `\n${theme.fg("warning", `[${unsupportedBy} does not support images; it saw a placeholder instead]`)}`
-		: "";
+	let imageWarning = "";
+	if (unsupportedBy) {
+		const notice = t("{model} does not support images; it saw a placeholder instead", { model: unsupportedBy });
+		imageWarning = `\n${theme.fg("warning", `[${notice}]`)}`;
+	}
 	if (!options.expanded && !isError) {
 		return imageWarning;
 	}
@@ -133,17 +136,26 @@ function formatReadResult(
 	const remaining = lines.length - maxLines;
 	let text = `\n${displayLines.map((line) => (lang ? replaceTabs(line) : theme.fg("toolOutput", replaceTabs(line)))).join("\n")}`;
 	if (remaining > 0) {
-		text += `${theme.fg("muted", `\n... (${remaining} more lines,`)} ${keyHint("app.tools.expand", "to expand")}${theme.fg("muted", ")")}`;
+		text += `${theme.fg("muted", `\n${t("... ({count} more lines,", { count: remaining })}`)} ${keyHint("app.tools.expand", t("to expand"))}${theme.fg("muted", ")")}`;
 	}
 
 	const truncation = result.details?.truncation;
 	if (truncation?.truncated) {
 		if (truncation.firstLineExceedsLimit) {
-			text += `\n${theme.fg("warning", `[First line exceeds ${formatSize(truncation.maxBytes ?? DEFAULT_MAX_BYTES)} limit]`)}`;
+			text += `\n${theme.fg("warning", `[${t("First line exceeds {size} limit", { size: formatSize(truncation.maxBytes ?? DEFAULT_MAX_BYTES) })}]`)}`;
 		} else if (truncation.truncatedBy === "lines") {
-			text += `\n${theme.fg("warning", `[Truncated: showing ${truncation.outputLines} of ${truncation.totalLines} lines (${truncation.maxLines ?? DEFAULT_MAX_LINES} line limit)]`)}`;
+			const notice = t("Truncated: showing {shown} of {total} lines ({limit} line limit)", {
+				shown: truncation.outputLines,
+				total: truncation.totalLines,
+				limit: truncation.maxLines ?? DEFAULT_MAX_LINES,
+			});
+			text += `\n${theme.fg("warning", `[${notice}]`)}`;
 		} else {
-			text += `\n${theme.fg("warning", `[Truncated: ${truncation.outputLines} lines shown (${formatSize(truncation.maxBytes ?? DEFAULT_MAX_BYTES)} limit)]`)}`;
+			const notice = t("Truncated: {lines} lines shown ({size} limit)", {
+				lines: truncation.outputLines,
+				size: formatSize(truncation.maxBytes ?? DEFAULT_MAX_BYTES),
+			});
+			text += `\n${theme.fg("warning", `[${notice}]`)}`;
 		}
 	}
 	return text + imageWarning;

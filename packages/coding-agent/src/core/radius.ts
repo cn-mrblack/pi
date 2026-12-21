@@ -1,5 +1,6 @@
 import type { Api, Model, ProviderResponse } from "@earendil-works/pi-ai";
 import { DEFAULT_RADIUS_GATEWAY, normalizeRadiusGatewayUrl } from "@earendil-works/pi-ai/providers/radius-config";
+import { t } from "../i18n/translate.ts";
 import type { AgentSession } from "./agent-session.ts";
 
 export const RADIUS_PROVIDER_ID = "radius";
@@ -28,7 +29,7 @@ export function handleRadiusBillingResponse(
 	const previous = getRadiusCreditPool(session, model);
 	lastPool.set(session, { provider: model.provider, modelId: model.id, pool });
 	if (previous === "plan" && pool === "payg") {
-		return "Your Radius membership credits have been used up. This model is now using pay-as-you-go credits.";
+		return t("Your Radius membership credits have been used up. This model is now using pay-as-you-go credits.");
 	}
 	return undefined;
 }

@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { dirname, join } from "path";
 import { CONFIG_DIR_NAME, getAgentDir, getBinDir } from "./config.ts";
 import { migrateKeybindingsConfig } from "./core/keybindings.ts";
+import { t } from "./i18n/translate.ts";
 import { stripBom } from "./utils/text.ts";
 
 const MIGRATION_GUIDE_URL =
@@ -141,12 +142,15 @@ function migrateCommandsToPrompts(baseDir: string, label: string): boolean {
 	if (existsSync(commandsDir) && !existsSync(promptsDir)) {
 		try {
 			renameSync(commandsDir, promptsDir);
-			console.log(chalk.green(`Migrated ${label} commands/ → prompts/`));
+			console.log(chalk.green(t("Migrated {label} commands/ → prompts/", { label })));
 			return true;
 		} catch (err) {
 			console.log(
 				chalk.yellow(
-					`Warning: Could not migrate ${label} commands/ to prompts/: ${err instanceof Error ? err.message : err}`,
+					t("Warning: Could not migrate {label} commands/ to prompts/: {error}", {
+						label,
+						error: err instanceof Error ? err.message : String(err),
+					}),
 				),
 			);
 		}
@@ -211,7 +215,7 @@ function migrateToolsToBin(): void {
 	}
 
 	if (movedAny) {
-		console.log(chalk.green(`Migrated managed binaries tools/ → bin/`));
+		console.log(chalk.green(t("Migrated managed binaries tools/ → bin/")));
 	}
 }
 
@@ -240,7 +244,9 @@ function checkDeprecatedExtensionDirs(baseDir: string, label: string): string[] 
 			});
 			if (customTools.length > 0) {
 				warnings.push(
-					`${label} tools/ directory contains custom tools. Custom tools have been merged into extensions.`,
+					t("{label} tools/ directory contains custom tools. Custom tools have been merged into extensions.", {
+						label,
+					}),
 				);
 			}
 		} catch {
@@ -259,13 +265,13 @@ function migrateExtensionSystem(cwd: string): string[] {
 	const projectDir = join(cwd, CONFIG_DIR_NAME);
 
 	// Migrate commands/ to prompts/
-	migrateCommandsToPrompts(agentDir, "Global");
-	migrateCommandsToPrompts(projectDir, "Project");
+	migrateCommandsToPrompts(agentDir, t("Global"));
+	migrateCommandsToPrompts(projectDir, t("Project"));
 
 	// Check for deprecated directories
 	const warnings = [
-		...checkDeprecatedExtensionDirs(agentDir, "Global"),
-		...checkDeprecatedExtensionDirs(projectDir, "Project"),
+		...checkDeprecatedExtensionDirs(agentDir, t("Global")),
+		...checkDeprecatedExtensionDirs(projectDir, t("Project")),
 	];
 
 	return warnings;
@@ -278,12 +284,12 @@ export async function showDeprecationWarnings(warnings: string[]): Promise<void>
 	if (warnings.length === 0) return;
 
 	for (const warning of warnings) {
-		console.log(chalk.yellow(`Warning: ${warning}`));
+		console.log(chalk.yellow(`${t("Warning: ")}${warning}`));
 	}
-	console.log(chalk.yellow(`\nMove your extensions to the extensions/ directory.`));
-	console.log(chalk.yellow(`Migration guide: ${MIGRATION_GUIDE_URL}`));
-	console.log(chalk.yellow(`Documentation: ${EXTENSIONS_DOC_URL}`));
-	console.log(chalk.dim(`\nPress any key to continue...`));
+	console.log(chalk.yellow(`\n${t("Move your extensions to the extensions/ directory.")}`));
+	console.log(chalk.yellow(t("Migration guide: {url}", { url: MIGRATION_GUIDE_URL })));
+	console.log(chalk.yellow(t("Documentation: {url}", { url: EXTENSIONS_DOC_URL })));
+	console.log(chalk.dim(`\n${t("Press any key to continue...")}`));
 
 	await new Promise<void>((resolve) => {
 		process.stdin.setRawMode?.(true);

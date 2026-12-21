@@ -3,6 +3,7 @@ import { basename, dirname, join, resolve, sep } from "node:path";
 import { detectCapabilities, getTerminalColorMode, type TerminalColorMode } from "@earendil-works/pi-tui";
 import chalk from "chalk";
 import { APP_NAME, CONFIG_DIR_NAME } from "../config.ts";
+import { t } from "../i18n/translate.ts";
 import { loadThemeFromPath, type Theme } from "../modes/interactive/theme/theme.ts";
 import type { ResourceDiagnostic } from "./diagnostics.ts";
 
@@ -98,7 +99,10 @@ function collectExtensionPackageWarnings(
 		if (hostDependencies.length === 0) continue;
 		warnings.push({
 			path: packageJsonPath,
-			warning: `Host-provided extension packages must be declared in peerDependencies with a "*" range, not dependencies: ${hostDependencies.join(", ")}. Installed copies can bypass the extension loader and create duplicate runtime modules.`,
+			warning: t(
+				'Host-provided extension packages must be declared in peerDependencies with a "*" range, not dependencies: {packages}. Installed copies can bypass the extension loader and create duplicate runtime modules.',
+				{ packages: hostDependencies.join(", ") },
+			),
 		});
 	}
 	return warnings;
@@ -108,14 +112,19 @@ function collectExtensionPackageWarnings(
 function describePackageInstallFailure(failure: PackageInstallFailure): string {
 	const hint =
 		failure.scope === "temporary"
-			? "Check the source and try again."
-			: `Run "${APP_NAME} remove ${failure.source}${failure.scope === "project" ? " --local" : ""}" to remove it from settings.json.`;
-	return `failed to install (${failure.message}). ${hint}`;
+			? t("Check the source and try again.")
+			: t('Run "{command}" to remove it from settings.json.', {
+					command: `${APP_NAME} remove ${failure.source}${failure.scope === "project" ? " --local" : ""}`,
+				});
+	return t("failed to install ({message}). {hint}", { message: failure.message, hint });
 }
 
 /** One-line startup warning for a package that could not be installed. */
 export function formatPackageInstallWarning(failure: PackageInstallFailure): string {
-	return `Extension package "${failure.source}": ${describePackageInstallFailure(failure)}`;
+	return t('Extension package "{path}": {warning}', {
+		path: failure.source,
+		warning: describePackageInstallFailure(failure),
+	});
 }
 
 function collectPackageInstallWarnings(
@@ -173,7 +182,10 @@ function omitReplacedExtensions(
 			const registeredName = kind === "command" ? `/${rawName}` : kind === "flag" ? `--${rawName}` : rawName;
 			warnings?.push({
 				path: extension.path,
-				warning: `Extension ${replacement.extension.path} registers ${kind} \`${registeredName}\`, so built-in extension \`${builtinName}\` was not loaded. To use \`${builtinName}\`, run \`pi config\` and make sure it is enabled under Built-in extensions, then disable or remove the existing extension. We recommend only having one or the other loaded at a time.`,
+				warning: t(
+					"Extension {path} registers {kind} `{name}`, so built-in extension `{builtin}` was not loaded. To use `{builtin}`, run `pi config` and make sure it is enabled under Built-in extensions, then disable or remove the existing extension. We recommend only having one or the other loaded at a time.",
+					{ path: replacement.extension.path, kind, name: registeredName, builtin: builtinName },
+				),
 			});
 		}
 		return false;
@@ -203,7 +215,15 @@ function resolvePromptInput(input: string | undefined, description: string): str
 		try {
 			return stripBom(readFileSync(input, "utf-8"));
 		} catch (error) {
-			console.error(chalk.yellow(`Warning: Could not read ${description} file ${input}: ${error}`));
+			console.error(
+				chalk.yellow(
+					t("Warning: Could not read {description} file {path}: {error}", {
+						description,
+						path: input,
+						error: error instanceof Error ? error.message : String(error),
+					}),
+				),
+			);
 			return input;
 		}
 	}
@@ -225,7 +245,14 @@ function loadContextFileFromDir(dir: string): { path: string; content: string } 
 					content: stripBom(readFileSync(filePath, "utf-8")),
 				};
 			} catch (error) {
-				console.error(chalk.yellow(`Warning: Could not read ${filePath}: ${error}`));
+				console.error(
+					chalk.yellow(
+						t("Warning: Could not read {path}: {error}", {
+							path: filePath,
+							error: error instanceof Error ? error.message : String(error),
+						}),
+					),
+				);
 			}
 		}
 	}
@@ -635,7 +662,10 @@ export class DefaultResourceLoader implements ResourceLoader {
 			if (isLocalPath(p)) {
 				const resolved = this.resolveResourcePath(p);
 				if (!existsSync(resolved)) {
-					extensionsResult.errors.push({ path: resolved, error: `Extension path does not exist: ${resolved}` });
+					extensionsResult.errors.push({
+						path: resolved,
+						error: t("Extension path does not exist: {path}", { path: resolved }),
+					});
 				}
 			}
 		}
@@ -652,7 +682,7 @@ export class DefaultResourceLoader implements ResourceLoader {
 			if (isLocalPath(p)) {
 				const resolved = this.resolveResourcePath(p);
 				if (!existsSync(resolved) && !this.skillDiagnostics.some((d) => d.path === resolved)) {
-					this.skillDiagnostics.push({ type: "error", message: "Skill path does not exist", path: resolved });
+					this.skillDiagnostics.push({ type: "error", message: t("Skill path does not exist"), path: resolved });
 				}
 			}
 		}
@@ -669,7 +699,7 @@ export class DefaultResourceLoader implements ResourceLoader {
 				if (!existsSync(resolved) && !this.promptDiagnostics.some((d) => d.path === resolved)) {
 					this.promptDiagnostics.push({
 						type: "error",
-						message: "Prompt template path does not exist",
+						message: t("Prompt template path does not exist"),
 						path: resolved,
 					});
 				}
@@ -685,7 +715,7 @@ export class DefaultResourceLoader implements ResourceLoader {
 		for (const p of this.additionalThemePaths) {
 			const resolved = this.resolveResourcePath(p);
 			if (!existsSync(resolved) && !this.themeDiagnostics.some((d) => d.path === resolved)) {
-				this.themeDiagnostics.push({ type: "error", message: "Theme path does not exist", path: resolved });
+				this.themeDiagnostics.push({ type: "error", message: t("Theme path does not exist"), path: resolved });
 			}
 		}
 
@@ -701,7 +731,7 @@ export class DefaultResourceLoader implements ResourceLoader {
 		this.agentsFiles = resolvedAgentsFiles.agentsFiles;
 
 		const systemPromptSource = this.systemPromptSource ?? this.discoverSystemPromptFile();
-		const baseSystemPrompt = resolvePromptInput(systemPromptSource, "system prompt");
+		const baseSystemPrompt = resolvePromptInput(systemPromptSource, t("system prompt"));
 		this.systemPrompt = this.systemPromptOverride ? this.systemPromptOverride(baseSystemPrompt) : baseSystemPrompt;
 		this.systemPromptSourcePath =
 			systemPromptSource && existsSync(systemPromptSource) ? resolvePath(systemPromptSource) : undefined;
@@ -712,7 +742,7 @@ export class DefaultResourceLoader implements ResourceLoader {
 			appendSources = discoveredAppendSystemPromptFile ? [discoveredAppendSystemPromptFile] : [];
 		}
 		const baseAppend = appendSources
-			.map((s) => resolvePromptInput(s, "append system prompt"))
+			.map((s) => resolvePromptInput(s, t("append system prompt")))
 			.filter((s): s is string => s !== undefined);
 		this.appendSystemPrompt = this.appendSystemPromptOverride
 			? this.appendSystemPromptOverride(baseAppend)
@@ -781,7 +811,7 @@ export class DefaultResourceLoader implements ResourceLoader {
 		for (const path of paths.filter(isBuiltinPath)) {
 			const builtin = this.builtinExtensions.get(path.slice(BUILTIN_PATH_PREFIX.length));
 			if (!builtin) {
-				result.errors.push({ path, error: `Unknown built-in extension: ${path}` });
+				result.errors.push({ path, error: t("Unknown built-in extension: {path}", { path }) });
 				continue;
 			}
 			try {
@@ -796,7 +826,7 @@ export class DefaultResourceLoader implements ResourceLoader {
 				extension.replaceable = builtin.replaceable === true;
 				result.extensions.push(extension);
 			} catch (error) {
-				result.errors.push({ path, error: error instanceof Error ? error.message : "failed to load extension" });
+				result.errors.push({ path, error: error instanceof Error ? error.message : t("failed to load extension") });
 			}
 		}
 		return result;
@@ -1107,7 +1137,7 @@ export class DefaultResourceLoader implements ResourceLoader {
 		for (const p of paths) {
 			const resolved = this.resolveResourcePath(p);
 			if (!existsSync(resolved)) {
-				diagnostics.push({ type: "warning", message: "theme path does not exist", path: resolved });
+				diagnostics.push({ type: "warning", message: t("theme path does not exist"), path: resolved });
 				continue;
 			}
 
@@ -1118,10 +1148,10 @@ export class DefaultResourceLoader implements ResourceLoader {
 				} else if (stats.isFile() && resolved.endsWith(".json")) {
 					this.loadThemeFromFile(resolved, themes, diagnostics, colorMode);
 				} else {
-					diagnostics.push({ type: "warning", message: "theme path is not a json file", path: resolved });
+					diagnostics.push({ type: "warning", message: t("theme path is not a json file"), path: resolved });
 				}
 			} catch (error) {
-				const message = error instanceof Error ? error.message : "failed to read theme path";
+				const message = error instanceof Error ? error.message : t("failed to read theme path");
 				diagnostics.push({ type: "warning", message, path: resolved });
 			}
 		}
@@ -1159,7 +1189,7 @@ export class DefaultResourceLoader implements ResourceLoader {
 				this.loadThemeFromFile(join(dir, entry.name), themes, diagnostics, colorMode);
 			}
 		} catch (error) {
-			const message = error instanceof Error ? error.message : "failed to read theme directory";
+			const message = error instanceof Error ? error.message : t("failed to read theme directory");
 			diagnostics.push({ type: "warning", message, path: dir });
 		}
 	}
@@ -1173,7 +1203,7 @@ export class DefaultResourceLoader implements ResourceLoader {
 		try {
 			themes.push(loadThemeFromPath(filePath, colorMode));
 		} catch (error) {
-			const message = error instanceof Error ? error.message : "failed to load theme";
+			const message = error instanceof Error ? error.message : t("failed to load theme");
 			diagnostics.push({ type: "warning", message, path: filePath });
 		}
 	}
@@ -1195,7 +1225,7 @@ export class DefaultResourceLoader implements ResourceLoader {
 				extension.replaceable = isNamed && input.replaceable === true;
 				extensions.push(extension);
 			} catch (error) {
-				const message = error instanceof Error ? error.message : "failed to load extension";
+				const message = error instanceof Error ? error.message : t("failed to load extension");
 				errors.push({ path: extensionPath, error: message });
 			}
 		}
@@ -1307,7 +1337,7 @@ export class DefaultResourceLoader implements ResourceLoader {
 				if (existingOwner && existingOwner !== ext.path) {
 					conflicts.push({
 						path: ext.path,
-						message: `Tool "${toolName}" conflicts with ${existingOwner}`,
+						message: t('Tool "{tool}" conflicts with {owner}', { tool: toolName, owner: existingOwner }),
 					});
 				} else {
 					toolOwners.set(toolName, ext.path);
@@ -1320,7 +1350,7 @@ export class DefaultResourceLoader implements ResourceLoader {
 				if (existingOwner && existingOwner !== ext.path) {
 					conflicts.push({
 						path: ext.path,
-						message: `Flag "--${flagName}" conflicts with ${existingOwner}`,
+						message: t('Flag "--{flag}" conflicts with {owner}', { flag: flagName, owner: existingOwner }),
 					});
 				} else {
 					flagOwners.set(flagName, ext.path);

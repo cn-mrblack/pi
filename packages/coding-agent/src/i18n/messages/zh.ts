@@ -388,6 +388,7 @@ export const zhMessages: Readonly<Record<string, string>> = {
 	"--min-expiry is only supported by print-bearer-token": "--min-expiry 仅由 print-bearer-token 支持",
 	"--min-expiry must use a duration such as 30m or 1h": "--min-expiry 必须使用如 30m 或 1h 的时长",
 	"{flag} is only supported by auth check": "{flag} 仅由 auth check 支持",
+	"{flag}: {error}": "{flag}: {error}",
 	'Unknown option --{option} for "{command}".': '未知选项 --{option}(用于 "{command}")。',
 	"Auth commands only accept --provider and --model": "认证命令只接受 --provider 和 --model",
 	"Auth checks require --provider <provider> or --model <model>":
@@ -1132,4 +1133,525 @@ export const zhMessages: Readonly<Record<string, string>> = {
 	"Failed to send queued message: {error}": "发送排队消息失败: {error}",
 	"Failed to send queued messages: {error}": "发送排队消息失败: {error}",
 	"... (widget truncated)": "...(widget 已截断)",
+
+	// tool row timing, invalid arguments and expand hints (core/tools/render-utils.ts, renderers/*, components/tool-execution.ts)
+	"Took {duration}": "耗时 {duration}",
+	"Elapsed {duration}": "已用 {duration}",
+	"[invalid arg]": "[无效参数]",
+	"{key} to expand": "{key} 展开",
+	"to expand": "展开",
+	"to collapse": "折叠",
+	"... ({count} more lines,": "...(还有 {count} 行,",
+	"... ({count} more lines, {total} total,": "...(还有 {count} 行,共 {total} 行,",
+	"{count} more lines (": "还有 {count} 行(",
+	"... ({count} earlier lines,": "...(前面有 {count} 行,",
+
+	// tool row titles and truncation notices (renderers/read.ts, write.ts, ls.ts, grep.ts, find.ts, bash.ts)
+	"[skill]": "[技能]",
+	docs: "文档",
+	resource: "资源文件",
+	skill: "技能",
+	"in {path}": "在 {path}",
+	"limit {count}": "限制 {count}",
+	"(limit {count})": "(上限 {count})",
+	"(timeout {seconds}s)": "(超时 {seconds} 秒)",
+	"[invalid content arg - expected string]": "[无效内容参数 - 应为字符串]",
+	"{model} does not support images; it saw a placeholder instead": "{model} 不支持图像,它看到的是占位符",
+	"First line exceeds {size} limit": "首行超过 {size} 上限",
+	"Truncated: showing {shown} of {total} lines ({limit} line limit)":
+		"已截断:显示 {total} 行中的 {shown} 行(上限 {limit} 行)",
+	"Truncated: {lines} lines shown ({size} limit)": "已截断:显示了 {lines} 行({size} 上限)",
+	"Truncated: showing {shown} of {total} lines": "已截断:显示 {total} 行中的 {shown} 行",
+	"Truncated: {reasons}": "已截断:{reasons}",
+	"{count} entries limit": "{count} 条目上限",
+	"{count} matches limit": "{count} 条匹配上限",
+	"{count} results limit": "{count} 条结果上限",
+	"{size} limit": "{size} 上限",
+	"some lines truncated": "部分行被截断",
+
+	// full output of a truncated bash execution (core/messages.ts)
+	"Full output: {path}": "完整输出: {path}",
+	"Could not save the full output: {error}": "无法保存完整输出: {error}",
+	"Output truncated": "输出被截断",
+	"Output truncated. Full output: {path}": "输出被截断。完整输出: {path}",
+	"Output truncated. Could not save the full output: {error}": "输出被截断。无法保存完整输出: {error}",
+
+	// ! bash execution rows (components/bash-execution.ts)
+	"Running...": "运行中...",
+	"(cancelled)": "(已取消)",
+	"(exit {code})": "(退出码 {code})",
+
+	// summary and skill row labels (components/compaction-summary-message.ts, branch-summary-message.ts, skill-invocation-message.ts)
+	"[compaction]": "[压缩]",
+	"Compacted from {tokens} tokens": "由 {tokens} 个 token 压缩而来",
+	"[branch]": "[分支]",
+	"Branch Summary": "分支摘要",
+
+	// image, theme and extension dialogs (components/show-images-selector.ts, theme-selector.ts, extension-input.ts, extension-editor.ts, extension-selector.ts)
+	"Show images inline in terminal": "在终端内联显示图像",
+	"Show text placeholder instead": "改为显示文本占位符",
+	"(current)": "(当前)",
+	select: "选择",
+	submit: "提交",
+	newline: "换行",
+	"external editor": "外部编辑器",
+
+	// /config resources menu (components/config-selector.ts)
+	Themes: "主题",
+	"Built-in": "内置",
+	"Built-in (project override)": "内置(项目覆盖)",
+	User: "用户",
+	Project: "项目",
+	"{source} ({scope})": "{source}({scope})",
+	"User settings": "用户设置",
+	"Project settings": "项目设置",
+	"Global Resources": "全局资源",
+	"Project Local Resources": "项目本地资源",
+	"switch mode": "切换模式",
+	"cycle inherit/+/-": "循环 继承/+/−",
+	toggle: "切换",
+	close: "关闭",
+	"inherited global resources are dimmed": "继承的全局资源显示为暗色",
+	"No resources found": "未找到资源",
+	"inherited global": "继承自全局",
+	"project load": "项目启用",
+	"project unload": "项目停用",
+	// MCP extension: connection states, /mcp menus and command notices (extensions/mcp/index.ts)
+	disabled: "已停用",
+	starting: "启动中",
+	"needs sign-in": "需要登录",
+	failed: "失败",
+	"failed: {error}": "失败: {error}",
+	connected: "已连接",
+	connecting: "连接中",
+	"connecting…": "连接中…",
+	disconnected: "已断开",
+	closed: "已关闭",
+	"unknown error": "未知错误",
+	tool: "工具",
+	tools: "工具",
+	resources: "资源",
+	"disconnected, reconnects on next call": "已断开,下次调用时重连",
+	"MCP servers": "MCP 服务器",
+	"No MCP servers configured. Add them to {path} or .pi/mcp.json.":
+		"未配置 MCP 服务器。添加到 {path} 或 .pi/mcp.json。",
+	manage: "管理",
+	"config: {error}": "配置: {error}",
+	"overridden: {line}": "被覆盖: {line}",
+	"global, project override": "全局,项目已覆盖",
+	"This server is no longer configured.": "该服务器已不再配置。",
+	back: "返回",
+	"for this session": "仅本次会话",
+	"saved to the project mcp.json": "已保存到项目的 mcp.json",
+	"saved to the {scope} mcp.json": "已保存到 {scope} 的 mcp.json",
+	"saved to mcp.json": "已保存到 mcp.json",
+	Enable: "启用",
+	"Enable in this project": "仅在本项目启用",
+	Disable: "停用",
+	"Disable in this project": "仅在本项目停用",
+	"Sign in": "登录",
+	"opens the browser": "打开浏览器",
+	Tools: "工具",
+	"{count} offered": "{count} 个可用",
+	Reconnect: "重连",
+	"Sign out": "登出",
+	"deletes the stored credentials": "删除已保存的凭据",
+	Exposure: "暴露方式",
+	"project override: {path}": "项目覆盖: {path}",
+	"State: {state}": "状态: {state}",
+	"MCP server {name}": "MCP 服务器 {name}",
+	"Tools of {server}": "{server} 的工具",
+	"Exposure {kind}: {description}": "暴露方式 {kind}: {description}",
+	unreachable: "不可达",
+	"Some tools override it with toolExposure.": "部分工具用 toolExposure 覆盖了它。",
+	"The server offers no tools.": "该服务器没有提供工具。",
+	"Exposure of {server}": "{server} 的暴露方式",
+	"Applies to this session; the server is registered by {source}.": "仅对本次会话生效;服务器由 {source} 注册。",
+	"Saved to {target}.": "已保存到 {target}。",
+	// The /mcp dialogs (extensions/mcp/ui.ts)
+	"Nothing to show.": "没有可显示的内容。",
+	"Approve access in your browser. If it did not open, visit:": "在浏览器中批准访问。如果没有打开,请访问:",
+	"If the browser runs on another machine, paste the URL it was redirected to:":
+		"如果浏览器运行在另一台机器上,请粘贴它被重定向到的 URL:",
+	// Exposure kinds as config values, described where a menu explains them (MCP_USAGE and exposures)
+	"called from codemode scripts, which find them with api()": "由 codemode 脚本调用;脚本用 api() 找到它们",
+	"not declared until tool_search loads them, then called directly; no codemode needed":
+		"在 tool_search 加载前不声明给模型,之后直接调用;不需要 codemode",
+	"declared to the model like built-in tools": "像内置工具一样声明给模型",
+	// Sign-in and reconnect notices (extensions/mcp/index.ts)
+	'MCP server "{name}" does not use OAuth.': 'MCP 服务器 "{name}" 不使用 OAuth。',
+	"MCP servers need attention:": "以下 MCP 服务器需要处理:",
+	"Run /mcp to fix.": "运行 /mcp 修复。",
+	"only reachable from codemode (parameter names providers reject)": "只能通过 codemode 调用(参数名会被提供方拒绝)",
+	"config error: {error}": "配置错误: {error}",
+	"Sign in to {name}": "登录 {name}",
+	"Contacting the authorization server…": "正在联系授权服务器…",
+	"Connecting…": "连接中…",
+	"Sign-in cancelled.": "已取消登录。",
+	"Sign-in failed: {error}": "登录失败: {error}",
+	"Signed in, but {error}": "已登录,但{error}",
+	'MCP server "{name}" is disabled.': 'MCP 服务器 "{name}" 已停用。',
+	'Signing in to MCP server "{name}" requires interactive mode.': '登录 MCP 服务器 "{name}" 需要交互模式。',
+	'Sign in to MCP server "{name}" in your browser:\n{url}': '在浏览器中登录 MCP 服务器 "{name}":\n{url}',
+	'Waiting for sign-in to "{name}". If the browser cannot reach this machine, paste the URL it was redirected to.':
+		'等待登录 "{name}"。如果浏览器访问不到本机,请粘贴它被重定向到的 URL。',
+	'Signed in to MCP server "{name}" ({count} tools).': '已登录 MCP 服务器 "{name}"({count} 个工具)。',
+	"autoEnableCodemode is false": "autoEnableCodemode 为 false",
+	"MCP tools are only reachable from the codemode or tool_search tool, but neither is active{reason}; they cannot be called.":
+		"MCP 工具只能通过 codemode 或 tool_search 调用,但两者都未启用{reason};因此无法调用。",
+	"MCP failed to load: {error}": "MCP 加载失败: {error}",
+	"MCP servers are still connecting; their tools become available once connected.":
+		"MCP 服务器仍在连接;连上后其工具即可用。",
+	'No MCP server named "{name}".': '没有名为 "{name}" 的 MCP 服务器。',
+	"No enabled MCP server uses OAuth. Only HTTP servers without an Authorization header do.":
+		"没有使用 OAuth 的已启用 MCP 服务器。只有不带 Authorization 头的 HTTP 服务器才会用。",
+	"No enabled MCP server to reconnect.": "没有可重连的已启用 MCP 服务器。",
+	'Signed out of MCP server "{name}".': '已从 MCP 服务器 "{name}" 登出。',
+	'No stored credentials for MCP server "{name}".': 'MCP 服务器 "{name}" 没有已保存的凭据。',
+	'Reconnected to MCP server "{name}" ({state}).': '已重连到 MCP 服务器 "{name}"({state})。',
+	"Usage: /mcp, /mcp login [server], /mcp logout [server], /mcp reconnect [server]":
+		"用法: /mcp、/mcp login [server]、/mcp logout [server]、/mcp reconnect [server]",
+	// Status and pick prompt of the subcommands (extensions/mcp/index.ts)
+	"{name}: needs sign-in, run {command} ({exposure})": "{name}: 需要登录,运行 {command}({exposure})",
+	", {count} tool": ", {count} 个工具",
+	", {count} tools": ", {count} 个工具",
+	"MCP server": "MCP 服务器",
+	// Slash-command hint for /mcp, translated where interactive mode builds autocomplete items (interactive-mode.ts)
+	"Manage MCP servers: sign in, reconnect, enable or disable, and change exposure":
+		"管理 MCP 服务器:登录、重连、启用或停用,以及修改暴露方式",
+	// Skill, prompt template, theme and extension load problems (core/skills.ts, core/prompt-templates.ts, core/resource-loader.ts)
+	"name exceeds {max} characters ({count})": "名称超过 {max} 个字符({count})",
+	"name contains invalid characters (must be lowercase a-z, 0-9, hyphens only)":
+		"名称含非法字符(只能用小写 a-z、0-9 和连字符)",
+	"name must not start or end with a hyphen": "名称不能以连字符开头或结尾",
+	"name must not contain consecutive hyphens": "名称不能包含连续的连字符",
+	"description is required": "必须有 description",
+	"description exceeds {max} characters ({count})": "description 超过 {max} 个字符({count})",
+	"failed to read skill file": "读取技能文件失败",
+	"failed to parse skill file": "解析技能文件失败",
+	"skill path does not exist": "技能路径不存在",
+	"skill path is not a markdown file": "技能路径不是 markdown 文件",
+	"failed to read skill path": "读取技能路径失败",
+	"failed to read prompt template file": "读取提示模板文件失败",
+	"failed to parse prompt template file": "解析提示模板文件失败",
+	"failed to read prompt template path": "读取提示模板路径失败",
+	"Skill path does not exist": "技能路径不存在",
+	"Prompt template path does not exist": "提示模板路径不存在",
+	"Theme path does not exist": "主题路径不存在",
+	"theme path does not exist": "主题路径不存在",
+	"theme path is not a json file": "主题路径不是 json 文件",
+	"failed to read theme path": "读取主题路径失败",
+	"Extension path does not exist: {path}": "扩展路径不存在: {path}",
+	"Unknown built-in extension: {path}": "未知的内置扩展: {path}",
+	"failed to load extension": "加载扩展失败",
+	'Tool "{tool}" conflicts with {owner}': '工具 "{tool}" 与 {owner} 冲突',
+	'Flag "--{flag}" conflicts with {owner}': '参数 "--{flag}" 与 {owner} 冲突',
+	// `pi mcp` usage text and command output (extensions/mcp/cli.ts)
+	"Configure and check MCP servers and sign in to OAuth servers without starting a session.":
+		"不启动会话即可配置、检查 MCP 服务器并登录 OAuth 服务器。",
+	"Reads ~/{config}/agent/mcp.json and, in trusted projects, {config}/mcp.json.":
+		"读取 ~/{config}/agent/mcp.json;在受信任的项目中还读取 {config}/mcp.json。",
+	"Add or replace a server in mcp.json": "在 mcp.json 中添加或替换服务器",
+	"Remove a server from mcp.json": "从 mcp.json 中移除服务器",
+	"Show state, tools, and errors (exits 1 on failure)": "显示状态、工具和错误(有失败时退出码为 1)",
+	"Sign in through the browser": "通过浏览器登录",
+	"Delete the stored OAuth credentials": "删除已保存的 OAuth 凭据",
+	"Options for add, remove, login, and logout:": "add、remove、login、logout 的选项:",
+	"Use {config}/mcp.json in the current project instead of the global file":
+		"用当前项目的 {config}/mcp.json,而不是全局文件",
+	"Options for add:": "add 的选项:",
+	"Streamable HTTP server URL (instead of a command)": "Streamable HTTP 服务器 URL(代替命令)",
+	"Environment variable for a stdio server (repeatable)": "stdio 服务器的环境变量(可重复)",
+	"Working directory for a stdio server": "stdio 服务器的工作目录",
+	"HTTP header (repeatable)": "HTTP 头(可重复)",
+	'Send "Authorization: Bearer {name}"': '发送 "Authorization: Bearer {name}"',
+	"Pre-registered OAuth client id": "预先注册的 OAuth client id",
+	"OAuth client secret (may be {name} or !command)": "OAuth client secret(可为 {name} 或 !command)",
+	"Fixed OAuth callback port": "固定的 OAuth 回调端口",
+	"Client name sent when registering with the OAuth server": "向 OAuth 服务器注册时发送的客户端名称",
+	"auto (default), cimd, or dcr": "auto(默认)、cimd 或 dcr",
+	"codemode (default), deferred, direct, or hidden": "codemode(默认)、deferred、direct 或 hidden",
+	"What the server offers, shown in the system prompt": "服务器提供什么内容,会显示在系统提示词中",
+	"Print the list as JSON": "以 JSON 打印列表",
+	"Time limit for the whole sign-in (default: {seconds})": "整个登录过程的时间上限(默认: {seconds} 秒)",
+	'Use "{app} mcp --help" for usage.': '用 "{app} mcp --help" 查看用法。',
+	// Option and argument errors of `pi mcp` (extensions/mcp/cli.ts)
+	"Unknown option {option}.": "未知选项 {option}。",
+	"{flag} needs a value.": "{flag} 需要一个值。",
+	'Unknown mcp command "{command}".': '未知的 mcp 命令 "{command}"。',
+	'--{option} expects KEY=VALUE, got "{value}".': '--{option} 需要 KEY=VALUE 形式,收到的是 "{value}"。',
+	"--{option} only applies to HTTP servers (--url).": "--{option} 只适用于 HTTP 服务器(--url)。",
+	"--{option} only applies to stdio servers.": "--{option} 只适用于 stdio 服务器。",
+	"--timeout must be a positive number of seconds.": "--timeout 必须是正的秒数。",
+	// add, remove and their notices (extensions/mcp/cli.ts)
+	Replaced: "已替换",
+	Removed: "已移除",
+	'{verb} {scope} MCP server "{name}" in {path}.': '{verb} {scope} MCP 服务器 "{name}"({path})。',
+	'{verb} {scope} MCP server "{name}" from {path}.': '{verb} {scope} MCP 服务器 "{name}"(原在 {path})。',
+	"The project is not trusted, so {path} is ignored until you start {app} in the project and trust it.":
+		"项目未受信任,所以在项目里启动 {app} 并信任它之前,{path} 会被忽略。",
+	"{path} is ignored because the project is not trusted. Start {app} in the project to trust it.":
+		"项目未受信任,所以忽略了 {path}。在项目里启动 {app} 即可信任它。",
+	"Check it with: {command}": "用它检查: {command}",
+	"Check it with: {list}. If it requires sign-in: {login}": "用 {list} 检查;如果需要登录: {login}",
+	'No {scope} MCP server named "{name}" in {path}. {found}':
+		'{path} 中没有名为 "{name}" 的 {scope} MCP 服务器。{found}',
+	"It is defined in {source}; {flag}.": "它定义在 {source};{flag}。",
+	"use --local": "请使用 --local",
+	"omit --local": "请去掉 --local",
+	// list and login output (extensions/mcp/cli.ts)
+	"offers resources": "提供资源",
+	"  sign in with: /login {provider} in {app}": "  登录方式: 在 {app} 中执行 /login {provider}",
+	"  sign in with: {command}": "  登录方式: {command}",
+	'Already signed in to MCP server "{name}" ({count} tools).': '已经登录 MCP 服务器 "{name}"({count} 个工具)。',
+	'MCP server "{name}" failed to connect: {error}': 'MCP 服务器 "{name}" 连接失败: {error}',
+	'Sign-in to MCP server "{name}" failed: {error}': '登录 MCP 服务器 "{name}" 失败: {error}',
+	'Sign-in to MCP server "{name}" was cancelled or not completed within {seconds} seconds.':
+		'登录 MCP 服务器 "{name}" 被取消,或在 {seconds} 秒内未完成。',
+	"If the browser cannot reach this machine, paste the URL it was redirected to: ":
+		"如果浏览器访问不到本机,请粘贴它被重定向到的 URL: ",
+	// Name suggestions and provider credentials of `pi mcp login` (extensions/mcp/cli.ts)
+	'Did you mean "{server}"?': '是否指 "{server}"?',
+	'No MCP server named "{name}". {hint}Configured: {configured}.':
+		'没有名为 "{name}" 的 MCP 服务器。{hint}已配置: {configured}',
+	'MCP server "{name}" is defined in {source}, not in the project; omit --local.':
+		'MCP 服务器 "{name}" 定义在 {source},不在项目里;请去掉 --local。',
+	'MCP server "{name}" uses the credentials of provider "{provider}". Run "{app} auth {action} {provider}".':
+		'MCP 服务器 "{name}" 使用提供商 "{provider}" 的凭据。运行 "{app} auth {action} {provider}"。',
+	'MCP server "{name}" does not use OAuth. Only HTTP servers without an Authorization header do.':
+		'MCP 服务器 "{name}" 不使用 OAuth。只有不带 Authorization 头的 HTTP 服务器才用 OAuth。',
+	// mcp.json validation of pi's own fields (core/mcp-servers.ts)
+	"exposure must be one of {values}": "exposure 必须是 {values} 之一",
+	"toolExposure must map tool names to exposures": "toolExposure 需要把工具名映射到暴露方式",
+	'toolExposure "{tool}" must be one of {values}': 'toolExposure "{tool}" 必须是 {values} 之一',
+	"auth.provider must be a provider name": "auth.provider 必须是提供商名称",
+	"auth requires an https URL, or http on localhost, 127.0.0.1, or [::1]":
+		"auth 需要 https URL,或 localhost、127.0.0.1、[::1] 上的 http",
+	'server "{name}": {error}': '服务器 "{name}": {error}',
+	// Announcement and sign-in URL hints (components/earendil-announcement.ts, auth-url.ts)
+	"pi has joined Earendil": "pi 已加入 Earendil",
+	"Read the blog post:": "阅读博客文章:",
+	"to copy": "复制",
+	"Copied URL to clipboard": "已把 URL 复制到剪贴板",
+	// llama.cpp manager states and progress (extensions/llama/index.ts)
+	"Could not connect to the server.": "无法连接到服务器。",
+	"Configure llama.cpp with /login {provider}": "用 /login {provider} 配置 llama.cpp",
+	"{count} model is loaded": "已加载 {count} 个模型",
+	"{count} models are loaded": "已加载 {count} 个模型",
+	"Unload all and load": "全部卸载后加载",
+	"Keep loaded and load": "保留已加载的模型再加载",
+	"Restoring previously loaded models": "正在恢复此前已加载的模型",
+	"Loading model": "加载模型",
+	"Starting…": "启动中…",
+	"Stop loading?": "停止加载?",
+	"Loaded {model}": "已加载 {model}",
+	"Load started for {model}": "已开始加载 {model}",
+	"Unload model?": "卸载模型?",
+	"Unloaded {model}": "已卸载 {model}",
+	"Loading model details": "正在读取模型详情",
+	"Downloading model": "下载模型",
+	"Stop download?": "停止下载?",
+	"Downloaded {model}": "已下载 {model}",
+	"/llama is available in interactive mode": "/llama 只在交互模式下可用",
+	"{model} is {status}": "{model} 当前状态: {status}",
+	// Gated Hugging Face models and the quantization picker (extensions/llama/index.ts)
+	"Manual approval is required": "需要人工审批",
+	"Accept the access terms": "接受访问条款",
+	Continue: "继续",
+	Back: "返回",
+	"Hugging Face access required\n{id}\n\n{approval} at:\nhttps://huggingface.co/{id}\n\nThe llama.cpp server needs HF_TOKEN with access.":
+		"需要 Hugging Face 访问权限\n{id}\n\n{approval}\n地址:\nhttps://huggingface.co/{id}\n\nllama.cpp 服务器需要有访问权限的 HF_TOKEN。",
+	recommended: "推荐",
+	"Select quantization\n{model}": "选择量化版本\n{model}",
+	// Slash-command hint for /llama, translated where interactive mode builds autocomplete items (interactive-mode.ts)
+	"Manage llama.cpp router models": "管理 llama.cpp 路由模型",
+	// The llama.cpp model list and its dialogs (extensions/llama/ui.ts)
+	loaded: "已加载",
+	"{context} context": "{context} 上下文",
+	"Model name or owner/repository[:quant]": "模型名,或 owner/repository[:量化]",
+	"Type at least 2 characters": "至少输入 2 个字符",
+	"No GGUF models found": "没有找到 GGUF 模型",
+	"Searching Hugging Face…": "正在搜索 Hugging Face…",
+	"{count} downloads": "{count} 次下载",
+	"llama.cpp models": "llama.cpp 模型",
+	"Loading…": "加载中…",
+	"Download model…": "下载模型…",
+	"Hugging Face owner/repository[:quant]": "Hugging Face 的 owner/repository[:量化]",
+	"load/unload/download": "加载/卸载/下载",
+	Retry: "重试",
+	Close: "关闭",
+	stop: "停止",
+	"llama.cpp unavailable\n{server}\n\n{message}": "llama.cpp 不可用\n{server}\n\n{message}",
+	"Download model": "下载模型",
+	// llama.cpp server errors and progress text (extensions/llama/client.ts)
+	"Loading {stage}": "正在加载 {stage}",
+	"Server URL must use http or https": "服务器 URL 必须使用 http 或 https",
+	"Could not reach llama.cpp server at {url}: {detail}": "无法连接到 {url} 上的 llama.cpp 服务器: {detail}",
+	"llama.cpp returned HTTP {status}": "llama.cpp 返回 HTTP {status}",
+	"llama.cpp returned an invalid model catalog": "llama.cpp 返回了无效的模型目录",
+	"Server is not running in llama.cpp router mode": "服务器没有以 llama.cpp 路由模式运行",
+	"Model failed to load": "模型加载失败",
+	"Model exited with code {code}": "模型已退出,退出码 {code}",
+	"Download failed": "下载失败",
+	// Hugging Face API errors (extensions/llama/huggingface.ts)
+	"Hugging Face returned HTTP {status}": "Hugging Face 返回 HTTP {status}",
+	"Hugging Face rate limit reached; retry in {seconds}s": "触发 Hugging Face 速率限制,{seconds} 秒后重试",
+	"Hugging Face rate limit reached": "触发 Hugging Face 速率限制",
+	"Hugging Face returned invalid search results": "Hugging Face 返回了无效的搜索结果",
+	"Hugging Face returned invalid model details": "Hugging Face 返回了无效的模型详情",
+	// Bug report flow of /bug (modes/interactive/bug-report.ts)
+	"This report goes to the Pi developers (Earendil) and is not shared publicly. It includes your pi version, operating system, the current model and provider configuration (without API keys), loaded extensions, settings, and provider error diagnostics from this session.":
+		"这份报告会发给 Pi 的开发者(Earendil),不会公开。它包含你的 pi 版本、操作系统、当前模型和提供商配置(不含 API key)、已加载的扩展、设置,以及本次会话中提供商的错误诊断。",
+	"The transcript contains your messages, model output, tool calls and their results, including file contents and command output read during this session.":
+		"完整记录包含你的消息、模型输出、工具调用及其结果,包括本次会话中读取的文件内容和命令输出。",
+	"Bug report cancelled": "缺陷报告已取消",
+	"Uploading bug reports requires online mode. Use Export as Zip instead.":
+		'上传缺陷报告需要联网模式。请改用 "导出为 Zip"。',
+	"Writing summary with {model}...": "正在用 {model} 写摘要...",
+	"the current model": "当前模型",
+	"Failed to write bug report summary: {error}": "写缺陷报告摘要失败: {error}",
+	"Failed to build bug report: {error}": "构建缺陷报告失败: {error}",
+	"Upload failed": "上传失败",
+	"Export as Zip": "导出为 Zip",
+	"{failure}\n\nExport the report as a zip archive instead?": "{failure}\n\n改为把报告导出成 zip 压缩包?",
+	"Report a bug": "反馈问题",
+	"What went wrong? (optional)": "哪里出了问题?(可选)",
+	"Include the session transcript?": "要包含本次会话的完整记录吗?",
+	"Yes, include the transcript": "是,包含完整记录",
+	"Attach a summary written by {model} instead?": "改为附上由{model}写的摘要?",
+	"Yes, generate a summary": "是,生成摘要",
+	"The transcript is sent to {provider} with your credentials and tokens. Only the generated summary is attached; the transcript stays on your machine.":
+		"完整记录会带着你的凭据和 token 发送到 {provider}。只附上生成的摘要;完整记录留在本机。",
+	"your provider": "你的提供商",
+	"Bug report": "缺陷报告",
+	"Upload Report": "上传报告",
+	"Description: {description}\nTranscript: {transcript}\nSummary: {summary}\n\nUpload sends the report to {host}. Export writes a zip archive to the current directory instead.":
+		"描述: {description}\n完整记录: {transcript}\n摘要: {summary}\n\n上传会把报告发到 {host}。导出则把 zip 压缩包写到当前目录。",
+	included: "已包含",
+	"not included": "未包含",
+	"written by {model}": "由{model}生成",
+	"Uploading bug report...": "正在上传缺陷报告...",
+	"Bug report uploaded. Report ID: {id}": "缺陷报告已上传。报告 ID: {id}",
+	"Failed to write bug report: {error}": "写入缺陷报告失败: {error}",
+	"Bug report exported to: {path}\nReport ID: {id}": "缺陷报告已导出到: {path}\n报告 ID: {id}",
+	// Sharing a session through Radius or a gist (modes/interactive/session-share.ts)
+	"Radius authentication is not configured. Run '/login radius' first.":
+		"还没有配置 Radius 认证。请先运行 /login radius。",
+	"GitHub CLI is not logged in. Run 'gh auth login' first.": "GitHub CLI 未登录。请先运行 gh auth login。",
+	"GitHub CLI (gh) is not installed. Install it from https://cli.github.com/":
+		"没有安装 GitHub CLI (gh)。请从 https://cli.github.com/ 安装。",
+	"Uploading to Radius...": "正在上传到 Radius...",
+	"Share cancelled": "分享已取消",
+	"Failed to upload Radius artifact: {error}": "上传 Radius 产物失败: {error}",
+	"Share URL: {url}": "分享链接: {url}",
+	"Creating gist...": "正在创建 gist...",
+	"Failed to create gist: {error}": "创建 gist 失败: {error}",
+	"Failed to parse gist ID from gh output": "无法从 gh 的输出中解析出 gist ID",
+	"Share URL: {url}\nGist: {gist}": "分享链接: {url}\nGist: {gist}",
+	// Assistant notices and the notice above a compacted chat (components/assistant-message.ts, compacted-history-notice.ts)
+	"Response was truncated before completion.": "回复在完成前被截断。",
+	"earlier messages compacted": "更早的消息已压缩",
+	"Messages before this point ({tokens} tokens) were compacted into the summary below. ":
+		"此处之前的消息({tokens} 个 token)已压缩为下面的摘要。",
+	"/tree shows the full history.": "/tree 可以查看完整历史。",
+	// Model pattern and --model resolution diagnostics (core/model-resolver.ts)
+	'Invalid thinking level "{suffix}" in pattern "{text}". Using default instead.':
+		'模式 "{text}" 里的思考等级 "{suffix}" 无效。改用默认值。',
+	'No models match pattern "{pattern}"': '没有模型匹配模式 "{pattern}"',
+	'Pattern "{pattern}" matches several providers: {providers}. Use provider/id to choose one.':
+		'模式 "{pattern}" 匹配到多个提供商: {providers}。请用 provider/id 选择其中一个。',
+	"No models available. Check your installation or add models to models.json.":
+		"没有可用模型。请检查安装,或在 models.json 中添加模型。",
+	'Unknown provider "{provider}". Use --list-models to see available providers/models.':
+		'未知的提供商 "{provider}"。用 --list-models 查看可用的提供商和模型。',
+	"--api-key does not choose a provider.": "--api-key 不会选择提供商。",
+	"No matching provider is authenticated.": "没有已认证的匹配提供商。",
+	"More than one matching provider is authenticated.": "有多个匹配的提供商都已认证。",
+	'Model "{model}" is ambiguous across providers: {matches}. {hint} Use --provider or provider/model.':
+		'模型 "{model}" 在多个提供商中重名: {matches}。{hint}请用 --provider 或 provider/model。',
+	'Model "{model}" not found. Use --list-models to see available models.':
+		'没有找到模型 "{model}"。用 --list-models 查看可用模型。',
+	'Model "{model}" not found for provider "{provider}". Using custom model id.':
+		'提供商 "{provider}" 下没有模型 "{model}"。改用自定义的模型 ID。',
+	// Command-line diagnostics of the startup path (main.ts, cli/file-processor.ts)
+	"--provider requires --model (for example: --provider {provider} --model <pattern>)":
+		"--provider 需要配合 --model(例如: --provider {provider} --model <pattern>)",
+	'Extension package "{path}": {warning}': '扩展包 "{path}": {warning}',
+	"--api-key requires a model to be specified via --model, --provider/--model, or --models":
+		"--api-key 需要通过 --model、--provider/--model 或 --models 指定模型",
+	"Error: File not found: {path}": "错误: 文件不存在: {path}",
+	"Error: Could not read file {path}: {message}": "错误: 读取文件 {path} 失败: {message}",
+	// Session, Radius and package notices shown as they happen (core/agent-session.ts, agent-session-runtime.ts, radius.ts, resource-loader.ts)
+	"Context overflow recovery failed after one compact-and-retry attempt. Try reducing context or switching to a larger-context model.":
+		"上下文溢出恢复在压缩重试一次后仍然失败。请减少上下文,或换用上下文窗口更大的模型。",
+	"Truncated response recovery failed after one compact-and-retry attempt.":
+		"截断响应的恢复在压缩重试一次后仍然失败。",
+	"This session has not been saved yet. Send a message before cloning or forking it.":
+		"本次会话还没有保存。请先发一条消息,再克隆或分支。",
+	"Your Radius membership credits have been used up. This model is now using pay-as-you-go credits.":
+		"Radius 套餐额度已用完。该模型现在按量计费。",
+	"Extension {path} registers {kind} `{name}`, so built-in extension `{builtin}` was not loaded. To use `{builtin}`, run `pi config` and make sure it is enabled under Built-in extensions, then disable or remove the existing extension. We recommend only having one or the other loaded at a time.":
+		"扩展 {path} 注册了 {kind} `{name}`,所以内置扩展 `{builtin}` 没有加载。要使用 `{builtin}`,请运行 `pi config`,确认它在 Built-in extensions 下已启用,再停用或移除现有的扩展。建议一次只加载其中一个。",
+	'Host-provided extension packages must be declared in peerDependencies with a "*" range, not dependencies: {packages}. Installed copies can bypass the extension loader and create duplicate runtime modules.':
+		'由宿主提供的扩展包要声明在 peerDependencies 里,范围写成 "*",不能放在 dependencies: {packages}。装上的副本会绕过扩展加载器,产生重复的运行时模块。',
+	"Check the source and try again.": "请检查来源后重试。",
+	'Run "{command}" to remove it from settings.json.': '运行 "{command}" 从 settings.json 中移除它。',
+	"failed to install ({message}). {hint}": "安装失败({message})。{hint}",
+	// Status lines of a managed fd or ripgrep download (utils/tools-manager.ts)
+	"{tool} not found. Offline mode enabled, skipping download.": "没有找到 {tool}。已开启离线模式,跳过下载。",
+	"{tool} not found. Install with: pkg install {package}": "没有找到 {tool}。请用 pkg install {package} 安装。",
+	"{tool} not found. Automatic download is not supported on {target}. Install {tool} with your system package manager.":
+		"没有找到 {tool}。{target} 没有可用的自动下载。请用系统包管理器安装 {tool}。",
+	"{tool} not found. Downloading...": "没有找到 {tool}。正在下载...",
+	"{tool} installed to {path}": "{tool} 已安装到 {path}",
+	"Failed to download {tool}: {error}": "下载 {tool} 失败: {error}",
+	// Launching the external editor and its failures (modes/interactive/external-editor.ts)
+	"Launching external editor: {command}\nPi will resume when the editor exits.":
+		"启动外部编辑器: {command}\n编辑器退出后 Pi 会继续。",
+	"Failed to launch external editor: {command}": "启动外部编辑器失败: {command}",
+	"External editor exited with code {code}; prompt unchanged": "外部编辑器以状态码 {code} 退出;输入未改动",
+	"External editor exited with {signal}; prompt unchanged": "外部编辑器以 {signal} 退出;输入未改动",
+	"External editor failed: {error}; prompt unchanged": "外部编辑器失败: {error};输入未改动",
+	// Package update notices (core/package-manager.ts)
+	"(none)": "(无)",
+	"(project)": "(项目)",
+	"{source} is still {installed} (registry reports {target}); npm registry metadata may be stale, try again in a few minutes":
+		"{source} 仍是 {installed}(注册表显示的是 {target});npm 注册表的元数据可能已过期,请过几分钟再试",
+	"Could not remove all untracked files in {dir} ({reason}). Files may be in use by another pi session; close it and run the update again.":
+		"无法清除 {dir} 中所有未跟踪的文件({reason})。文件可能被另一个 pi 会话占用;请关闭它再重新运行更新。",
+	// Startup diagnostics of extension flags and providers (core/agent-session-services.ts)
+	'Extension flag "--{name}" requires a value': '扩展参数 "--{name}" 需要值',
+	"Unknown option: {flags}": "未知选项: {flags}",
+	"Unknown options: {flags}": "未知选项: {flags}",
+	// A keybindings file pi could not read (core/keybindings.ts)
+	"expected a JSON object": "应为 JSON 对象",
+	"Invalid keybindings file {path}: {error}": "键绑定文件 {path} 无效: {error}",
+	// Files and themes the loader could not read (core/resource-loader.ts, core/extensions/)
+	"Warning: Could not read {description} file {path}: {error}": "警告:读取{description}文件 {path} 失败: {error}",
+	"Warning: Could not read {path}: {error}": "警告:读取 {path} 失败: {error}",
+	"system prompt": "系统提示词",
+	"append system prompt": "追加系统提示词",
+	"failed to read theme directory": "读取主题目录失败",
+	"failed to load theme": "加载主题失败",
+	"Extension does not export a valid factory function: {path}": "扩展没有导出有效的工厂函数: {path}",
+	"Failed to load extension: {error}": "加载扩展失败: {error}",
+	'MCP server "{name}" is registered, but no loaded extension connects MCP servers; another extension may have replaced the built-in MCP support':
+		'已注册 MCP 服务器 "{name}",但没有已加载的扩展连接 MCP 服务器;可能是另一个扩展替换了内置的 MCP 支持',
+	"Invalid boundary entries: {error}": "无效的边界条目: {error}",
+	// One-time startup migrations of an older layout (migrations.ts)
+	Global: "全局",
+	"Migrated {label} commands/ → prompts/": "{label}的 commands/ 已迁移为 prompts/",
+	"Warning: Could not migrate {label} commands/ to prompts/: {error}":
+		"警告:{label}的 commands/ 无法迁移到 prompts/: {error}",
+	"Migrated managed binaries tools/ → bin/": "已把托管二进制从 tools/ 迁移到 bin/",
+	"{label} tools/ directory contains custom tools. Custom tools have been merged into extensions.":
+		"{label}的 tools/ 目录里有自定义工具。自定义工具已合并进扩展。",
+	"Move your extensions to the extensions/ directory.": "请把扩展移到 extensions/ 目录。",
+	"Migration guide: {url}": "迁移指南: {url}",
+	"Documentation: {url}": "文档: {url}",
+	"Press any key to continue...": "按任意键继续...",
+	"{app} exiting due to uncaughtException:": "{app} 因未捕获异常退出:",
+	// A theme pi could not load (modes/interactive/theme/theme-controller.ts)
+	'Failed to load theme "{theme}": {error}\nFell back to the system theme.':
+		'加载主题 "{theme}" 失败: {error}\n已改用系统主题。',
 };

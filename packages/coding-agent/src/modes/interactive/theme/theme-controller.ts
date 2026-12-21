@@ -1,5 +1,6 @@
 import type { RgbColor, TerminalColors, TUI } from "@earendil-works/pi-tui";
 import type { SettingsManager } from "../../../core/settings-manager.ts";
+import { t } from "../../../i18n/translate.ts";
 import {
 	getTerminalTheme,
 	initTheme,
@@ -180,7 +181,12 @@ export class InteractiveThemeController {
 		this.activeThemeName = result.success ? themeName : SYSTEM_THEME_NAME;
 		this.notifyChanged();
 		if (!result.success && showError) {
-			this.showError(`Failed to load theme "${themeName}": ${result.error}\nFell back to the system theme.`);
+			this.showError(
+				t('Failed to load theme "{theme}": {error}\nFell back to the system theme.', {
+					theme: themeName,
+					error: result.error ?? t("Unknown error"),
+				}),
+			);
 		}
 		return result;
 	}

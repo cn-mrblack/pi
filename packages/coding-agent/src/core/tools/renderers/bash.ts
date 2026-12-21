@@ -7,6 +7,7 @@
  */
 
 import { Container, Spacer, Text } from "@earendil-works/pi-tui";
+import { t } from "../../../i18n/translate.ts";
 import { keyHint } from "../../../modes/interactive/components/keybinding-hints.ts";
 import { VisualLinePreview } from "../../../modes/interactive/components/visual-truncate.ts";
 import { theme } from "../../../modes/interactive/theme/theme.ts";
@@ -20,7 +21,7 @@ export const BASH_UPDATE_THROTTLE_MS = 100;
 function formatShellCall(args: { command?: string; timeout?: number } | undefined, prompt: string): string {
 	const command = str(args?.command);
 	const timeout = args?.timeout as number | undefined;
-	const timeoutSuffix = timeout ? theme.fg("muted", ` (timeout ${timeout}s)`) : "";
+	const timeoutSuffix = timeout ? theme.fg("muted", ` ${t("(timeout {seconds}s)", { seconds: timeout })}`) : "";
 	const commandDisplay = command === null ? invalidArgText(theme) : command ? command : theme.fg("toolOutput", "...");
 	return theme.fg("toolTitle", theme.bold(`${prompt} ${commandDisplay}`)) + timeoutSuffix;
 }
@@ -65,8 +66,8 @@ function rebuildBashResultRenderComponent(
 					maxVisualLines: BASH_PREVIEW_LINES,
 					keep: "end",
 					formatHint: (hidden) =>
-						theme.fg("muted", `... (${hidden} earlier lines,`) +
-						` ${keyHint("app.tools.expand", "to expand")}${theme.fg("muted", ")")}`,
+						theme.fg("muted", t("... ({count} earlier lines,", { count: hidden })) +
+						` ${keyHint("app.tools.expand", t("to expand"))}${theme.fg("muted", ")")}`,
 				}),
 			);
 		}
@@ -75,16 +76,24 @@ function rebuildBashResultRenderComponent(
 	if (truncation?.truncated || fullOutputPath || fullOutputError) {
 		const warnings: string[] = [];
 		if (fullOutputPath) {
-			warnings.push(`Full output: ${fullOutputPath}`);
+			warnings.push(t("Full output: {path}", { path: fullOutputPath }));
 		} else if (fullOutputError) {
-			warnings.push(`Could not save the full output: ${fullOutputError}`);
+			warnings.push(t("Could not save the full output: {error}", { error: fullOutputError }));
 		}
 		if (truncation?.truncated) {
 			if (truncation.truncatedBy === "lines") {
-				warnings.push(`Truncated: showing ${truncation.outputLines} of ${truncation.totalLines} lines`);
+				warnings.push(
+					t("Truncated: showing {shown} of {total} lines", {
+						shown: truncation.outputLines,
+						total: truncation.totalLines,
+					}),
+				);
 			} else {
 				warnings.push(
-					`Truncated: ${truncation.outputLines} lines shown (${formatSize(truncation.maxBytes ?? DEFAULT_MAX_BYTES)} limit)`,
+					t("Truncated: {lines} lines shown ({size} limit)", {
+						lines: truncation.outputLines,
+						size: formatSize(truncation.maxBytes ?? DEFAULT_MAX_BYTES),
+					}),
 				);
 			}
 		}

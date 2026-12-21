@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { t } from "../../i18n/translate.ts";
 
 const DEFAULT_HUGGING_FACE_URL = "https://huggingface.co";
 const QUANTIZATION_PATTERN =
@@ -84,12 +85,14 @@ export class HuggingFaceClient {
 			payload = undefined;
 		}
 		if (!response.ok) {
-			const fallback = `Hugging Face returned HTTP ${response.status}`;
+			const fallback = t("Hugging Face returned HTTP {status}", { status: response.status });
 			if (response.status === 429) {
 				const delay =
 					Number(response.headers.get("retry-after")) || parseRateLimitDelay(response.headers.get("ratelimit"));
 				throw new Error(
-					delay ? `Hugging Face rate limit reached; retry in ${delay}s` : "Hugging Face rate limit reached",
+					delay
+						? t("Hugging Face rate limit reached; retry in {seconds}s", { seconds: delay })
+						: t("Hugging Face rate limit reached"),
 				);
 			}
 			throw new Error(payloadError(payload, fallback));
@@ -106,7 +109,7 @@ export class HuggingFaceClient {
 			limit: "20",
 		});
 		const payload = await this.request(`/api/models?${params}`, signal);
-		if (!Array.isArray(payload)) throw new Error("Hugging Face returned invalid search results");
+		if (!Array.isArray(payload)) throw new Error(t("Hugging Face returned invalid search results"));
 		return payload.flatMap((value) => {
 			if (typeof value !== "object" || value === null || typeof (value as { id?: unknown }).id !== "string")
 				return [];
@@ -119,7 +122,7 @@ export class HuggingFaceClient {
 		const encodedId = id.split("/").map(encodeURIComponent).join("/");
 		const payload = await this.request(`/api/models/${encodedId}?blobs=true`, signal);
 		if (typeof payload !== "object" || payload === null) {
-			throw new Error("Hugging Face returned invalid model details");
+			throw new Error(t("Hugging Face returned invalid model details"));
 		}
 		const model = payload as { id?: unknown; gated?: unknown; siblings?: unknown };
 		const sizes = new Map<string, { total: number; complete: boolean }>();

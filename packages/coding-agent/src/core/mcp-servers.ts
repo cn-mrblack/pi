@@ -8,6 +8,7 @@
  */
 
 import { validateMcpServerConfig as validateMcpServerFields } from "@earendil-works/pi-mcp";
+import { t } from "../i18n/translate.ts";
 import type { McpHttpServerEntry, McpStdioServerEntry } from "./mcp-config-schema.ts";
 
 export type { McpOAuthConfig } from "./mcp-config-schema.ts";
@@ -135,11 +136,12 @@ export function getMcpToolExposure(config: McpServerConfig, toolName: string): M
 function checkExposures(entry: Record<string, unknown>): string | undefined {
 	const { exposure, toolExposure } = entry;
 	const exposures = MCP_EXPOSURES.map((value) => `"${value}"`).join(", ");
-	if (exposure !== undefined && !isExposure(exposure)) return `exposure must be one of ${exposures}`;
+	if (exposure !== undefined && !isExposure(exposure))
+		return t("exposure must be one of {values}", { values: exposures });
 	if (toolExposure !== undefined) {
-		if (!isRecord(toolExposure)) return "toolExposure must map tool names to exposures";
+		if (!isRecord(toolExposure)) return t("toolExposure must map tool names to exposures");
 		for (const [tool, value] of Object.entries(toolExposure)) {
-			if (!isExposure(value)) return `toolExposure "${tool}" must be one of ${exposures}`;
+			if (!isExposure(value)) return t('toolExposure "{tool}" must be one of {values}', { tool, values: exposures });
 		}
 	}
 	return undefined;
@@ -151,11 +153,11 @@ const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 function checkAuth(auth: unknown, url: string): string | undefined {
 	if (auth === undefined) return undefined;
 	if (!isRecord(auth) || typeof auth.provider !== "string" || !auth.provider) {
-		return "auth.provider must be a provider name";
+		return t("auth.provider must be a provider name");
 	}
 	const parsed = new URL(url);
 	if (parsed.protocol !== "https:" && !LOOPBACK_HOSTS.includes(parsed.hostname)) {
-		return "auth requires an https URL, or http on localhost, 127.0.0.1, or [::1]";
+		return t("auth requires an https URL, or http on localhost, 127.0.0.1, or [::1]");
 	}
 	return undefined;
 }
@@ -175,7 +177,7 @@ export function validateMcpServerConfig(name: string, raw: unknown): McpServerCo
 	const error =
 		checkExposures(result.config) ??
 		(result.kind === "http" ? checkAuth(result.config.auth, result.config.url) : undefined);
-	if (error) return `server "${name}": ${error}`;
+	if (error) return t('server "{name}": {error}', { name, error });
 	// The cast holds because pi's fields were checked above, which the types cannot express.
 	return result.config as McpServerConfig;
 }

@@ -11,6 +11,7 @@ import {
 	type ProviderHeaders,
 } from "@earendil-works/pi-ai";
 import type { KeyId } from "@earendil-works/pi-tui";
+import { t } from "../../i18n/translate.ts";
 import { type Theme, theme } from "../../modes/interactive/theme/theme.ts";
 import type { CacheWarmingAction } from "../cache-warmer.ts";
 import type { ResourceDiagnostic } from "../diagnostics.ts";
@@ -770,7 +771,10 @@ export class ExtensionRunner {
 			this.emitError({
 				extensionPath: server.extensionPath,
 				event: "register_mcp_server",
-				error: `MCP server "${server.name}" is registered, but no loaded extension connects MCP servers; another extension may have replaced the built-in MCP support`,
+				error: t(
+					'MCP server "{name}" is registered, but no loaded extension connects MCP servers; another extension may have replaced the built-in MCP support',
+					{ name: server.name },
+				),
 			});
 		}
 	}
@@ -1085,7 +1089,9 @@ export class ExtensionRunner {
 					this.emitError({
 						extensionPath: ext.path,
 						event: baseEvent.type,
-						error: `Invalid boundary entries: ${err instanceof Error ? err.message : String(err)}`,
+						error: t("Invalid boundary entries: {error}", {
+							error: err instanceof Error ? err.message : String(err),
+						}),
 						stack: err instanceof Error ? err.stack : undefined,
 					});
 				}

@@ -18,6 +18,7 @@ import { CONFIG_DIR_NAME } from "../../../config.ts";
 import type { PathMetadata, ResolvedPaths, ResolvedResource } from "../../../core/package-manager.ts";
 import type { PackageSource, SettingsManager } from "../../../core/settings-manager.ts";
 import { BUILTIN_PATH_PREFIX, getResourcePathKey } from "../../../core/source-info.ts";
+import { t } from "../../../i18n/translate.ts";
 import { isLocalPath, resolvePath, shortenHomePath } from "../../../utils/paths.ts";
 import { theme } from "../theme/theme.ts";
 import { DynamicBorder } from "./dynamic-border.ts";
@@ -31,6 +32,7 @@ export type ScopedResolvedPaths = Record<ConfigWriteScope, ResolvedPaths>;
 
 const RESOURCE_TYPES = ["extensions", "skills", "prompts", "themes"] as const satisfies readonly ResourceType[];
 
+/** English source labels per resource type; translated where a group is built, after startup sets the locale. */
 const RESOURCE_TYPE_LABELS: Record<ResourceType, string> = {
 	extensions: "Extensions",
 	skills: "Skills",
@@ -70,21 +72,20 @@ function formatBaseDir(baseDir: string): string {
 
 function getGroupLabel(metadata: PathMetadata, agentDir: string): string {
 	if (metadata.origin === "package") {
-		return `${metadata.source} (${metadata.scope})`;
+		return t("{source} ({scope})", { source: metadata.source, scope: t(metadata.scope) });
 	}
 	if (metadata.source === "builtin") {
-		return metadata.scope === "user" ? "Built-in" : "Built-in (project override)";
+		return metadata.scope === "user" ? t("Built-in") : t("Built-in (project override)");
 	}
 	// Top-level resources
 	if (metadata.source === "auto") {
-		if (metadata.baseDir) {
-			return metadata.scope === "user"
-				? `User (${formatBaseDir(metadata.baseDir)})`
-				: `Project (${formatBaseDir(metadata.baseDir)})`;
-		}
-		return metadata.scope === "user" ? `User (${formatBaseDir(agentDir)})` : `Project (${CONFIG_DIR_NAME}/)`;
+		const scopeLabel = t(metadata.scope === "user" ? "User" : "Project");
+		if (metadata.baseDir) return `${scopeLabel} (${formatBaseDir(metadata.baseDir)})`;
+		return metadata.scope === "user"
+			? `${scopeLabel} (${formatBaseDir(agentDir)})`
+			: `${scopeLabel} (${CONFIG_DIR_NAME}/)`;
 	}
-	return metadata.scope === "user" ? "User settings" : "Project settings";
+	return metadata.scope === "user" ? t("User settings") : t("Project settings");
 }
 
 function buildGroups(resolved: ResolvedPaths, agentDir: string): ResourceGroup[] {
@@ -113,7 +114,7 @@ function buildGroups(resolved: ResolvedPaths, agentDir: string): ResourceGroup[]
 			if (!subgroup) {
 				subgroup = {
 					type: resourceType,
-					label: RESOURCE_TYPE_LABELS[resourceType],
+					label: t(RESOURCE_TYPE_LABELS[resourceType]),
 					items: [],
 				};
 				group.subgroups.push(subgroup);
@@ -193,16 +194,16 @@ class ConfigSelectorHeader implements Component {
 	invalidate(): void {}
 
 	render(width: number): string[] {
-		const title = theme.bold(this.writeScope === "project" ? "Project Local Resources" : "Global Resources");
+		const title = theme.bold(this.writeScope === "project" ? t("Project Local Resources") : t("Global Resources"));
 		const sep = theme.fg("muted", " · ");
-		const switchHint = this.projectModeAvailable ? keyHint("tui.input.tab", "switch mode") + sep : "";
+		const switchHint = this.projectModeAvailable ? keyHint("tui.input.tab", t("switch mode")) + sep : "";
 		const actionHint =
-			this.writeScope === "project" ? rawKeyHint("space", "cycle inherit/+/-") : rawKeyHint("space", "toggle");
-		const hint = switchHint + actionHint + sep + keyHint("tui.select.cancel", "close");
+			this.writeScope === "project" ? rawKeyHint("space", t("cycle inherit/+/-")) : rawKeyHint("space", t("toggle"));
+		const hint = switchHint + actionHint + sep + keyHint("tui.select.cancel", t("close"));
 		const spacing = Math.max(1, width - visibleWidth(title) - visibleWidth(hint));
 		const scopeHint =
 			this.writeScope === "project"
-				? theme.fg("muted", `${CONFIG_DIR_NAME}/settings.json · inherited global resources are dimmed`)
+				? theme.fg("muted", `${CONFIG_DIR_NAME}/settings.json · ${t("inherited global resources are dimmed")}`)
 				: theme.fg("muted", `~/${CONFIG_DIR_NAME}/agent/settings.json`);
 
 		return [
@@ -390,7 +391,7 @@ class ResourceList implements Component, Focusable {
 		lines.push("");
 
 		if (this.filteredItems.length === 0) {
-			lines.push(theme.fg("muted", "  No resources found"));
+			lines.push(theme.fg("muted", `  ${t("No resources found")}`));
 			return lines;
 		}
 
@@ -408,7 +409,7 @@ class ResourceList implements Component, Focusable {
 			if (entry.type === "group") {
 				// Main group header (no cursor)
 				const inherited = this.writeScope === "project" && entry.group.scope === "user";
-				const label = theme.bold(`${entry.group.label}${inherited ? " · inherited global" : ""}`);
+				const label = theme.bold(`${entry.group.label}${inherited ? ` · ${t("inherited global")}` : ""}`);
 				const groupLine = theme.fg(inherited ? "dim" : "accent", label);
 				lines.push(truncateToWidth(`  ${groupLine}`, width, ""));
 			} else if (entry.type === "subgroup") {
@@ -644,9 +645,9 @@ class ResourceList implements Component, Focusable {
 	private getItemSuffix(item: ResourceItem): string {
 		if (this.writeScope !== "project") return "";
 		const state = this.getProjectOverrideState(item);
-		if (state === "load") return theme.fg("muted", "  project load");
-		if (state === "unload") return theme.fg("muted", "  project unload");
-		return this.isInheritedGlobalItem(item) ? theme.fg("dim", "  inherited global") : "";
+		if (state === "load") return theme.fg("muted", `  ${t("project load")}`);
+		if (state === "unload") return theme.fg("muted", `  ${t("project unload")}`);
+		return this.isInheritedGlobalItem(item) ? theme.fg("dim", `  ${t("inherited global")}`) : "";
 	}
 
 	private isDimmedItem(item: ResourceItem): boolean {

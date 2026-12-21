@@ -1,5 +1,6 @@
 import { constants, copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { basename, join, parse } from "node:path";
+import { t } from "../i18n/translate.ts";
 import { pathsEqual, resolvePath } from "../utils/paths.ts";
 import type { AgentSession } from "./agent-session.ts";
 import type { AgentSessionRuntimeDiagnostic, AgentSessionServices } from "./agent-session-services.ts";
@@ -345,7 +346,7 @@ export class AgentSessionRuntime {
 			}
 
 			if (!existsSync(currentSessionFile)) {
-				throw new Error("This session has not been saved yet. Send a message before cloning or forking it.");
+				throw new Error(t("This session has not been saved yet. Send a message before cloning or forking it."));
 			}
 			// Keep the cwd the session runs in; it differs from the header's after "continue in current cwd".
 			const sessionManager = SessionManager.open(currentSessionFile, sessionDir, this.cwd);

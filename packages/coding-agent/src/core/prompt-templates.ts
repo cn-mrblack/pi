@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "fs";
 import { basename, dirname, join, resolve, sep } from "path";
 import { CONFIG_DIR_NAME } from "../config.ts";
+import { t } from "../i18n/translate.ts";
 import { parseFrontmatter } from "../utils/frontmatter.ts";
 import { resolvePath } from "../utils/paths.ts";
 import type { ResourceDiagnostic } from "./diagnostics.ts";
@@ -132,7 +133,7 @@ function loadTemplateFromFile(
 	try {
 		rawContent = readFileSync(filePath, "utf-8");
 	} catch (error) {
-		const message = error instanceof Error ? error.message : "failed to read prompt template file";
+		const message = error instanceof Error ? error.message : t("failed to read prompt template file");
 		diagnostics.push({ type: "warning", message, path: filePath });
 		return { template: null, diagnostics };
 	}
@@ -142,7 +143,7 @@ function loadTemplateFromFile(
 	try {
 		({ frontmatter, body } = parseFrontmatter(rawContent));
 	} catch (error) {
-		const message = error instanceof Error ? error.message : "failed to parse prompt template file";
+		const message = error instanceof Error ? error.message : t("failed to parse prompt template file");
 		diagnostics.push({ type: "warning", message, path: filePath });
 		return { template: null, diagnostics };
 	}
@@ -310,7 +311,7 @@ export function loadPromptTemplates(options: LoadPromptTemplatesOptions): LoadPr
 				diagnostics.push(...result.diagnostics);
 			}
 		} catch (error) {
-			const message = error instanceof Error ? error.message : "failed to read prompt template path";
+			const message = error instanceof Error ? error.message : t("failed to read prompt template path");
 			diagnostics.push({ type: "warning", message, path: resolvedPath });
 		}
 	}

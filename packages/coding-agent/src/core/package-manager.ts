@@ -39,6 +39,7 @@ import ignore from "ignore";
 import { minimatch } from "minimatch";
 import { gt, maxSatisfying, rcompare, satisfies, valid, validRange } from "semver";
 import { CONFIG_DIR_NAME } from "../config.ts";
+import { t } from "../i18n/translate.ts";
 import { spawnProcess, spawnProcessSync, waitForChildProcess } from "../utils/child-process.ts";
 import { type GitSource, parseGitUrl } from "../utils/git.ts";
 import {
@@ -1308,8 +1309,8 @@ export class DefaultPackageManager implements PackageManager {
 		// Report each changed package, e.g. "npm:foo 1.2.0 -> 1.3.0".
 		for (const pkg of updated) {
 			const format = (value: string | undefined) =>
-				value === undefined ? "(none)" : pkg.type === "git" ? value.slice(0, 7) : value;
-			const scope = pkg.scope === "project" ? " (project)" : "";
+				value === undefined ? t("(none)") : pkg.type === "git" ? value.slice(0, 7) : value;
+			const scope = pkg.scope === "project" ? ` ${t("(project)")}` : "";
 			this.emitProgress({
 				type: "result",
 				action: "update",
@@ -1385,7 +1386,10 @@ export class DefaultPackageManager implements PackageManager {
 				type: "progress",
 				action: "update",
 				source: entry.source,
-				message: `${entry.source} is still ${versionAfter} (registry reports ${entry.targetVersion}); npm registry metadata may be stale, try again in a few minutes`,
+				message: t(
+					"{source} is still {installed} (registry reports {target}); npm registry metadata may be stale, try again in a few minutes",
+					{ source: entry.source, installed: versionAfter, target: entry.targetVersion },
+				),
 			});
 		}
 	}
@@ -2200,7 +2204,10 @@ export class DefaultPackageManager implements PackageManager {
 				type: "progress",
 				action: "update",
 				source: targetDir,
-				message: `Could not remove all untracked files in ${targetDir} (${reason}). Files may be in use by another pi session; close it and run the update again.`,
+				message: t(
+					"Could not remove all untracked files in {dir} ({reason}). Files may be in use by another pi session; close it and run the update again.",
+					{ dir: targetDir, reason },
+				),
 			});
 		}
 
