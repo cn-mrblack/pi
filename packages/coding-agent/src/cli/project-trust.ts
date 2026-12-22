@@ -2,6 +2,7 @@ import chalk from "chalk";
 import type { ProjectTrustContext } from "../core/extensions/types.ts";
 import type { AppMode } from "../core/project-trust.ts";
 import type { SettingsManager } from "../core/settings-manager.ts";
+import { t } from "../i18n/translate.ts";
 import { showStartupInput, showStartupSelector } from "./startup-ui.ts";
 
 export function createProjectTrustContext(options: {
@@ -41,8 +42,8 @@ export function createProjectTrustContext(options: {
 						options.settingsManager,
 						`${title}\n${message}`,
 						[
-							{ label: "Yes", value: true },
-							{ label: "No", value: false },
+							{ label: t("Yes"), value: true },
+							{ label: t("No"), value: false },
 						],
 						opts?.blockedKind ?? "permission",
 					)) ?? false

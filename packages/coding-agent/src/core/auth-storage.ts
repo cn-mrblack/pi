@@ -9,6 +9,7 @@ import { dirname, join } from "path";
 import lockfile from "proper-lockfile";
 import { setTimeout as sleep } from "timers/promises";
 import { getAgentDir } from "../config.ts";
+import { t } from "../i18n/translate.ts";
 import { raceWithAbortSignal } from "../utils/abort.ts";
 import { getFileRevision, normalizePath } from "../utils/paths.ts";
 import { stripBom } from "../utils/text.ts";
@@ -225,7 +226,7 @@ export class ReadOnlyAuthStorage implements CredentialStore {
 		}
 
 		if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-			throw new Error("Invalid auth.json: expected an object");
+			throw new Error(t("Invalid auth.json: expected an object"));
 		}
 		for (const [providerId, credential] of Object.entries(parsed)) {
 			if (typeof credential !== "object" || credential === null || Array.isArray(credential)) {
@@ -283,11 +284,11 @@ export class ReadOnlyAuthStorage implements CredentialStore {
 		_fn: (current: Credential | undefined) => Promise<Credential | undefined>,
 		_options?: AuthOperationOptions,
 	): Promise<Credential | undefined> {
-		throw new Error("Read-only credential storage cannot modify auth.json");
+		throw new Error(t("Read-only credential storage cannot modify auth.json"));
 	}
 
 	async delete(_providerId: string, _options?: AuthOperationOptions): Promise<void> {
-		throw new Error("Read-only credential storage cannot modify auth.json");
+		throw new Error(t("Read-only credential storage cannot modify auth.json"));
 	}
 }
 

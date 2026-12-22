@@ -1986,7 +1986,7 @@ export class DefaultPackageManager implements PackageManager {
 
 	private assertProjectTrustedForScope(scope: SourceScope): void {
 		if (scope === "project" && !this.settingsManager.isProjectTrusted()) {
-			throw new Error("Project is not trusted; refusing to access project package storage");
+			throw new Error(t("Project is not trusted; refusing to access project package storage"));
 		}
 	}
 

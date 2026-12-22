@@ -3,6 +3,7 @@ import type { AgentMessage, StreamFn, ThinkingLevel } from "@earendil-works/pi-a
 import { contentText, normalizeContext, type RetryPolicy, uuidv7 } from "@earendil-works/pi-ai";
 import type { Api, Model, Provider, SimpleStreamOptions } from "@earendil-works/pi-ai/compat";
 import { VERSION } from "../config.ts";
+import { t } from "../i18n/translate.ts";
 import { getPiUserAgent } from "../utils/pi-user-agent.ts";
 import { writeZipArchive } from "../utils/zip.ts";
 import { completeSummarization, estimateTokens, getSummarizationFailure } from "./compaction/compaction.ts";
@@ -363,13 +364,13 @@ export async function generateBugReportSummary(options: GenerateBugReportSummary
 		options.streamFn,
 		options.retry,
 	);
-	if (response.stopReason === "aborted") throw new Error("Bug report summary was cancelled");
+	if (response.stopReason === "aborted") throw new Error(t("Bug report summary was cancelled"));
 	const failure = getSummarizationFailure(response, "Bug report summary");
 	if (failure) throw new Error(failure);
 	if (response.content.some((block) => block.type === "toolCall")) {
-		throw new Error("Bug report summary attempted to call a tool");
+		throw new Error(t("Bug report summary attempted to call a tool"));
 	}
 	const text = contentText(response.content).trim();
-	if (!text) throw new Error("Bug report summary was empty");
+	if (!text) throw new Error(t("Bug report summary was empty"));
 	return text;
 }

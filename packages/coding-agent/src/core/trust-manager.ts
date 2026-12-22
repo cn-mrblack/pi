@@ -172,7 +172,7 @@ function acquireTrustLockSync(path: string): () => void {
 	if (lastError instanceof Error) {
 		throw lastError;
 	}
-	throw new Error("Failed to acquire trust store lock");
+	throw new Error(t("Failed to acquire trust store lock"));
 }
 
 function withTrustFileLock<T>(path: string, fn: () => T): T {

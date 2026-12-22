@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
 import lockfile from "proper-lockfile";
 import { CONFIG_DIR_NAME, getAgentDir } from "../config.ts";
+import { t } from "../i18n/translate.ts";
 import { normalizePath, resolvePath } from "../utils/paths.ts";
 import { stripBom } from "../utils/text.ts";
 import { DEFAULT_HTTP_IDLE_TIMEOUT_MS, parseHttpIdleTimeoutMs } from "./http-dispatcher.ts";
@@ -572,7 +573,7 @@ export class SettingsManager {
 
 	private assertProjectTrustedForWrite(): void {
 		if (!this.projectTrusted) {
-			throw new Error("Project is not trusted; refusing to write project settings");
+			throw new Error(t("Project is not trusted; refusing to write project settings"));
 		}
 	}
 

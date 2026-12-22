@@ -1820,4 +1820,26 @@ export const zhMessages: Readonly<Record<string, string>> = {
 	"OpenCode Zen/OpenCode Go API key": "OpenCode Zen/OpenCode Go 的 API key",
 	"Kimi For Coding API key": "Kimi For Coding 的 API key",
 	"Meta Model API key": "Meta Model 的 API key",
+	// The failures pi throws where only a person reads them: a copy that could not be made, an export with nothing in
+	// it, an untrusted project, credentials that will not change, and the bug report's own summary (utils/clipboard.ts,
+	// core/export-html/index.ts, core/trust-manager.ts, core/package-manager.ts, core/settings-manager.ts,
+	// core/auth-storage.ts, core/bug-report.ts)
+	"Clipboard unavailable": "剪贴板不可用",
+	"Clipboard unavailable: text exceeds the OSC 52 size limit": "剪贴板不可用:文本超过了 OSC 52 的大小上限",
+	"Clipboard unavailable: install the Termux:API app and `termux-api` package":
+		"剪贴板不可用:请安装 Termux:API 应用和 `termux-api` 包",
+	"Clipboard unavailable: install `wl-clipboard` (`wl-copy`) or check Wayland access":
+		"剪贴板不可用:请安装 `wl-clipboard`(`wl-copy`),或者检查 Wayland 访问权限",
+	"Clipboard unavailable: install `xclip` or `xsel`, or check X11 access":
+		"剪贴板不可用:请安装 `xclip` 或 `xsel`,或者检查 X11 访问权限",
+	"Cannot export in-memory session to HTML": "无法把内存中的会话导出为 HTML",
+	"Nothing to export yet - start a conversation first": "还没有可导出的内容,请先开始一段对话",
+	"Failed to acquire trust store lock": "没能拿到信任存储的锁",
+	"Project is not trusted; refusing to write project settings": "项目未受信任;拒绝写入项目设置",
+	"Project is not trusted; refusing to access project package storage": "项目未受信任;拒绝访问项目级的包存储",
+	"Invalid auth.json: expected an object": "auth.json 无效:应该是一个对象",
+	"Read-only credential storage cannot modify auth.json": "只读的凭据存储无法修改 auth.json",
+	"Bug report summary was cancelled": "问题报告摘要被取消了",
+	"Bug report summary attempted to call a tool": "问题报告摘要试图调用工具",
+	"Bug report summary was empty": "问题报告摘要是空的",
 };
