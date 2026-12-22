@@ -3,6 +3,7 @@
 // a command and its output as a terminal, a file with a way into the workspace, images, prose, a call's own calls.
 import { Button } from "@earendil-works/elanor-react";
 import { type ReactNode, useContext, useState } from "react";
+import { t } from "../../i18n/translate.ts";
 import type { ShownImage } from "../../runtime/entry-images.ts";
 import { CodeBlock } from "../Code.tsx";
 import { OpenWorkspaceFile, relativePath, ToolActivityContext, WorkingDirectory } from "../chat-context.ts";
@@ -204,7 +205,7 @@ function GenericDetail({ step }: { step: Step }) {
 
 /** Says when a restart cut a call short: it was not run again. */
 export const Interrupted = ({ step }: { step: Step }) =>
-	step.tool.status === "interrupted" ? <DetailNote>Interrupted by a restart, not run again.</DetailNote> : null;
+	step.tool.status === "interrupted" ? <DetailNote>{t("Interrupted by a restart, not run again.")}</DetailNote> : null;
 
 /** A call's detail: its tool's, or the generic one. */
 export function StepDetail({ step }: { step: Step }) {

@@ -1,5 +1,6 @@
 // How the history tools show in the chat: what was searched or read, and the entries found, each opening its message
 // in the transcript (loading older history first); a handoff's text.
+import { t } from "@p2/app/v1";
 import {
 	CodeBlock,
 	CommandBlock,
@@ -156,7 +157,7 @@ function HandoffDetail({ step }: { step: Step }) {
 	return (
 		<>
 			<DetailProse text={stringOf(step.tool.args.text)} />
-			<DetailNote>New context started; earlier history stays searchable.</DetailNote>
+			<DetailNote>{t("New context started; earlier history stays searchable.")}</DetailNote>
 		</>
 	);
 }

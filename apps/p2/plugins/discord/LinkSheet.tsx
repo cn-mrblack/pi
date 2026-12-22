@@ -2,7 +2,7 @@
 // Pi and what the session may use (editable, saved in place and applied at once), and Unlink. Not linked: the form that
 // links it: the bot, its server, a channel no other session has, who may wake Pi, the sandbox the session moves into,
 // and what it may use there; Link stays disabled, saying what is missing, until every choice is made.
-import { BACKGROUND_CONTEXT, LOCK_CAPABILITIES, type LockCapability, liveWith, type SessionLock } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, LOCK_CAPABILITIES, type LockCapability, liveWith, type SessionLock, t } from "@p2/app/v1";
 import { closeLayers, errorText, openLayer, Sheet, useObject, useReadable } from "@p2/app/v1/web";
 import { useEffect, useState } from "react";
 import { Envs } from "../envs/contract.ts";
@@ -561,7 +561,7 @@ function LinkForm({ session, bindings }: { session: string; bindings: readonly B
 						))}
 					</select>
 				) : (
-					<span className="muted small">No sandbox yet: add one under Environments.</span>
+					<span className="muted small">{t("No sandbox yet: add one under Environments.")}</span>
 				)}
 			</div>
 			<ResourceFields access={access} update={update} servers={servers} />

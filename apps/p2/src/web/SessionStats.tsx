@@ -1,5 +1,6 @@
 import type { Usage } from "@earendil-works/pi-ai";
 import type { ReactNode } from "react";
+import { t } from "../i18n/translate.ts";
 import { ContextUsage } from "./Chat.tsx";
 import { UsersIcon } from "./icons.tsx";
 import { cacheHitRate } from "./transcript.ts";
@@ -54,7 +55,7 @@ export function SessionStats({
 						type="button"
 						className="usage footer-action client-count"
 						aria-label={`${clients} ${clients === 1 ? "browser" : "browsers"} viewing this session; share`}
-						title="Browsers viewing this session, including subagent views. Open sharing."
+						title={t("Browsers viewing this session, including subagent views. Open sharing.")}
 						onClick={onClients}
 					>
 						<UsersIcon />
@@ -65,7 +66,7 @@ export function SessionStats({
 						className="usage client-count"
 						role="img"
 						aria-label={`${clients} ${clients === 1 ? "browser" : "browsers"} viewing this session`}
-						title="Browsers viewing this session, including subagent views"
+						title={t("Browsers viewing this session, including subagent views")}
 					>
 						<UsersIcon />
 						{clients}
@@ -80,13 +81,13 @@ export function SessionStats({
 							<button
 								type="button"
 								className="usage footer-action cost-link"
-								title="Open response cost details; session total includes subagents and tools"
+								title={t("Open response cost details; session total includes subagents and tools")}
 								onClick={onCost}
 							>
 								{cost(usage.cost.total)}
 							</button>
 						) : (
-							<span className="usage" title="Session total cost: all conversations, subagents and tools">
+							<span className="usage" title={t("Session total cost: all conversations, subagents and tools")}>
 								{cost(usage.cost.total)}
 							</span>
 						)}

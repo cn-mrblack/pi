@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useEffect, useRef, useState } from "react";
+import { t } from "../i18n/translate.ts";
 import { type DownloadInfo, filePreview } from "../runtime/files.ts";
 import { useScrollMemory, useShownModal } from "../runtime/web.tsx";
 import { CodeBlock } from "./Code.tsx";
@@ -190,7 +191,7 @@ export function DownloadPreview({ url, name, size }: { url: string; name: string
 			});
 		return () => abort.abort();
 	}, [preview?.kind, size, url]);
-	if (!preview) return <p className="notice">No preview for this file type. Download it instead.</p>;
+	if (!preview) return <p className="notice">{t("No preview for this file type. Download it instead.")}</p>;
 	if (preview.kind === "text") {
 		if (size > 1024 * 1024) return <p className="notice">Text preview is limited to 1 MiB. Download it instead.</p>;
 		if (error) return <p className="notice error">{error}</p>;

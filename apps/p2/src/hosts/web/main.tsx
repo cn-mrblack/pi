@@ -15,6 +15,7 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { startPage } from "@earendil-works/chord/web";
 import * as api from "../../api/v1/index.ts";
 import * as apiWeb from "../../api/v1/web.ts";
+import { t } from "../../i18n/translate.ts";
 import { Access } from "../../runtime/access.ts";
 import { type Host, newerPeerProtocol } from "../../runtime/chord.ts";
 import { SERVER_PART_LIMITS } from "../../runtime/link-limits.ts";
@@ -167,7 +168,7 @@ function PageOutdated() {
 	return (
 		<div className="hero page-failed" role="alert" data-testid="page-outdated">
 			<h2>This page is outdated</h2>
-			<p className="muted">The server runs a newer version. Reload the page to get it.</p>
+			<p className="muted">{t("The server runs a newer version. Reload the page to get it.")}</p>
 			<p>
 				<button type="button" className="primary" onClick={() => location.reload()}>
 					Reload

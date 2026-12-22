@@ -74,6 +74,7 @@ export {
 } from "@earendil-works/chord/context";
 export type { JsonValue } from "@earendil-works/chord/json";
 export type { NativeWatchable, WatchCall, WatchHandle } from "@earendil-works/chord/watch";
+export { type TranslateParams, t } from "../../i18n/translate.ts";
 export * from "../../runtime/access.ts";
 export * from "../../runtime/chord.ts";
 export * from "../../runtime/composer.ts";

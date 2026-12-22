@@ -4,7 +4,7 @@
 // the transcript. It only moves through the tree: choosing a turn shows it in the transcript, switching the session to
 // the branch storing it first when that is not the current one. Editing and branching happen in the transcript. A
 // branch's label is the command menu's target for it (hovered or focused, or a long press on touch): "Rename branch…".
-import { BACKGROUND_CONTEXT, live, liveWith, type Ref } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, live, liveWith, type Ref, t } from "@p2/app/v1";
 import {
 	closePanel,
 	conversationRoute,
@@ -152,7 +152,7 @@ function TreeContents({
 		<TableOfContents.Root
 			ref={root}
 			className="tree-toc"
-			aria-label="Conversation tree, oldest first"
+			aria-label={t("Conversation tree, oldest first")}
 			aria-busy={pending || undefined}
 		>
 			{toc.detached.length > 0 && (

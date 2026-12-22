@@ -16,6 +16,7 @@ import {
 	type P2Principal,
 	query,
 	serveKeyed,
+	t,
 } from "@p2/app/v1";
 import {
 	Authenticators,
@@ -396,7 +397,7 @@ export default defineFacet((host) => {
 				sendPage(request, response, 410, {
 					title: "Share ended",
 					heading: "This share has ended",
-					body: "<p>The link was reset or the session was archived. Ask the owner for a new one.</p>",
+					body: `<p>${t("The link was reset or the session was archived. Ask the owner for a new one.")}</p>`,
 				});
 				return;
 			}

@@ -23,6 +23,9 @@ import {
 } from "../../src/runtime/local-owner.ts";
 import { clientHost, expectChord, holdWith, http, poll, startFixture, until, webAssets } from "./helpers.ts";
 
+// The sign-in page's copy renders through t(): pin the locale so these assertions check the English copy whatever LANG is.
+process.env.PI_LANG = "en";
+
 const TUNNEL = { Host: "owner.test", Origin: "https://owner.test" };
 const requestWith = (cookie: string) => ({ headers: { cookie } }) as IncomingMessage;
 const signedIn = (access: OwnerAccess, cookie: string, port: number) =>

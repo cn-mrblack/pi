@@ -1,7 +1,7 @@
 // The owner's traces in the page: a search (the earliest span's name, attributes, errors, a time window), the traces
 // found (newest first, more by cursor), and one trace as a tree of spans with their lengths on the trace's timeline,
 // attributes, events and links (a link opens its trace). The Traces view's pane and the Settings section show it.
-import { BACKGROUND_CONTEXT, live } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, live, t } from "@p2/app/v1";
 import { errorText, useObject } from "@p2/app/v1/web";
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { MAX_FILTERS, type Span, type Trace, type TraceQuery, type TraceSummary, Traces } from "./contract.ts";
@@ -201,7 +201,7 @@ function TraceDetail({
 			{shown?.error ? (
 				<output className="notice error">{shown.error}</output>
 			) : shown?.value === null ? (
-				<p className="empty-note">No such trace (never recorded, or older than 7 days)</p>
+				<p className="empty-note">{t("No such trace (never recorded, or older than 7 days)")}</p>
 			) : shown?.value ? (
 				<SpanTree trace={shown.value} onOpen={onOpen} />
 			) : (

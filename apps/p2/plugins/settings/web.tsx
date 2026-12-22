@@ -11,6 +11,7 @@ import {
 	MAX_SERVER_NAME_LENGTH,
 	type Ref,
 	ServerNameSettings,
+	t,
 } from "@p2/app/v1";
 import {
 	CommandPages,
@@ -213,7 +214,7 @@ function SettingsSection({ id }: { id: OwnSection }) {
 					value={settings.detail === undefined ? undefined : String(settings.detail)}
 					fallback="texts, thinking and calls on wheels (2)"
 					options={[
-						{ value: "1", label: "1: only the answer, the rest on one wheel" },
+						{ value: "1", label: t("1: only the answer, the rest on one wheel") },
 						{ value: "2", label: "2: texts, thinking and calls on wheels" },
 						{ value: "3", label: "3: thinking too (collapsed), calls on wheels" },
 						{ value: "4", label: "4: everything, each call as a row" },
@@ -224,7 +225,7 @@ function SettingsSection({ id }: { id: OwnSection }) {
 		),
 		models: (
 			<>
-				<p className="muted small">What a new session starts with; each session then keeps its own model.</p>
+				<p className="muted small">{t("What a new session starts with; each session then keeps its own model.")}</p>
 
 				<Choice
 					label="Default model"

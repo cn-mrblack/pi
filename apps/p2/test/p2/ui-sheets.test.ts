@@ -18,6 +18,9 @@ import type { ServerResourceOptions } from "../../src/runtime/server.ts";
 import { browserTests, COMPOSER } from "./browser.ts";
 import { type Fixture, poll, startFixture, until } from "./helpers.ts";
 
+// The page's copy renders through t(): pin the locale so these assertions check the English copy whatever LANG is.
+process.env.PI_LANG = "en";
+
 const termux = process.env.PREFIX !== undefined;
 const chromium =
 	process.env.CHROMIUM_BIN ?? (termux ? `${process.env.PREFIX}/lib/chromium/chrome` : "/usr/bin/chromium");

@@ -7,6 +7,8 @@
 
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { getActiveLocale } from "../i18n/locale.ts";
+import { t } from "../i18n/translate.ts";
 
 const STYLE = `:root{color-scheme:light dark;--bg:#fbfaf8;--text:#1d1b19;--muted:#77716a;--line:#e7e4df;--hover:#f1eee9;--bad:#c8433d;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#151413;--text:#ecebe8;--muted:#9b958d;--line:#2c2a27;--hover:#22201e;--bad:#f07a72}}
@@ -53,7 +55,9 @@ export function page({
 	script?: string;
 	nonce?: string;
 }): string {
-	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${escapeHtml(title)}</title><style>${STYLE}</style>${nonce ? `<script nonce="${nonce}">${THEME}</script>` : ""}</head><body><main><header>${LOGO}<h1>${escapeHtml(heading)}</h1></header>${body}</main>${script && nonce ? `<script nonce="${nonce}">${script}</script>` : ""}</body></html>`;
+	// The page's language is the locale the server resolved (PI_LANG, then LC_ALL/LC_MESSAGES/LANG): the browser
+	// bundles read this attribute to resolve their own copy of src/i18n/locale.ts.
+	return `<!doctype html><html lang="${getActiveLocale()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${escapeHtml(title)}</title><style>${STYLE}</style>${nonce ? `<script nonce="${nonce}">${THEME}</script>` : ""}</head><body><main><header>${LOGO}<h1>${escapeHtml(heading)}</h1></header>${body}</main>${script && nonce ? `<script nonce="${nonce}">${script}</script>` : ""}</body></html>`;
 }
 
 /**
@@ -76,12 +80,14 @@ export function signIn(
 		request.method === "HEAD"
 			? undefined
 			: page({
-					title: "Pi · Sign in",
-					heading: "Sign in to Pi",
+					title: t("Pi · Sign in"),
+					heading: t("Sign in to Pi"),
 					nonce,
-					body: `<p>Paste the sign-in token the server printed when it started, or run <span class="mono">npm run owner-link</span> on the host and open its link on this device. You can also paste a one-time token from Devices.</p>
-<form id="sign-in"><label for="token">One-time token</label><input id="token" class="mono" type="password" autocomplete="off" spellcheck="false" required autofocus><button id="submit" type="submit">Sign in</button></form>
-<p id="status" role="status"></p><p class="small">This grants full owner access, including shell commands. Tokens expire after ten minutes and work once.</p>`,
+					// The command is this body's only markup inside a translated sentence: it arrives as the value of
+					// {command}, so each language keeps it in its own word order instead of the catalog holding HTML.
+					body: `<p>${t("Paste the sign-in token the server printed when it started, or run {command} on the host and open its link on this device. You can also paste a one-time token from Devices.", { command: '<span class="mono">npm run owner-link</span>' })}</p>
+<form id="sign-in"><label for="token">${t("One-time token")}</label><input id="token" class="mono" type="password" autocomplete="off" spellcheck="false" required autofocus><button id="submit" type="submit">${t("Sign in")}</button></form>
+<p id="status" role="status"></p><p class="small">${t("This grants full owner access, including shell commands. Tokens expire after ten minutes and work once.")}</p>`,
 					script: `${options.reload ? "if(!location.hash)location.replace(location.href);" : ""}const input=document.getElementById("token"),button=document.getElementById("submit"),status=document.getElementById("status");
 async function claim(token){button.disabled=true;status.className="";status.textContent="Signing in…";try{
  const r=await fetch("/owner/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token})});

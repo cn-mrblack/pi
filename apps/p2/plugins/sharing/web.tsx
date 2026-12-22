@@ -1,7 +1,7 @@
 // Sharing in the browser: the share sheet (owner), the guest's presence while its page is open, and the sharing
 // commands of the command menu (commands.tsx).
 
-import { BACKGROUND_CONTEXT, contribute, defineFacet } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, contribute, defineFacet, t } from "@p2/app/v1";
 import {
 	CommandPages,
 	Commands,
@@ -188,7 +188,7 @@ function ShareSheet({ session, onClose }: { session: string; onClose: () => void
 								</>
 							) : confirming?.kind === "reset" && confirming.reset === mode ? (
 								<>
-									<span className="muted small">New link, disconnect its guests?</span>
+									<span className="muted small">{t("New link, disconnect its guests?")}</span>
 									<button type="button" className="text-action danger" onClick={confirm}>
 										Reset
 									</button>

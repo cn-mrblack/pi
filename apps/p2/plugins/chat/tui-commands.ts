@@ -1,5 +1,6 @@
 // Chat's TUI commands (p2-tui-port.md section 6.3), ported from the p2.* actions to pi's ids. They reach the live
 // surface through `ctx.surface("chat")`, so a facet reload never leaves a stale handler.
+import { t } from "@p2/app/v1";
 import type { TuiCommand, TuiContext } from "@p2/app/v1/tui";
 import { ChatSurface } from "./tui.ts";
 
@@ -25,7 +26,10 @@ export const CHAT_COMMANDS: Record<string, TuiCommand> = {
 	},
 	// While a run is busy a follow-up; idle, the owner's message in a new branch (ChatSurface.sendAlternate).
 	"app.message.followUp": {
-		title: "Queue follow-up message, or send in a new branch when idle",
+		// A getter, not a load-time t(): the record builds at module load, the title must read the active locale when shown.
+		get title() {
+			return t("Queue follow-up message, or send in a new branch when idle");
+		},
 		category: "Chat",
 		when: "chat && participant && !overlay",
 		run: (ctx) => chat(ctx)?.sendAlternate(),

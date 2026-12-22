@@ -18,6 +18,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { basename, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { t } from "../i18n/translate.ts";
 import {
 	type ClipboardImage,
 	copyToClipboard,
@@ -670,7 +671,7 @@ export function launcherActions(options: LauncherActionOptions): Record<string, 
 					text = (await response.text()).slice(0, 2000);
 				} catch (error) {
 					if (action === "restart" && !context.grant.signal.aborted)
-						return { message: "Restart requested; reconnecting…" };
+						return { message: t("Restart requested; reconnecting…") };
 					throw error;
 				}
 				let message = "";

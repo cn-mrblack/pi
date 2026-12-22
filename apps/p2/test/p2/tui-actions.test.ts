@@ -15,6 +15,9 @@ import { Grants, type LauncherAction, type LauncherActionContext } from "../../s
 import { TrustedUi } from "../../src/hosts/tui-trusted-ui.ts";
 import { holdWith, poll, startFixture } from "./helpers.ts";
 
+// The launcher's notices render through t(): pin the locale so these assertions check the English copy whatever LANG is.
+process.env.PI_LANG = "en";
+
 const supported = Number(process.versions.node.split(".")[0]) >= 26;
 const SESSION = "11111111-2222-4333-8444-555555555555";
 const OTHER = "99999999-2222-4333-8444-555555555555";

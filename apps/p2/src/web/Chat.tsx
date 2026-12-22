@@ -10,6 +10,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { t } from "../i18n/translate.ts";
 import type { ShownImage } from "../runtime/entry-images.ts";
 import { plainReferences, referenceParts } from "../runtime/references.ts";
 import { ActivityRow } from "./activity/ActivityRow.tsx";
@@ -389,7 +390,7 @@ function Incoming({ item }: { item: Extract<Item, { type: "user" }> }) {
 						type="button"
 						className="edit-button"
 						aria-label="Edit"
-						title="Edit: continue the session before this message, with its text in the composer"
+						title={t("Edit: continue the session before this message, with its text in the composer")}
 						onClick={() => branch.from(entryId)}
 					>
 						<PencilIcon />
@@ -519,7 +520,7 @@ function UserMessage({ item }: { item: Extract<Item, { type: "user" }> }) {
 							type="button"
 							className="copy"
 							aria-label="Edit"
-							title="Edit: continue the session before this message, with its text in the composer"
+							title={t("Edit: continue the session before this message, with its text in the composer")}
 							onClick={() => branch.from(entryId)}
 						>
 							<PencilIcon />
@@ -573,7 +574,7 @@ const Answer = memo(function Answer({ item }: { item: Extract<ChatItem, { type: 
 									type="button"
 									className="copy"
 									aria-label="Branch from here"
-									title="Branch from here: continue the session after this answer"
+									title={t("Branch from here: continue the session after this answer")}
 									onClick={() => branch.from(entryId)}
 								>
 									<BranchIcon />

@@ -14,6 +14,9 @@ import { SESSIONS_OWNER, Sessions } from "../../plugins/sessions/contract.ts";
 import { Sharing } from "../../plugins/sharing/contract.ts";
 import { type Fixture, holdWith, http, startFixture, until } from "./helpers.ts";
 
+// The sign-in page's copy renders through t(): pin the locale so these assertions check the English copy whatever LANG is.
+process.env.PI_LANG = "en";
+
 const PROXIED = { Host: "p2.proxy.test", Origin: "https://p2.proxy.test", [PROXY_MARKER_HEADER]: "1" };
 async function refused(port: number, path: string, headers: Record<string, string>): Promise<void> {
 	const socket = new WebSocket(`ws://127.0.0.1:${port}${path}`, { headers });

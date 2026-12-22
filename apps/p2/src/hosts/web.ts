@@ -11,6 +11,7 @@ import { promisify } from "node:util";
 import { gzip } from "node:zlib";
 import type { HttpResponse } from "@earendil-works/chord/http";
 import { type PageAssets, pageScripts, WEB_PREFIX, type WebSurface } from "@earendil-works/chord/surfaces";
+import { getActiveLocale } from "../i18n/locale.ts";
 import type { Ctx } from "../runtime/chord.ts";
 import { MERMAID_SCRIPT } from "../runtime/mermaid-script.ts";
 import { type GuestPrincipal, isOwner, type P2Principal } from "../runtime/principals.ts";
@@ -75,12 +76,13 @@ const escapeAttribute = (value: string): string =>
  * scripts (`pageScripts`) follow them, so the stylesheets' rules win.
  * `data-web-version` names the base bundle (the service worker keeps the page's files under it); `#root`'s
  * `data-p2-telemetry` makes an owner's page record its telemetry (src/hosts/web/main.tsx; the server admits owners only),
- * while settings.json's `telemetry` is on.
+ * while settings.json's `telemetry` is on. The `lang` attribute names the locale the server resolved: every browser
+ * bundle reads it to resolve its own copy of src/i18n/locale.ts, so the page and its facets speak one language.
  */
 function page(nonce: string, base: string, assets: PageAssets, viewer: Viewer, telemetry: boolean): string {
 	const { shellOrigin } = viewer;
 	return `<!doctype html>
-<html lang="en" data-web-version="${base}">
+<html lang="${getActiveLocale()}" data-web-version="${base}">
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />

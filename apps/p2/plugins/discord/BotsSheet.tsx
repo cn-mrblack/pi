@@ -1,7 +1,7 @@
 // The owner's Discord bots (Settings › Discord): the list with each bot's status, adding one by its token, and a bot's own
 // sheet (identity, its servers, the invite link, its linked sessions read-only, a new token, removing it). Linking a
 // session to a channel happens from the session (LinkSheet.tsx), not here.
-import { BACKGROUND_CONTEXT, liveWith } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, liveWith, t } from "@p2/app/v1";
 import {
 	ChevronIcon,
 	CopyButton,
@@ -106,7 +106,7 @@ export function AddBotSheet() {
 					create an application, then open Bot.
 				</li>
 				<li>Turn on Message Content Intent.</li>
-				<li>Reset Token, copy it, and paste it here.</li>
+				<li>{t("Reset Token, copy it, and paste it here.")}</li>
 			</ol>
 			<form
 				className="stack"
@@ -196,7 +196,7 @@ export function BotSheet({ id }: { id: string }) {
 						</div>
 					))}
 				{status.state === "connected" && !status.guilds.length && (
-					<p className="empty-note">In no server yet: invite it with the link below.</p>
+					<p className="empty-note">{t("In no server yet: invite it with the link below.")}</p>
 				)}
 				{status.state !== "connected" && <p className="empty-note">Shown once the bot is connected.</p>}
 			</div>

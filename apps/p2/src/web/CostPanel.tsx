@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { t } from "../i18n/translate.ts";
 import { Sheet } from "../runtime/web.tsx";
 import type { AssistantCost } from "./transcript.ts";
 
@@ -123,7 +124,7 @@ export function CostPanel({
 									<th>Timestamp</th>
 									<th>Model</th>
 									<th>Result</th>
-									<th title="Cache hit rate: cache read / (input + cache read + cache write)">Cache</th>
+									<th title={t("Cache hit rate: cache read / (input + cache read + cache write)")}>Cache</th>
 									<th>Cost</th>
 								</tr>
 							</thead>
