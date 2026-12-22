@@ -1,17 +1,12 @@
-# Pi Roam for macOS
+# macOS 版 Pi Roam
 
-The macOS app of Pi Roam, `Pi Roam.app` (and its dev variant, `Pi Roam Dev.app`: "Variants", below): native windows that
-show the page of a Pi running on this Mac, or of one of the Radius account the default Pi is signed in to, each signed
-in as its owner, with the window buttons, Back and Forward, Home and the Pi switcher floating over the page and the page
-told where they are (its safe areas); File > New Window opens another, the switcher switches a window to another of this
-Mac's Pis or of the account's. The plan and the decisions are in ERNDL-1084 ("macOS app: skeleton") and, for several
-Pis, ERNDL-1693. SwiftUI with SwiftUI's `WebView`, macOS 26.2 or newer (the first with WebKit 26.2, whose Navigation API
-Pi Roam's page needs), Apple Silicon only.
+[English](README.en.md) | [简体中文](README.md)
 
-## Build and run
+Pi Roam 的 macOS 应用 `Pi Roam.app`(以及它的 dev 变体 `Pi Roam Dev.app`:"变体",见下):原生窗口,显示运行在这台 Mac 上的某个 Pi 的页面,或默认 Pi 所登录的 Radius 账号里某个 Pi 的页面;每个窗口以其所有者的身份登录,窗口按钮、Back、Forward、Home 和 Pi 切换器浮在页面上方,页面知道它们在哪里(它的安全区);File > New Window 再开一个窗口,切换器把一个窗口切到这台 Mac 的另一个 Pi 或账号的另一个 Pi。计划与决定在 ERNDL-1084("macOS app: skeleton")里,多个 Pi 的部分在 ERNDL-1693。SwiftUI 加 SwiftUI 的 `WebView`,macOS 26.2 或更新(第一个带 WebKit 26.2 的版本,Pi Roam 的页面需要它的 Navigation API),仅 Apple Silicon。
 
-Start a Pi from this checkout (in `apps/roam`, with Node 26.15.1 or newer: `node --conditions=source
---disable-warning=ExperimentalWarning src/bin.ts`), then:
+## 构建和运行
+
+从这个检出目录启动一个 Pi(在 `apps/roam` 里,Node 26.15.1 或更新:`node --conditions=source --disable-warning=ExperimentalWarning src/bin.ts`),然后:
 
 ```sh
 cd apps/roam-mac
@@ -19,21 +14,9 @@ xcodebuild -scheme Pi -derivedDataPath build/dd build      # build/dd/Build/Prod
 open "build/dd/Build/Products/Debug/Pi Roam Dev.app"
 ```
 
-Or `make run`: it builds the app, starts the default Pi from this checkout unless it runs and runs the app in the
-foreground; `make run PI=<name>` starts the Pi of that name instead, which the window's switcher lists; `make stop`
-stops the Pi. Or `open Pi.xcodeproj` and run. A new window shows the default Pi (its data directory
-`~/Library/Application Support/Pi/pis/default`, where Pi Roam on macOS keeps it: `packages/env/docs/paths.md`; no
-variable moves it); the window's switcher and the Dock's menu list this Mac's other Pis, as `pi-roam list --json` gives
-them, and the Pis of the Radius account the default Pi is signed in to ("Several Pis", below). To show the Pis of
-another home, launch the app with `CFFIXED_USER_HOME=<home>`: every `pi-roam` the app runs gets its home folder as
-`HOME`. A Debug build carries no runtime and starts no Pi: while none answers, it waits, and its window says to start
-one with `pi-roam`, a named Pi's cover the command that starts it. It lists the Pis with its checkout's `pi-roam`, from
-source (after `npm ci --ignore-scripts && npm run build` at the root), on the first Node on the login shell's `PATH`,
-else Homebrew's. The packaged app starts its own default Pi, and a named Pi when the person picks it ("Starting the Pi",
-below). The menu bar item and what happens once the windows are closed: "The menu bar item" and "In the background",
-below.
+或者 `make run`:它构建应用,从这个检出目录启动默认 Pi(除非它已在运行),并在前台运行应用;`make run PI=<name>` 改为启动那个名字的 Pi,窗口的切换器会列出它;`make stop` 停掉 Pi。或者 `open Pi.xcodeproj` 打开再运行。新窗口显示默认 Pi(它的数据目录是 `~/Library/Application Support/Pi/pis/default`,macOS 上的 Pi Roam 就把它放在这里:`packages/env/docs/paths.md`;没有变量能挪动它);窗口的切换器和 Dock 的菜单列出这台 Mac 的其他 Pi(`pi-roam list --json` 给出的),以及默认 Pi 所登录的 Radius 账号的 Pi("多个 Pi",见下)。要显示另一个 home 的 Pi,用 `CFFIXED_USER_HOME=<home>` 启动应用:应用运行的每个 `pi-roam` 都把那个 home 文件夹当作它的 `HOME`。Debug 构建不带运行时、也不启动任何 Pi:没有 Pi 应答时它就等着,窗口提示用 `pi-roam` 启动一个,命名 Pi 的遮罩给出启动它的命令。它用检出目录里的 `pi-roam` 列出这些 Pi,来自源码(先在根目录 `npm ci --ignore-scripts && npm run build`),用登录 shell `PATH` 上的第一个 Node,没有就用 Homebrew 的。打包后的应用自己启动默认 Pi,人在里面挑选时启动命名的 Pi("启动 Pi",见下)。菜单栏项,以及窗口都关掉之后发生什么:"菜单栏项"和"在后台",见下。
 
-## Test
+## 测试
 
 ```sh
 xcodebuild test -scheme Pi -testPlan UITests             # the UI tests (or ⌘U in Xcode: the scheme Pi's test plan)
@@ -46,107 +29,42 @@ xcrun swift-format lint --strict -r PiKit App UITests AppTests scripts   # the S
 xcrun swift-format format -i -r PiKit App UITests AppTests scripts         # applies the format
 ```
 
-The UI tests start their own Pi Roam from this checkout's source, one per test class (`UITests/Support/PiRoam.swift`; after
-`npm ci --ignore-scripts && npm run build` at the root), on the Node `PI_ROAM_NODE` names, else Homebrew's: the tests' runner
-has launchd's `PATH`. Give it to xcodebuild as `TEST_RUNNER_PI_ROAM_NODE=<path>` in its environment, to ⌘U as `PI_ROAM_NODE` in
-the scheme's or the test plan's environment. Each runs in a home of its own, `/tmp/pi-roam-ui-XXXX`, with the Pis the class
-names (`PiRoam.start(pis:)`: the default Pi and `dev`), and the app is launched with it (`CFFIXED_USER_HOME`), so it
-shows and lists that home's Pis. It ends with the tests' runner, also when the run is interrupted or killed; the runner
-is unsandboxed for that (`Config/UITestRunner.entitlements`). The test plan (`TestPlans/UITests.xctestplan`) gives each
-test 5 minutes. One UI-test run at a time: a second one at once fails (the screen, automation mode) and leaves nothing
-behind. Not in the UI tests: windows coming back on their Pis after a quit (SwiftUI's state restoration). The tests
-launch the app with `-ApplePersistenceIgnoreState YES`, which restores nothing, so they never write the saved state of
-the dev app's bundle id, which a person's own dev build shares; the window's value is `PiWindowValueTests`', the
-restoration itself checked by hand.
+UI 测试从这个检出目录的源码启动它们自己的 Pi Roam,每个测试类一个(`UITests/Support/PiRoam.swift`;先在根目录 `npm ci --ignore-scripts && npm run build`),用 `PI_ROAM_NODE` 点名的 Node,没有就用 Homebrew 的:测试的 runner 拿到的是 launchd 的 `PATH`。给 xcodebuild 用它的 environment 里的 `TEST_RUNNER_PI_ROAM_NODE=<path>`,给 ⌘U 用 scheme 或 test plan 的环境里的 `PI_ROAM_NODE`。每个测试在自己的 home(`/tmp/pi-roam-ui-XXXX`)里运行,带着该类点名的 Pi(`PiRoam.start(pis:)`:默认 Pi 和 `dev`),应用也用它启动(`CFFIXED_USER_HOME`),于是它显示并列出那个 home 的 Pi。它随测试的 runner 一起结束,运行被中断或被杀时也如此;为此 runner 不开沙箱(`Config/UITestRunner.entitlements`)。test plan(`TestPlans/UITests.xctestplan`)给每个测试 5 分钟。一次只跑一个 UI 测试:同时跑第二个会立刻失败(屏幕、自动化模式),并且什么都不留。UI 测试不覆盖:退出后窗口回到它们的 Pi(SwiftUI 的状态恢复)。测试用 `-ApplePersistenceIgnoreState YES` 启动应用,它什么都不恢复,于是它们从不写 dev 应用 bundle id 的保存状态——人自己的 dev 构建共用那个 id;窗口的值是 `PiWindowValueTests` 的,恢复本身手工检查。
 
-A run ended mid-test can leave testmanagerd (XCTest's per-user daemon) not answering: the next run fails with "Timed
-out … while initiating control session with daemon" or "The test runner hung before establishing connection". Once no
-other test runs, `pkill -KILL -x testmanagerd`; launchd starts a fresh one.
+一次在测试中途结束的运行可能让 testmanagerd(XCTest 的每用户守护进程)不应答:下一次运行以 "Timed out … while initiating control session with daemon" 或 "The test runner hung before establishing connection" 失败。确认没有其他测试在跑之后,`pkill -KILL -x testmanagerd`;launchd 会启动一个新的。
 
-Per change, the package's tests and the UI tests the change concerns (`-only-testing:PiUITests/PiUITests/<test>`); the
-whole UI suite in a complete review (owner, 2026-12-04). The tests take the screen while they run, and need an unlocked
-Mac in automation mode: once, `sudo automationmodetool enable-automationmode-without-authentication`. They launch the
-app with the question whether to keep the Pi servers running stopped (`-askToKeepPiRunning NO`, in the arguments
-domain), so no test waits on it, but for the one that answers it ("In the background"), and put back the dev app's user
-defaults its runs write (`UITests/Support/KeptDefaults.swift`: the menu bar item's visibility and place, the question's
-answer, the switches' choices). The page's side of the bridge is tested in Pi Roam's browser tests
-(`apps/roam/plugins/host-bridge/test/`).
+每次改动跑:打包的测试和该改动涉及的 UI 测试(`-only-testing:PiUITests/PiUITests/<test>`);完整评审时跑整个 UI 套件(owner, 2026-12-04)。测试运行期间占用屏幕,需要一台未锁屏、处于自动化模式的 Mac:`sudo automationmodetool enable-automationmode-without-authentication` 跑一次即可。它们用停掉"是否让 Pi 服务器保持运行"这个提问的方式启动应用(`-askToKeepPiRunning NO`,在 arguments 域里),于是没有测试等它,回答它的那个除外("在后台",见下);并把它们的运行写掉的 dev 应用 user defaults 放回去(`UITests/Support/KeptDefaults.swift`:菜单栏项的可见性和位置、该提问的答案、各开关的选择)。桥接的页面一侧在 Pi Roam 的浏览器测试里测(`apps/roam/plugins/host-bridge/test/`)。
 
-`scripts/test-pikit.sh` runs `swift test` (arguments passed on, `--filter` for one suite) and fails unless Swift
-Testing reported a run that passed (its header says why). `scripts/test-scripts.sh` runs the release scripts' tests,
-Bash files in `scripts/test/` (one per script), each test in a shell of its own under `scripts/bounded 300`, as many at
-a time as the Mac has cores, on fixtures made from Sparkle's package artifact. Each test makes its own fixtures: an app
-carries its test's stand-in feed, whose port differs from test to test.
+`scripts/test-pikit.sh` 运行 `swift test`(参数原样传递,单个套件用 `--filter`),除非 Swift Testing 报告了一次通过的运行就失败(它的头部说明了原因)。`scripts/test-scripts.sh` 运行发布脚本的测试:`scripts/test/` 里的 Bash 文件(每个脚本一个),每个测试在 `scripts/bounded 300` 下自己的 shell 里跑,同时跑的个数等于 Mac 的核数,夹具用 Sparkle 的 package artifact 做成。每个测试做自己的夹具:一个 app 带着它那个测试的替身 feed,端口因测试而异。
 
-The checks of the sources, which CI's test job runs too:
+对源码的检查,CI 的 test job 也会跑:
 
-- **Scripts:** each executable bash script starts `#!/bin/bash`: macOS's bash 3.2, which CI's macOS jobs run them under;
-  one that `cd`s unsets `CDPATH` first, as `cd` may print or land in a folder `CDPATH` chose.
-  ShellCheck (`.shellcheckrc`; each script in its shebang's dialect, a sourced file in the one its first line names) and
-  shfmt (`.editorconfig`'s `[*.sh]`: tabs, indented cases), run from this folder. Locally `brew install shellcheck
-  shfmt`; CI pins ShellCheck 0.12.0 and shfmt 3.15.0, and another version may find otherwise. A ShellCheck finding is
-  fixed, or, when it is a false positive, disabled on its line with the reason. One exception is file-wide: SC2154 in
-  `scripts/test/*.sh`, whose `$scratch`, `$feed`, `$key` and `$dl` are `test/lib.sh`'s, which `test-scripts.sh` sources
-  first; ShellCheck checks each file alone.
-- **Swift:** swift-format (Xcode's, `.swift-format`: its defaults, tabs, 120 columns, the documentation rules on), over
-  `PiKit`, `App`, `UITests`, `AppTests` and `scripts` (its one Swift program, `copy-runtime.swift`).
-  `test-pikit.sh` lints with `--strict` before the tests and fails on any finding, as on a lint that cannot run.
-  swift-format breaks no comment or string literal: those stay within 120 columns by hand (a comment reflowed, a
-  literal split with `+` or a multi-line literal's line continuation), except a string catalog's key, which stays
-  whole.
+- **脚本:**每个可执行的 bash 脚本以 `#!/bin/bash` 开头:macOS 的 bash 3.2,CI 的 macOS job 就在它下面运行它们;要 `cd` 的先取消设置 `CDPATH`,因为 `cd` 可能打印内容或落进 `CDPATH` 选中的文件夹。ShellCheck(`.shellcheckrc`;每个脚本按它 shebang 的方言,被 source 的文件按它首行点名的方言)和 shfmt(`.editorconfig` 的 `[*.sh]`:tab、case 缩进),从这个文件夹运行。本地 `brew install shellcheck shfmt`;CI 锁定 ShellCheck 0.12.0 和 shfmt 3.15.0,别的版本可能查出别的结果。ShellCheck 的发现要么修掉,要么是误报时在它那一行连同原因禁用。有一个例外是全文件的:`scripts/test/*.sh` 的 SC2154,它们的 `$scratch`、`$feed`、`$key` 和 `$dl` 来自 `test/lib.sh`,`test-scripts.sh` 先 source 它;ShellCheck 逐个文件单独检查。
+- **Swift:**swift-format(Xcode 自带的,`.swift-format`:它的默认值、tab、120 列、文档规则开启),覆盖 `PiKit`、`App`、`UITests`、`AppTests` 和 `scripts`(它唯一的 Swift 程序 `copy-runtime.swift`)。`test-pikit.sh` 在测试前用 `--strict` lint,任何发现都失败,lint 跑不起来也算失败。swift-format 不动注释和字符串字面量:它们靠手工保持在 120 列内(重排注释、用 `+` 拆字面量或多行字面量的续行),例外是 string catalog 的 key,它保持完整。
 
-The UI tests also need an awake session (WebKit draws nothing while the Mac is locked) and no other window taking focus;
-they need no Screen Recording. Which process macOS asks Accessibility for is not yet known. The tests that hold a key (a
-held ⌘R, a held ⌥⌘L: `UITests/Support/HeldKey.swift`) post its repeats themselves, which XCUIAutomation cannot type, and
-macOS delivers them only from a runner it trusts with Device Control and Data Access (macOS 27's name for
-Accessibility). It keeps that grant for the runner's signature, so sign the runner with your own Apple Development
-identity: `Config/UITests.local.xcconfig` (git ignores it) with `DEVELOPMENT_TEAM = <your team>` and
-`CODE_SIGN_IDENTITY = Apple Development`, for the UI-test target alone (the app stays ad hoc). Then add
-`PiUITests-Runner.app` (in the derived data's `Build/Products/Debug/`) in System Settings › Privacy & Security › Device
-Control and Data Access once; a new build keeps the grant. Without it they are skipped, saying so.
+UI 测试还需要一个醒着的会话(Mac 锁屏时 WebKit 什么都不画)和没有其他窗口抢焦点;不需要 Screen Recording。macOS 向 Accessibility 要的是哪个进程,目前还不知道。按住一个键的测试(按住的 ⌘R、按住的 ⌥⌘L:`UITests/Support/HeldKey.swift`)自己补发它的重复事件,XCUIAutomation 打不出来;而 macOS 只把它信任了 Device Control and Data Access(macOS 27 对 Accessibility 的叫法)的 runner 送达这些事件。这个授权跟着 runner 的签名走,所以用你自己的 Apple Development 身份签 runner:`Config/UITests.local.xcconfig`(git 忽略它)里写 `DEVELOPMENT_TEAM = <your team>` 和 `CODE_SIGN_IDENTITY = Apple Development`,只给 UI-test target(app 仍是 ad hoc)。然后在 System Settings › Privacy & Security › Device Control and Data Access 里把 `PiUITests-Runner.app`(在 derived data 的 `Build/Products/Debug/` 里)加一次;新构建保留这个授权。没有它就跳过这些测试,并说明原因。
 
-How the tests are written (owner, 2026-11-27 and 2026-11-28; the Windows app follows the same rules):
+测试怎么写(owner, 2026-11-27 和 2026-11-28;Windows 应用遵循同样的规则):
 
-- A behaviour is tested in the lowest layer that can show it: the page's side in Pi Roam's browser tests, the app's
-  logic in `PiKit` without the pointer (its windows open briefly), the rest in the UI tests. The window's decisions
-  (signing in, covering until `ready`, recovery, the runs) are `PageModel`'s, tested over a stand-in view with no WebKit
-  and no window (`PageModelTests`, `SignInGroupTests`); `PiWindowModelTests` keeps what needs WebKit (its navigations,
-  the real sign-in scripts, the decider, the dialogs), with the test answering for the page's bridge.
-- No unit test waits for WebKit to paint: what the app draws, and Pi Roam's real page bridge saying `ready` once a frame
-  is on screen, are the UI tests' (`testThePageLoadsThroughTheSocketAndReplacesTheCoverOnceReady`,
-  `testTheEmptyPartOfTheTopBarDragsTheWindowAndThePagesControlsThereDoNot`).
-- No test modes: tests use only what a person or the platform has (user defaults, system settings, put back
-  afterwards).
-- Tests read what the page shows through accessibility, and use real input.
-- A stand-in Pi (`TestPi.swift`) acts as a Pi from outside: it answers the command channel, Pi Roam's sign-in and the
-  page's documents.
-- Measured values are never hardcoded: the bar's height is read from the window.
-- A wait on the test's task (`until`, `Until.swift`) has no deadline of its own: Swift Testing's
-  `.timeLimit(.minutes(1))` on the suites that wait bounds each test and cancels it, which records what it still waited
-  for (owner, 2026-12-09). A wait that blocks a thread (a child process, a semaphore) has a deadline of its own, since
-  a time limit only cancels the task: a program runs through `ChildProcess.run(…, deadline:)`, never
-  `Process.waitUntilExit()`. A script harness with bounds of its own gets a deadline above them, so its own guard
-  reports and cleans up first.
-- A suite that opens windows or alerts, or changes state the whole test process shares that the app reads (AppKit's
-  app-wide state, the user defaults), nests in `OnScreen`, which runs such suites one at a time (`OnScreen.swift` says
-  why).
-- Every rule is mutation-checked: undo it, and a test must fail (`apps/roam/docs/testing.md`, rule 12).
+- 一个行为在能展示它的最低层测:页面一侧在 Pi Roam 的浏览器测试里,应用的逻辑在 `PiKit` 里不用指针测(它的窗口会短暂打开),其余在 UI 测试里。窗口的决定(登录、遮到 `ready` 为止、恢复、各个运行)属于 `PageModel`,在一个没有 WebKit、没有窗口的替身视图上测(`PageModelTests`、`SignInGroupTests`);需要 WebKit 的留在 `PiWindowModelTests`(它的导航、真实登录脚本、decider、对话框),由测试替页面的桥接应答。
+- 单元测试不等 WebKit 绘制:应用画了什么、Pi Roam 真实的页面桥接在画面上一帧出现后说 `ready`,都归 UI 测试(`testThePageLoadsThroughTheSocketAndReplacesTheCoverOnceReady`、`testTheEmptyPartOfTheTopBarDragsTheWindowAndThePagesControlsThereDoNot`)。
+- 没有测试专用模式:测试只用人或平台本来就有的东西(user defaults、系统设置,用完放回去)。
+- 测试通过 accessibility 读页面显示的内容,用真实输入。
+- 替身 Pi(`TestPi.swift`)从外面扮演一个 Pi:它应答命令通道、Pi Roam 的登录和页面的文档。
+- 量出来的值从不硬编码:顶栏的高度从窗口读。
+- 测试任务上的等待(`until`、`Until.swift`)自己没有期限:那些会等待的套件上的 Swift Testing `.timeLimit(.minutes(1))` 给每个测试设界并取消它,取消时记下它还在等什么(owner, 2026-12-09)。阻塞线程的等待(子进程、信号量)有自己的期限,因为 time limit 只取消任务:程序都走 `ChildProcess.run(…, deadline:)`,不用 `Process.waitUntilExit()`。自带界限的脚本 harness 拿到一个高于这些界限的期限,让它的守护先报告并清理。
+- 会开窗口或 alert、或者改动整个测试进程共享且应用会读的状态(AppKit 的全局状态、user defaults)的套件,嵌在 `OnScreen` 里,它让这类套件一次只跑一个(`OnScreen.swift` 说明了原因)。
+- 每条规则都做变异检查:把它撤销,必须有测试失败(`apps/roam/docs/testing.md`,规则 12)。
 
-## Performance
+## 性能
 
 ```sh
 xcodebuild test -scheme Pi -testPlan Performance -derivedDataPath build/apptests   # launch time and memory of build/Pi Roam Dev.app (else TEST_RUNNER_PI_APP=<app>)
 ```
 
-It needs `build/Pi Roam Dev.app` (`scripts/package-app.sh`) or the app `TEST_RUNNER_PI_APP` names, and an idle Mac. The plan
-runs only `testLaunchPerformance()` of `AppTests/LaunchTests.swift`, which says how it runs; the `PackagedApp` plan
-runs the two start tests beside it. XCTest prints each metric's average, relative standard deviation and values over 5
-launches that attach to a running Pi: `Duration (ApplicationFirstFramePresentationResponsive)` ends when the app
-answers events, before the page is shown; `Memory Physical` and `Memory Peak Physical` (kB) are the app's process
-alone, read as the page is first shown, not once settled. The page's memory (WebKit's processes) is not measured here.
-Until the page-shown signpost comes, the start test prints one page-shown time for a launch that attaches.
+它需要 `build/Pi Roam Dev.app`(`scripts/package-app.sh`)或 `TEST_RUNNER_PI_APP` 点名的 app,以及一台空闲的 Mac。该 plan 只跑 `AppTests/LaunchTests.swift` 的 `testLaunchPerformance()`,那个测试说明了怎么跑;`PackagedApp` plan 在它旁边跑两个启动测试。XCTest 对每个指标打印 5 次附着到运行中 Pi 的启动的平均值、相对标准差和各次的值:`Duration (ApplicationFirstFramePresentationResponsive)` 在应用开始应答事件时结束,页面显示之前;`Memory Physical` 和 `Memory Peak Physical`(kB)只是应用进程本身,在页面首次显示时读取,不是稳定之后。页面的内存(WebKit 的进程)不在这里测。在 page-shown signpost 到来之前,启动测试对一次附着的启动打印一个 page-shown 时间。
 
-## Package
+## 打包
 
 ```sh
 scripts/package-app.sh                 # build/Pi Roam Dev.app as it ships: build, payload, unsigned app, signed, smoke test
@@ -155,226 +73,78 @@ PI_VARIANT=public scripts/package-app.sh   # build/Pi Roam.app, the public varia
 scripts/nightly-daemons.sh ../../packages/env  # the nightly's pi-env daemons into packages/env/bin, which package-app.sh needs
 ```
 
-It needs the checkout installed (at the root: `npm ci --ignore-scripts`, then `npm run hydrate:model-data`), Node 26 on
-the `PATH`, Xcode (including `ar` and `c++`), perl, jq, unzip, nodejs.org (the official Node archives), the npm registry
-(esbuild's packages), GitHub (PatchELF source) and deb.debian.org (libatomic for the Linux Node pieces only;
-if the pinned package has left the pool, snapshot.debian.org).
-Downloads are kept in `$TMPDIR/pi-roam-pieces-cache/`. It also needs every system's
-pi-env daemon in `packages/env/bin/` (`pi-env-<system>/pi-env`, mode 0755): `scripts/nightly-daemons.sh
-../../packages/env` puts the latest nightly's there, each piece checked against its manifest. The app ships the pi-env
-pieces `pieces:roam:local` makes of them. CI builds them from the commit instead, in the same run (`env-daemons.yml` with
-`stamp`, their version `<version>-build.<build>`): no daemon pin moves by hand, and no npm release of pi-env is needed
-for the app or dl's pieces.
+它需要检出目录已安装(在根目录:`npm ci --ignore-scripts`,然后 `npm run hydrate:model-data`)、`PATH` 上的 Node 26、Xcode(含 `ar` 和 `c++`)、perl、jq、unzip、nodejs.org(官方 Node 压缩包)、npm registry(esbuild 的包)、GitHub(PatchELF 源码)和 deb.debian.org(仅 Linux Node 组件用的 libatomic;锁定的包若已离开 pool,用 snapshot.debian.org)。下载保留在 `$TMPDIR/pi-roam-pieces-cache/`。它还需要每个系统的 pi-env daemon 在 `packages/env/bin/`(`pi-env-<system>/pi-env`,模式 0755):`scripts/nightly-daemons.sh ../../packages/env` 把最新 nightly 的放进去,每块都对过它的 manifest。应用发布的是 `pieces:roam:local` 用它们做出的 pi-env 组件。CI 改为在同一次运行里从提交构建它们(`env-daemons.yml` 带 `stamp`,版本是 `<version>-build.<build>`):daemon 的 pin 不用手动挪,应用和 dl 的组件也不需要 pi-env 的 npm release。
 
-Signed ad hoc by default. A release signature (ERNDL-1326) comes from two settings with Xcode's names, the Team ID and
-the kind of certificate, which `pi-roam-mac-release.yml` sets from its `RELEASE_TEAM` and `RELEASE_IDENTITY`
-(ERNDL-1089) and a developer puts into `apps/roam-mac/.env` (git ignores it; the environment wins over it, and both set
-empty sign ad hoc), exactly so:
+默认 ad hoc 签名。发布签名(ERNDL-1326)来自两个用 Xcode 名字的设置:Team ID 和证书种类,`pi-roam-mac-release.yml` 从它的 `RELEASE_TEAM` 和 `RELEASE_IDENTITY`(ERNDL-1089)取值,开发者把它们放进 `apps/roam-mac/.env`(git 忽略它;环境变量优先于它,两者都设为空就 ad hoc 签),形如:
 
 ```sh
 DEVELOPMENT_TEAM=6R72WLY85S
 CODE_SIGN_IDENTITY="Developer ID Application"
 ```
 
-The scripts sign with the one valid identity of that kind whose certificate is that team's
-(`scripts/signing-identity.sh`), with the hardened runtime and a secure timestamp, and `sign-app.sh` checks each
-signature it made (the team, the hardened runtime, the timestamp, the entitlements). Only these scripts sign a release;
-Xcode's own builds stay ad hoc without the hardened runtime (ERNDL-1326, decision 1). The app's entitlements
-(`App/Pi.entitlements`) are the camera and the microphone, which the hardened runtime refuses without them, and Apple
-events, contacts, calendars (and reminders), photos and location, for the programs the agents run in the Pi's shell, which
-the system attributes to the app (their usage strings are in `Config/App.xcconfig`); Node's
-(`scripts/pins/node.entitlements`) are V8's JIT. Notarizing and stapling are CI's (ERNDL-1089). A release also needs the
-update channel in the environment, `PI_FEED_URL` and `PI_SPARKLE_PUBLIC_KEY`, for the build, which puts them into the
-app, and for the signature, which checks them ("Updates").
+脚本用该种类里证书属于那个 team 的唯一有效身份签名(`scripts/signing-identity.sh`),带 hardened runtime 和 secure timestamp;`sign-app.sh` 检查它做出的每个签名(team、hardened runtime、timestamp、entitlements)。只有这些脚本签发布版;Xcode 自己的构建保持 ad hoc、不带 hardened runtime(ERNDL-1326,决定 1)。应用的 entitlements(`App/Pi.entitlements`)是摄像头和麦克风——hardened runtime 没有它们会拒绝——以及 Apple events、通讯录、日历(和提醒事项)、照片和位置,给 agent 在 Pi 的 shell 里运行的程序,系统把它们记在应用头上(它们的 usage strings 在 `Config/App.xcconfig`);Node 的(`scripts/pins/node.entitlements`)是 V8 的 JIT。Notarization 和 stapling 归 CI(ERNDL-1089)。发布还需要环境里的更新频道:`PI_FEED_URL` 和 `PI_SPARKLE_PUBLIC_KEY`,供构建把它们放进应用、供签名检查它们("更新",见下)。
 
-The app carries its own Node and this commit's Pi Roam (ERNDL-1375) in `Contents/Resources/runtime/`. `package-app.sh`
-builds this commit's Pi Roam, then runs four scripts, one per step of CI's jobs (ERNDL-1089), then the `PackagedApp`
-test plan ("Starting the Pi", below):
+应用带着它自己的 Node 和这个提交的 Pi Roam(ERNDL-1375)在 `Contents/Resources/runtime/` 里。`package-app.sh` 构建这个提交的 Pi Roam,然后运行四个脚本,一个对应 CI job 的一个步骤(ERNDL-1089),再跑 `PackagedApp` test plan("启动 Pi",见下):
 
-- `npm run pieces:roam:local` (`apps/roam/scripts/install-pieces.ts`) builds Pi Roam as CI's `build-pi-roam` job does, into
-  a temporary folder: the pieces of the command-line install and their manifest (`apps/roam/docs/install.md`, "The
-  pieces"), the Pi Roam piece from `release:roam:local` built by the pinned Node. Not its trial, which runs Pi Roam's
-  release test against the pieces (`npm run pieces:roam:trial`, CI's `build-pi-roam`). It makes every platform's pieces,
-  about 360 MB, where the app takes three kinds.
-- `scripts/payload.sh <build>` assembles the payload from it, each piece checked against the manifest first: Node
-  v26.15.1 of the darwin-arm64 Node piece (the official build, checked against `scripts/pins/pins.env`); the Pi Roam
-  piece's `node_modules` (Pi Roam, its dependencies, esbuild) with its links replaced by what they name, every pi-env
-  piece's daemon and the Node piece's esbuild; and `build.json`, which build this is.
-- `scripts/build-app.sh` makes the Release app of the variant `PI_VARIANT` names (dev by default, "Variants"), in
-  derived data of that variant's own (`build/dd-<variant>`), without signing it and puts the payload in. `PI_FEED_URL`
-  and `PI_SPARKLE_PUBLIC_KEY` in the environment, the update channel's appcast and EdDSA public key, go into its
-  `Info.plist`: both, or neither for an app with no updater; one alone fails the build. Its `CFBundleVersion` is the
-  commit's committer time in UTC to the minute (`202612100214`), which Sparkle orders builds by; its short version, the
-  one people read, Pi Roam's (`apps/roam/package.json`'s `version`, `1.10.0`), which each of its releases raises.
-- `scripts/sign-app.sh <app>` signs under the release's signing policy. Before the first signature it checks the app
-  against ordinary packaging mistakes: no special file, no link leaving its folder, the update policy, the bundle id,
-  the pinned Node, and native code (Mach-O, ELF, PE) only where it belongs (the app's executable, Sparkle, the payload's
-  code of `scripts/pins/payload-code.txt`, pi-env's daemons for the other systems). Then it signs from the innermost
-  code outwards, writing the payload's `MANIFEST` (each file's sha256 and size) before it seals the app, and checks
-  each signature it made. Its header lists every check and step.
-- `scripts/smoke-app.sh <app>` checks that the app runs its own Pi: the payload copied with the app's own code and
-  checked against every hash, that Pi Roam starts in a bare environment and signs in, and that a session's worker runs
-  the shipped worker bundle with its WebAssembly. It runs the checkout's copy code, test probe and socket client
-  (installed, not built), so the checkout must be the app's commit (checked). Its header lists every step.
+- `npm run pieces:roam:local`(`apps/roam/scripts/install-pieces.ts`)像 CI 的 `build-pi-roam` job 那样把 Pi Roam 构建进一个临时文件夹:命令行安装的组件和它们的 manifest(`apps/roam/docs/install.md`, "The pieces"),由锁定的 Node 从 `release:roam:local` 做出的 Pi Roam 组件。不是它的 trial,那个对着这些组件跑 Pi Roam 的发布测试(`npm run pieces:roam:trial`,CI 的 `build-pi-roam`)。它做出每个平台的组件,约 360 MB,而应用只取三种。
+- `scripts/payload.sh <build>` 从它组装 payload,每块先对过 manifest:darwin-arm64 Node 组件里的 Node v26.15.1(官方构建,对过 `scripts/pins/pins.env`);Pi Roam 组件的 `node_modules`(Pi Roam、它的依赖、esbuild),它们的链接换成它们点名的东西、每个 pi-env 组件的 daemon 和 Node 组件的 esbuild;以及 `build.json`,说明这是哪次构建。
+- `scripts/build-app.sh` 做出 `PI_VARIANT` 点名的变体的 Release 应用(默认 dev,"变体"),放进那个变体自己的 derived data(`build/dd-<variant>`),不签名,并把 payload 放进去。环境里的 `PI_FEED_URL` 和 `PI_SPARKLE_PUBLIC_KEY`,更新频道的 appcast 和 EdDSA 公钥,进它的 `Info.plist`:两个都要,或者都不要,得到一个没有更新器的应用;只有一个会让构建失败。它的 `CFBundleVersion` 是提交的 committer time 折算到 UTC 分钟(`202612100214`),Sparkle 按它给构建排序;它的短版本,人们读的那个,是 Pi Roam 的(`apps/roam/package.json` 的 `version`,`1.10.0`),它的每次发布都把它抬高。
+- `scripts/sign-app.sh <app>` 在发布的签名策略下签名。第一次签名之前,它对着常见的打包错误检查应用:没有特殊文件、没有离开它文件夹的链接、更新策略、bundle id、锁定的 Node,以及原生代码(Mach-O、ELF、PE)只在它该在的地方(应用的可执行文件、Sparkle、`scripts/pins/payload-code.txt` 里 payload 的代码、其他系统的 pi-env daemon)。然后它从最内层的代码向外签,在封住应用之前写下 payload 的 `MANIFEST`(每个文件的 sha256 和大小),并检查它做出的每个签名。它的头部列出每项检查和步骤。
+- `scripts/smoke-app.sh <app>` 检查应用运行它自己的 Pi:payload 用应用自己的代码复制、对过每个哈希,Pi Roam 在裸环境里启动并登录,会话的 worker 运行发布的 worker bundle 和它的 WebAssembly。它运行检出目录里的复制代码、测试探针和 socket client(已安装,不是构建的),所以检出必须是应用的提交(会检查)。它的头部列出每一步。
 
-The Pi never runs from the bundle: `copyRuntime` (`Runtime.swift`) clones the payload into a folder named by its
-manifest's sha256 and checks it there. So the payload's Mach-O files stay in `Contents/Resources/runtime/`, against
-Apple's placement rules (code in `Contents/MacOS` or `Contents/Helpers`), each signed one by one and never by `--deep`
-(owner, ERNDL-1326 decision 5). Notarization accepts them there; should it stop, moving them to `Contents/Helpers/` is
-the fallback. A Debug build carries no payload and shows the checkout's Pi Roam, as before.
+Pi 从不从 bundle 里运行:`copyRuntime`(`Runtime.swift`)把 payload 克隆进一个以它 manifest 的 sha256 命名的文件夹,并在那里检查。所以 payload 的 Mach-O 文件留在 `Contents/Resources/runtime/`,与 Apple 的放置规则相悖(代码在 `Contents/MacOS` 或 `Contents/Helpers`),每个逐个签名、从不用 `--deep`(owner, ERNDL-1326 decision 5)。Notarization 在那里接受它们;如果它不再接受,把它们移到 `Contents/Helpers/` 是后备。Debug 构建不带 payload,显示检出目录的 Pi Roam,照旧。
 
-## Starting the Pi
+## 启动 Pi
 
-The packaged app starts the default Pi when none runs (unless the person switched it off), and any other Pi of this
-Mac when the person asks for it (owner, ERNDL-1220, reversing "named Pis listed, never started"), and stops one they
-switch off (the menu bar item's switches, "The menu bar item"): one start per Pi, an explicit table of its own
-(`LocalPiState.swift`, run by `LocalPi.swift`, one per Pi of This Mac by its identity: `LocalPis.swift`) beside the
-window's, which it leaves as it is: that table is shared with the Windows app, and a start is the Pi's, which all its
-windows share. A Pi of the Radius account is never started by the app; a Debug build starts none (its covers say how to
-start one with `pi-roam`).
+打包后的应用在没有任何 Pi 运行时启动默认 Pi(除非人把它关了),在人要它时启动这台 Mac 上的任何另一个 Pi(owner, ERNDL-1220,反转了 "named Pis listed, never started"),并停掉人关掉的一个(菜单栏项的开关,"菜单栏项"):每个 Pi 一次启动,自己一张显式的状态表(`LocalPiState.swift`,由 `LocalPi.swift` 运行,This Mac 的每个 Pi 按它的身份一个:`LocalPis.swift`),放在窗口的表旁边,后者保持原样:那张表与 Windows 应用共享,而一次启动是 Pi 的,它的所有窗口共享。Radius 账号的 Pi 从不被应用启动;Debug 构建一个都不启动(它的遮罩说明怎么用 `pi-roam` 启动一个)。
 
-- **Where the app runs** is the app's own step at launch, before the start (`AppMove.swift`, `AppLocation.swift`,
-  `Relaunch.swift`). From a read-only volume (its mounted disk image, or a path macOS translocated it to) it first
-  offers to move itself to Applications under its own name (`/Applications/Pi Roam.app`, else
-  `~/Applications/Pi Roam.app`; the dev variant's `Pi Roam Dev.app`) and relaunch from there (owner, 2026-12-05): from
-  the DMG the runtime is copied across volumes, file by file with every hash checked, where from Applications it is one
-  APFS clone (the figures: `AppLocation.swift`). The move copies the app with `ditto`, takes the quarantine off every
-  file (else macOS translocates it again), renames it into place (a copy of itself there, the same bundle id, goes to
-  the Trash unless it runs; any other app there, another bundle id under its name, is left as it is and stops the move,
-  the alert naming it as the Finder does and saying to move it to the Trash or rename it, then open Pi Roam again
-  (owner, 2026-12-15); both asked again once the copy is ready), starts it once this one quit and ejects the disk image;
-  an app still running a minute after it was to quit is neither relaunched nor ejected. Not Now, or a move that failed
-  or stopped, goes on with the start from where the app is; so does a moved app that could not be set to start from
-  Applications, which the alert says apart. The two variants, of names and bundle ids of their own, move beside each
-  other; p2's `Pi.app` (`com.earendil.pi`) is another app (`AppLocation.move`).
-- **When.** The default Pi at launch unless the person left it switched off, and every Pi left switched on at a launch
-  at login ("In the background"); any Pi of this Mac when the person asks: a pick of a Pi that does not run (as the
-  directory last saw it) in a menu of Pis (the switcher, the Dock's menu, the menu bar item), whose window opens at once
-  and shows the start's progress, its switch turned on, or the cover's Start Pi or Try Again. Never by itself later
-  (owner, 2026-12-09: over the socket a stop looks like a crash, and a stop must stay a stop): a window restored on a
-  stopped Pi offers Start Pi. One at a time per Pi.
-- **How.** A running Pi is used as it is. Otherwise the app copies its own payload (`copyRuntime` into
-  `~/Library/Application Support/Pi/runtime/<key>/`, reused while the build is the same; `Current`, backups and pruning
-  are the copies' lifecycle, ERNDL-1385), runs the copy's Node once (macOS checks a new executable at its first run),
-  and runs the copy's `pi-roam start` (`pi-roam --pi <name> start` for a named Pi), as a person's `pi-roam` starts it.
-  All of a run's starts share the one copy. It runs in the login shell's environment (`LoginEnvironment.swift`: the
-  agent's tools find what the person's Terminal finds), read while the runtime is copied, with the app's home folder as
-  `HOME`, from the home folder; its output, which carries an owner link, is never read. The copy is made once per run
-  and shared with the `pi-roam` that lists this Mac's Pis (`RuntimeCopies.swift`). `pi-roam start` waits for a Pi that
-  is starting and leaves a supervisor that runs in charge. The supervisor has a session of its own, so the Pi outlives
-  the app's quit; the app stops a Pi when the person switches it off or answers Stop as the app quits (`pi-roam [--pi
-  <name>] stop`, at most 30 s; "In the background", below). Every program it runs is bounded, in a process group of its
-  own that a deadline ends whole (`ChildProcess.swift`).
-- **What the window shows.** While it waits for the Pi, its cover says the step (moving, setting up, starting); a failed
-  start says why (the app's own reasons in its words, details in its log; `pi-roam`'s last line as it said it), with Try
-  Again, and Show Log for the log that line names (the app hardcodes no path of the Pi's files); a Pi that does not
-  answer gets Start Pi. A named Pi's cover, before any start of it, says what the directory says of it (stopped, with
-  Start Pi). A start that ended ends the windows' wait for the Pi at once (that wait's second counts no more).
-- **Pi Roam's own addresses.** The window signs in under Pi Roam's prefix (`/_pi-roam/signed-in`, a Radius Pi's
-  `/_pi-roam/sign-in/radius/`; an owner link's token goes to the link's own address). Pi Roam serves its routes under
-  the old prefix `/_p4/` too (`apps/roam/docs/install.md`, "Open"): the app takes an owner link under either prefix
-  (`CommandChannel.swift`) and keeps no route under either as the window's (`PageRoute.swift`).
+- **应用在哪里运行**是应用自己在启动时的一步,在开始之前(`AppMove.swift`、`AppLocation.swift`、`Relaunch.swift`)。从只读卷(它挂载的磁盘映像,或 macOS translocate 到的路径)它先提议以自己名字把自己移进 Applications(`/Applications/Pi Roam.app`,否则 `~/Applications/Pi Roam.app`;dev 变体的 `Pi Roam Dev.app`)并从那里重新启动(owner, 2026-12-05):从 DMG 运行时跨卷逐文件复制、每个哈希都检查,而从 Applications 则是一次 APFS clone(数字:`AppLocation.swift`)。这次移动用 `ditto` 复制应用,把每个文件的隔离属性去掉(否则 macOS 会再 translocate 它),改名到位(那里有它自己的一份副本、同一个 bundle id,就进废纸篓,除非它在运行;那里是另一个应用、别的 bundle id 顶着它的名字,就原样留下并停掉这次移动,alert 像 Finder 那样点名它、说把它移到废纸篓或改个名,然后重新打开 Pi Roam(owner, 2026-12-15);副本备好之后两个都再问一次),等这一个退出后启动它并弹出磁盘映像;一个到了该退出的时间一分钟还在运行的应用既不重启也不弹出。Not Now,或一次失败或停下的移动,就从应用所在处继续开始;移好后没能设为从 Applications 启动的应用也如此,alert 单独说明。两个变体,各有名字和 bundle id,彼此旁边各移各的;p2 的 `Pi.app`(`com.earendil.pi`)是另一个应用(`AppLocation.move`)。
+- **何时。**默认 Pi 在启动时,除非人把它留着关;登录时的每次启动打开每个留着开的 Pi("在后台",见下);这台 Mac 上的任何 Pi 在人要它时:在 Pi 的菜单里(切换器、Dock 的菜单、菜单栏项)挑一个没在运行的 Pi(目录上次看到的样子),它的窗口立刻打开、显示开始的进度,它的开关转开,或遮罩上的 Start Pi / Try Again。之后从不自己开始(owner, 2026-12-09:经 socket,一次停止看起来像崩溃,而停止必须保持是停止):在停掉的 Pi 上恢复的窗口给出 Start Pi。每个 Pi 一次一个。
+- **怎么。**运行中的 Pi 照用。否则应用复制它自己的 payload(`copyRuntime` 到 `~/Library/Application Support/Pi/runtime/<key>/`,构建相同就复用;`Current`、备份和修剪是这些副本的生命周期,ERNDL-1385),把副本的 Node 运行一次(macOS 在第一次运行时检查新可执行文件),再运行副本的 `pi-roam start`(命名 Pi 用 `pi-roam --pi <name> start`),像人的 `pi-roam` 启动它一样。一次运行的所有开始共用同一份副本。它在登录 shell 的环境里运行(`LoginEnvironment.swift`:agent 的工具找得到人的 Terminal 找得到的东西),在运行时复制的同时读取,把应用的 home 文件夹当作 `HOME`,从它的 home 文件夹出发;它的输出带着一个所有者链接,从不被读。副本每次运行做一份,与列出这台 Mac 的 Pi 的那个 `pi-roam` 共享(`RuntimeCopies.swift`)。`pi-roam start` 等一个正在开始的 Pi,并留下一个负责运行的 supervisor。supervisor 有自己的会话,所以 Pi 活得比应用的退出久;应用在人关掉它时、或应用退出时人答 Stop 时停掉一个 Pi(`pi-roam [--pi <name>] stop`,至多 30 秒;"在后台",见下)。它运行的每个程序都有界限,在一个自己的进程组里,由一个期限整个结束(`ChildProcess.swift`)。
+- **窗口显示什么。**等 Pi 时,它的遮罩说明这一步(移动、设置、开始);失败的开始说明为什么(应用自己的原因用它的措辞,细节在它的日志里;`pi-roam` 的最后一行照它说的),带 Try Again,以及那行日志点名的 Show Log(应用不硬编码 Pi 文件的任何路径);不应答的 Pi 得到 Start Pi。命名 Pi 的遮罩在任何开始之前,说目录对它的说法(停着,带 Start Pi)。一次结束的开始立刻结束窗口对 Pi 的等待(那次等待的计时不再算数)。
+- **Pi Roam 自己的地址。**窗口在 Pi Roam 的前缀下登录(`/_pi-roam/signed-in`,Radius Pi 的 `/_pi-roam/sign-in/radius/`;所有者链接的 token 发到该链接自己的地址)。Pi Roam 也在旧前缀 `/_p4/` 下提供它的路由(`apps/roam/docs/install.md`, "Open"):应用在任一个前缀下接受所有者链接(`CommandChannel.swift`),并且不在任一个前缀下把任何路由当作窗口的(`PageRoute.swift`)。
 
-`AppTests/LaunchTests.swift` checks it end to end on the packaged app (the `PackagedApp` test plan, which
-`package-app.sh` runs; it takes the screen, as the UI tests do): launched in a home of its own,
-`/private/tmp/pi-roam-app-XXXX` (`CFFIXED_USER_HOME`), whose default Pi is the one it starts, the app copies its runtime
-into that home, starts Pi Roam from the copy and shows the page; the Pi outlives its ⌘Q; the next launch uses it (its log
-says it attached). It prints how long each step took. A second case starts a named Pi: a Pi `dev` of that home, started
-once and stopped, picked in the menu bar item's menu, opens its window at once, starts from the copy and shows its page
-(it prints how long). Both launch the app with the question whether to keep the Pi servers running stopped
-(`-askToKeepPiRunning NO`, the arguments domain), so ⌘Q quits at once, the Pis kept running, and nothing registers a
-login item. When the test ends, also when its run is interrupted or killed, a wrapper kills that home's own processes
-(the app, the Pi running from the copy) and removes it (`AppTests/Support/PackagedApp.swift`); it keeps the home, and
-the test fails, when a launch under way never brought its app or the lookup of the processes failed, as they may still
-come or run. It refuses to run while another app with the bundle id of the app under test runs (a Debug build, another
-packaged one): the launch would end it or fail. XCTest points the app's `DYLD_FRAMEWORK_PATH` and `DYLD_LIBRARY_PATH` at
-the test products, which an ad hoc app without the hardened runtime honours: the test empties both, and runs in derived
-data of its own (`build/apptests`), with no Debug products. A window off screen (another app in full screen) shows no
-page, as WebKit draws nothing there: the wait fails, with the app's log, the Pi's server log and a screenshot attached.
+`AppTests/LaunchTests.swift` 在打包后的应用上端到端检查它(`PackagedApp` test plan,`package-app.sh` 运行它;它像 UI 测试一样占用屏幕):在自己的 home(`/private/tmp/pi-roam-app-XXXX`,`CFFIXED_USER_HOME`)里启动,它的默认 Pi 就是应用启动的那个,应用把它的运行时复制进那个 home,从副本启动 Pi Roam 并显示页面;Pi 活得比它的 ⌘Q 久;下一次启动用它(它的日志说它附着了)。它打印每一步花了多久。第二个用例启动一个命名的 Pi:那个 home 里一个叫 `dev` 的 Pi,启动过一次又停掉,在菜单栏项的菜单里挑它,立刻打开它的窗口、从副本开始并显示它的页面(它打印花了多久)。两者都用停掉"是否让 Pi 服务器保持运行"这个提问的方式启动应用(`-askToKeepPiRunning NO`,arguments 域),于是 ⌘Q 立刻退出,Pi 留着运行,什么都不注册登录项。测试结束时,它的运行被中断或被杀时也一样,一个 wrapper 杀掉那个 home 自己的进程(应用、从副本运行的 Pi)并删掉它(`AppTests/Support/PackagedApp.swift`);进行中的启动始终没带来它的应用、或进程的查找失败时,它保留那个 home、测试失败,因为它们可能还会来或还在跑。被测应用的 bundle id 有另一个应用在跑时(一个 Debug 构建、另一个打包的)它拒绝运行:那次启动会结束它或失败。XCTest 把应用的 `DYLD_FRAMEWORK_PATH` 和 `DYLD_LIBRARY_PATH` 指向测试产物,没有 hardened runtime 的 ad hoc 应用理会它们:测试把两者清空,在自己的 derived data(`build/apptests`)里运行,没有 Debug 产物。屏幕外的窗口(另一个应用全屏)不显示页面,WebKit 在那里什么都不画:等待失败,附上应用的日志、Pi 的服务器日志和一张截图。
 
-## Variants
+## 变体
 
-The app comes in two variants, side by side on one Mac, each defined once, in `Config/App.xcconfig`
-(`PI_PRODUCT_NAME_<variant>`, `PI_BUNDLE_ID_<variant>`, `PI_APP_ICON_<variant>`), which the build and the scripts
-(`scripts/variant.sh`) read:
+应用有两个变体,一台 Mac 上并排,每个定义一次,在 `Config/App.xcconfig`(`PI_PRODUCT_NAME_<variant>`、`PI_BUNDLE_ID_<variant>`、`PI_APP_ICON_<variant>`)里,构建和脚本(`scripts/variant.sh`)读它们:
 
 | | dev | public |
 | -- | -- | -- |
-| App | `Pi Roam Dev.app`, named "Pi Roam Dev" | `Pi Roam.app`, named "Pi Roam" |
-| Bundle id and URL scheme | `com.earendil.pi-roam.dev` | `com.earendil.pi-roam` |
-| Icon | `App/AppIconDev.icon`: the Pi logo in colourless glass | `App/AppIcon.icon`: the Pi logo in colour |
-| Files (CI, dl) | `Pi-Roam-Dev.dmg`, `Pi-Roam-Dev-<version>.dmg` | `Pi-Roam.dmg`, `Pi-Roam-<version>.dmg` |
-| dl.earendil.com app and channels | `pi-roam-mac-dev`: `nightly`, `test` | `pi-roam-mac`: `stable` |
-| Command-line install's channel on dl (`pi-roam`) | `nightly` | `stable` |
-| GitHub environment | `pi-roam-mac-dev-release`, no reviewers | `pi-roam-mac-release`, its reviewers approve `sign`, `publish-app` and `publish-cli` |
-| Sparkle key pair | its own | its own |
+| 应用 | `Pi Roam Dev.app`,名为 "Pi Roam Dev" | `Pi Roam.app`,名为 "Pi Roam" |
+| Bundle id 和 URL scheme | `com.earendil.pi-roam.dev` | `com.earendil.pi-roam` |
+| 图标 | `App/AppIconDev.icon`:无色玻璃里的 Pi logo | `App/AppIcon.icon`:有颜色的 Pi logo |
+| 文件(CI,dl) | `Pi-Roam-Dev.dmg`、`Pi-Roam-Dev-<version>.dmg` | `Pi-Roam.dmg`、`Pi-Roam-<version>.dmg` |
+| dl.earendil.com 的应用和频道 | `pi-roam-mac-dev`:`nightly`、`test` | `pi-roam-mac`:`stable` |
+| 命令行安装在 dl 上的频道(`pi-roam`) | `nightly` | `stable` |
+| GitHub environment | `pi-roam-mac-dev-release`,无审核者 | `pi-roam-mac-release`,它的审核者批准 `sign`、`publish-app` 和 `publish-cli` |
+| Sparkle 密钥对 | 它自己的 | 它自己的 |
 
-Both variants run the same Pis, Pi Roam's own on this Mac, as `pi-roam` in Terminal does: by name (`pi-roam
-[--pi <name>]`, listed with `pi-roam list --json`), their data in `~/Library/Application Support/Pi/pis`, their config
-and plugins in `~/.config/pi`, the default Pi on 8799. They share the runtime copies too
-(`~/Library/Application Support/Pi/runtime/<key>/`): each build is copied under the hash of its manifest, and nothing
-removes a copy but the staging folders of a crashed one, under the copies' lock (`Runtime.swift`), so neither app takes
-away the copy the other's Pi runs from (pruning, ERNDL-1385, is to keep every copy a running Pi uses). With both apps
-open, a Pi runs once: the app that finds it running uses it as it is (its start's `ask`, `LocalPi.swift`), whichever
-app or command started it, whatever build it runs from; a stop from either app (its switch, or Stop as it quits) stops
-it for both, and the other's windows wait for it as for any Pi that went away. Each app keeps its own user defaults
-(its bundle id's): which Pis it switched on, its windows, its menu bar item.
+两个变体运行同样的 Pi,这台 Mac 上 Pi Roam 自己的,像 Terminal 里的 `pi-roam`:按名字(`pi-roam [--pi <name>]`,`pi-roam list --json` 列出),它们的数据在 `~/Library/Application Support/Pi/pis`,配置和插件在 `~/.config/pi`,默认 Pi 在 8799。它们也共享运行时副本(`~/Library/Application Support/Pi/runtime/<key>/`):每个构建按它 manifest 的哈希复制一份,除了崩溃者的 staging 文件夹,没有东西移除一份副本,都在副本的锁下(`Runtime.swift`),所以哪个应用都拿不走另一个应用的 Pi 运行于其上的副本(修剪,ERNDL-1385,是保住每份运行中的 Pi 在用的副本)。两个应用都开着时,一个 Pi 只运行一次:发现它在运行的应用照用它(它开始的 `ask`,`LocalPi.swift`),不管是哪个应用或命令启动的、它从哪个构建运行;任一个应用的停止(它的开关,或它退出时的 Stop)对两个都停掉它,另一个的窗口像等任何消失了的 Pi 一样等它。每个应用保留自己的 user defaults(它 bundle id 的):它打开了哪些 Pi、它的窗口、它的菜单栏项。
 
-**For testers of the earlier dev app** (`Pi Roam.app` with the bundle id `com.earendil.pi.dev`, updating from
-`https://dl.earendil.com/pi-mac-dev/nightly`): it gets no update to either variant, as Sparkle updates an app only
-from its own feed to its own bundle id. Install Pi Roam Dev fresh from its channel's DMG, then move the old app to the
-Trash. Its Pis are the new apps' Pis too (`~/Library/Application Support/Pi/pis`, their config in `~/.config/pi`):
-nothing to move.
+**给早期 dev 应用的测试者**(`Pi Roam.app`,bundle id `com.earendil.pi.dev`,从 `https://dl.earendil.com/pi-mac-dev/nightly` 更新):它两个变体的更新都收不到,因为 Sparkle 只把一个应用从它自己的 feed 更新到它自己的 bundle id。从它频道的 DMG 全新安装 Pi Roam Dev,然后把旧应用移到废纸篓。它的 Pi 也是新应用的 Pi(`~/Library/Application Support/Pi/pis`,它们的配置在 `~/.config/pi`):没有东西要挪。
 
-The app names itself by its display name wherever it says its own name (`AppName.swift`, read once): About, Quit,
-Allow … to Open at Login…, the menu bar item's VoiceOver name, the move to Applications' alerts and the update reminder
-("Quit Pi Roam Dev" in the dev app), the string catalog's keys holding `%@` for it.
+应用在说出自己名字的地方都按它的显示名称呼自己(`AppName.swift`,读一次):About、Quit、Allow … to Open at Login…、菜单栏项的 VoiceOver 名字、移进 Applications 的 alert 和更新提醒(dev 应用里的 "Quit Pi Roam Dev")、string catalog 里为它带着 `%@` 的 key。
 
-Every local build is the dev variant: Xcode's, `make`'s, the tests'. A script builds, signs or checks the variant
-`PI_VARIANT` names (`dev`, the default, or `public`), `xcodebuild` builds it with `PI_VARIANT=public`. The tests' targets
-are the dev app's (`com.earendil.pi-roam.dev.apptests`, `com.earendil.pi-roam.dev.uitests`). Both variants have Pi
-Roam's version (`apps/roam/package.json`) as their short version, and the commit's minute as `CFBundleVersion`. The
-workflow keeps each variant's dl app, environment and Sparkle public key (`DEV_*`, `PUBLIC_*`), which
-`scripts/release-keys.sh` reads too. p2's `Pi.app` (`com.earendil.pi`, installed as "Pi Classic") is another app to
-both.
+每个本地构建都是 dev 变体:Xcode 的、`make` 的、测试的。一个脚本构建、签名或检查 `PI_VARIANT` 点名的变体(`dev`,默认,或 `public`),`xcodebuild` 用 `PI_VARIANT=public` 构建它。测试的 target 是 dev 应用的(`com.earendil.pi-roam.dev.apptests`、`com.earendil.pi-roam.dev.uitests`)。两个变体都把 Pi Roam 的版本(`apps/roam/package.json`)当作它们的短版本,把提交的分钟当作 `CFBundleVersion`。workflow 保留每个变体的 dl 应用、environment 和 Sparkle 公钥(`DEV_*`、`PUBLIC_*`),`scripts/release-keys.sh` 也读它们。p2 的 `Pi.app`(`com.earendil.pi`,安装为 "Pi Classic")对两者都是另一个应用。
 
 ## CI
 
-One workflow, `.github/workflows/pi-roam-mac-release.yml` (ERNDL-1089), tests, builds and checks the app for a commit,
-and on main signs and publishes it. Its header lists the jobs and what each does; the decisions behind them:
+一个 workflow,`.github/workflows/pi-roam-mac-release.yml`(ERNDL-1089),为一个提交测试、构建和检查应用,并在 main 上签名并发布它。它的头部列出各 job 和每个做什么;它们背后的决定:
 
-- A run builds one commit: its dispatch's `ref` (a commit, a branch such as `stable`, a release tag), else its own,
-  which for a run on main is main's head; `plan` resolves it and every job checks it out. The commit must hold this
-  release setup (`scripts/variant.sh`): `plan` refuses an older one, which could not build the variants. The run
-  itself stays on the ref it was started on, main for a publish: dl takes a publish only from this workflow on main.
-- The channel picks the variant: `stable` the public app, `nightly` and `test` the dev app; a run that publishes
-  nothing builds the dev app.
-- A run publishes its commit only when main holds it (on every channel: a `stable` branch or a tag must name a commit of
-  main), `plan` finds it newer than the channel's build (git's history and the version, `scripts/channel.sh`) and
-  `ci.yml` passed for it (`ci.yml` runs on pushes to main and to tags `v*.*.*`; a commit with still no run of it after 3
-  minutes, the wait for a dispatch right after a push, fails a dispatch's `plan` and has a scheduled run publish
-  nothing): a red `ci.yml` means no build that night, and no older commit is signed in its place (owner, 2026-12-08). A
-  channel with no build yet takes any commit. `plan` asks before anything is built, so no notarization is spent on a
-  build no one gets (owner, 2026-12-10); a scheduled run that publishes nothing builds nothing.
-- pi-ai's model data is gitignored and fetched from catalogs upstream that change by the hour and sometimes refuse a
-  request (an HTTP 429 failed a run's test). `model-data` fetches it once, so the run builds and tests one snapshot, and
-  one refusal costs a retry, not the run.
-- The app and the command-line install ship one build, `build-pi-roam`'s (`apps/roam/docs/install.md`, "The build"), and
-  Pi Roam's release test runs once, in its trial, against the pieces this run ships. The npm form is tested where it is
-  published (`build-binaries.yml`).
-- `verify` checks the DMG that ships and the app copied out of it: what it checks is what people install.
-  `verify-ad-hoc` is a job of its own rather than a mode of `verify`, so each reads straight through and no job
-  without keys waits for one with keys.
-- Neither publish waits for the other; each asks its channel again under that channel's lock (one publish per dl app and
-  channel at a time, never cut off, as dl's guarantees assume).
-- Timeouts are 20 minutes, a few times each job's usual time: `sign` and `publish-app` 45 (notarization's waits, the
-  deltas), `plan` 50 (it waits up to 45 for `ci.yml`).
+- 一次运行构建一个提交:它 dispatch 的 `ref`(一个提交、一个像 `stable` 的分支、一个 release tag),否则它自己的,在 main 上的运行即 main 的头;`plan` 解析它,每个 job 检出它。这个提交必须带着这套发布设置(`scripts/variant.sh`):`plan` 拒绝更旧的,那个构建不出这些变体。运行本身留在它被启动于的 ref 上,发布时在 main:dl 只收这个 workflow 在 main 上的发布。
+- 频道挑变体:`stable` 是公开应用,`nightly` 和 `test` 是 dev 应用;什么都不发布的运行构建 dev 应用。
+- 一次运行只在 main 持有它的提交时发布它(每个频道都如此:一个 `stable` 分支或 tag 必须点名 main 的一个提交)、`plan` 发现它比频道的构建新(git 的历史和版本,`scripts/channel.sh`)、且 `ci.yml` 为它通过过(`ci.yml` 在到 main 和 tag `v*.*.*` 的 push 上运行;一个提交 3 分钟后还没有它的运行——紧跟一次 push 的 dispatch 的等待——就让一次 dispatch 的 `plan` 失败,并让一次计划运行什么都不发布):红的 `ci.yml` 意味着那晚没有构建,也没有更旧的提交顶替着签(owner, 2026-12-08)。还没有构建的频道收任何提交。`plan` 在构建任何东西之前问,所以 notarization 不花在一个没人得到的构建上(owner, 2026-12-10);什么都不发布的计划运行什么都不构建。
+- pi-ai 的模型数据被 gitignore,从每小时都在变、有时拒绝请求的上游 catalog 获取(一次 HTTP 429 弄挂过运行的测试)。`model-data` 取一次,于是这次运行构建和测试一个快照,一次拒绝代价是重试,不是整个运行。
+- 应用和命令行安装发布同一个构建,`build-pi-roam` 的(`apps/roam/docs/install.md`, "The build"),Pi Roam 的发布测试跑一次,在它的 trial 里,对着这次运行发布的组件。npm 形式在它发布的地方测(`build-binaries.yml`)。
+- `verify` 检查发布的 DMG 和从它里面复制出来的应用:它检查的就是人们安装的。`verify-ad-hoc` 是一个自己的 job 而不是 `verify` 的一种模式,所以每个都一路读下来,没有 key 的 job 不等有 key 的。
+- 两个发布互不等待;每个在它的频道锁下再问一次它的频道(一个 dl 应用和频道一次一个发布,从不切断,dl 的保证如此假设)。
+- 超时是 20 分钟,是各 job 平时时间的几倍:`sign` 和 `publish-app` 45(notarization 的等待、那些差值),`plan` 50(它最多等 `ci.yml` 45)。
 
-A `nightly` or `stable` run that publishes puts the pieces on the same channel of dl's `pi-roam`, the command-line
-install's; a `test` dispatch publishes none of them (`pi-roam` has no `test` channel), and the tar stays an artifact
-of about 360 MB for 30 days.
+一次发布东西的 `nightly` 或 `stable` 运行把组件放上 dl 的 `pi-roam`(命令行安装的)的同一个频道;一次 `test` dispatch 什么都不发布(`pi-roam` 没有 `test` 频道),tar 留作约 360 MB、30 天的 artifact。
 
-The nightly schedule, pull requests and pushes are paused; the workflow runs only when dispatched:
+nightly 计划、pull request 和 push 都暂停了;workflow 只在被 dispatch 时运行:
 
 ```sh
 gh workflow run pi-roam-mac-release.yml --ref main -f channel=test                  # main's head to the test channel
@@ -382,382 +152,93 @@ gh workflow run pi-roam-mac-release.yml --ref main -f channel=stable -f ref=stab
 gh workflow run pi-roam-mac-release.yml --ref <branch or tag>                        # builds and checks that ref, ad hoc
 ```
 
-Only main signs and publishes. When `plan` publishes nothing because `ci.yml` failed for the commit, make `ci.yml`
-green for it first (`gh run rerun <id> --failed` for a flaky test, a fix for a real failure); then rerun the run if it
-is the same commit, or start a new run if it is a newer one. `channel=test` is no dry run: it signs, notarizes and
-publishes to the `test` channel; `channel=nightly` ships to the installed nightlies, `channel=stable` to the installed
-public apps. Re-enabled, the schedule publishes main's head as the nightly, unattended: the dev environment has no
-reviewers.
+只有 main 签名并发布。当 `plan` 因为 `ci.yml` 为提交失败而什么都不发布时,先让 `ci.yml` 对它变绿(不稳定的测试用 `gh run rerun <id> --failed`,真实失败修它);然后同一个提交就重跑这次运行,更新的提交就开一次新的。`channel=test` 不是彩排:它签名、notarize 并发布到 `test` 频道;`channel=nightly` 发给已安装的 nightly,`channel=stable` 发给已安装的公开应用。重新开启后,计划把 main 的头作为 nightly 发布,无人值守:dev environment 没有审核者。
 
-Only `sign`, `publish-app` and `publish-cli` hold keys, and only when `plan` says the run publishes: `sign` and
-`publish-app` and `publish-cli` in the variant's environment, each deploying from main only. `sign`
-holds the certificate and the notary key, `publish-app` the variant's Sparkle key and GitHub's OIDC tokens for dl,
-`publish-cli` those tokens alone (dl requires the token's `environment` claim). They run only Apple's and Sparkle's
-tools and the checkout's scripts, nothing of the app; the scripts and the code they sign are one commit. The team and
-the kind of certificate are the workflow's (`RELEASE_TEAM`, `RELEASE_IDENTITY`), so changing an environment alone
-cannot change what is signed. dl.earendil.com takes a variant's channels only from a run of `pi-roam-mac-release.yml`
-on main in that variant's environment, and `pi-roam`'s `nightly` only from one in the dev variant's, its `stable` only
-from one in the public variant's (earendil-pkg's `src/dl/config.ts`): GitHub's token names the run's top-level workflow, so a publish reached from any other workflow is
-refused, and the file keeps its name.
+只有 `sign`、`publish-app` 和 `publish-cli` 持有 key,且只在 `plan` 说这次运行发布时:变体的 environment 里的 `sign`、`publish-app` 和 `publish-cli`,每个只从 main 部署。`sign` 持有证书和 notary key,`publish-app` 持有变体的 Sparkle key 和给 dl 的 GitHub OIDC token,`publish-cli` 只有那些 token(dl 要求 token 的 `environment` claim)。它们只运行 Apple 的和 Sparkle 的工具以及检出目录里的脚本,应用的任何东西都没有;脚本和它们签的代码是一个提交。team 和证书种类是 workflow 的(`RELEASE_TEAM`、`RELEASE_IDENTITY`),所以只改一个 environment 改不了签的是什么。dl.earendil.com 只从那个变体的 environment 里 `pi-roam-mac-release.yml` 在 main 上的一次运行收一个变体的频道,`pi-roam` 的 `nightly` 只从 dev 变体里的一次,它的 `stable` 只从公开变体里的一次(earendil-pkg 的 `src/dl/config.ts`):GitHub 的 token 点名运行的顶层 workflow,所以从任何其他 workflow 到达的发布被拒,文件保住它的名字。
 
-`scripts/release-keys.sh dev|public <command>` uploads those keys as the variant's environment's secrets, each checked
-first:
+`scripts/release-keys.sh dev|public <command>` 把那些 key 上传为变体的 environment 的 secret,每个先检查:
 
-- The certificate, one of two ways. The identity CI signs with (Earendil Works GmbH's, `6R72WLY85S`) is already in the
-  login keychain of whoever signs locally: `upload-keychain-certificate` uploads it to the variant's environment,
-  checked as below (exactly one valid identity of the workflow's team and kind, issued by Apple's Developer ID G2
-  intermediate), its key taken out of `security export`'s export of the keychain's identities, which macOS asks the
-  person to allow; run once per variant. A new certificate instead: `request-certificate` makes the signing key and a
-  CSR to upload to Apple, one for both variants; `upload-certificate <file.cer>` checks Apple's certificate against that
-  key, the workflow's team and kind, and Apple's Developer ID G2 intermediate (its chain to the Apple roots macOS
-  trusts), then uploads both. Run once per variant with the same file: the first also imports them into the login
-  keychain (the backup, and local release signing through `.env`) and warns unless local signing then finds exactly that
-  one identity (after a renewal the old certificate is there too: delete it); the second deletes the pending key.
-- `upload-notary-key <AuthKey_ID.p8> <issuer ID>` uploads an App Store Connect API key once notarytool accepted it,
-  once per variant.
-- `make-sparkle-key` makes the variant's Sparkle key pair in the login keychain (its account the variant's dl app),
-  uploads the private key and prints the public key, for the workflow's `<VARIANT>_SPARKLE_PUBLIC_KEY`; the private key
-  goes into a password manager. It refuses while the account has a key or the workflow trusts one.
-- `upload-sparkle-key` uploads the variant's Sparkle key in the login keychain, only when its public key is the
-  workflow's. It never makes one: a new key would stop the installed apps' updates.
-- `create-environment` creates the variant's environment with deployments from main only; the public variant's also
-  gets the signed-in `gh` user as its required reviewer (self-review allowed, so one person can approve their own
-  run). More reviewers are added in GitHub: the repository's Settings › Environments › `pi-roam-mac-release` ›
-  Required reviewers. `status` lists which secrets are uploaded and when, never their values, and the environment's
-  protection rules: its reviewers and its branch policy.
+- 证书,两种方式之一。CI 签名用的身份(Earendil Works GmbH 的,`6R72WLY85S`)已经在本地签名者的 login keychain 里:`upload-keychain-certificate` 把它上传到变体的 environment,如下检查(恰好一个 workflow 的 team 和种类的有效身份,由 Apple 的 Developer ID G2 中间签发),它的 key 从 `security export` 对 keychain 身份的导出里取出,macOS 会要求人允许;每个变体跑一次。改用新证书:`request-certificate` 做签名 key 和一个上传给 Apple 的 CSR,两个变体共用一个;`upload-certificate <file.cer>` 拿 Apple 的证书对那个 key、workflow 的 team 和种类、以及 Apple 的 Developer ID G2 中间(它到 macOS 信任的 Apple roots 的链)检查,然后两个都上传。每个变体用同一个文件跑一次:第一次还把它们导入 login keychain(备份,以及经 `.env` 的本地发布签名),并警告——除非本地签名随后恰好找到那一个身份(续期之后旧证书也在:删掉它);第二次删掉 pending 的 key。
+- `upload-notary-key <AuthKey_ID.p8> <issuer ID>` 在 notarytool 接受一个 App Store Connect API key 之后上传它一次,每个变体一次。
+- `make-sparkle-key` 在 login keychain 里做变体的 Sparkle 密钥对(它的账号是变体的 dl 应用),上传私钥并打印公钥,给 workflow 的 `<VARIANT>_SPARKLE_PUBLIC_KEY`;私钥放进密码管理器。它在账号已有 key 或 workflow 已信任一个时拒绝。
+- `upload-sparkle-key` 上传 login keychain 里变体的 Sparkle key,只在它的公钥是 workflow 的那个时。它从不做新的:新 key 会停掉已安装应用的更新。
+- `create-environment` 创建变体的 environment,只从 main 部署;公开变体的还把已登录的 `gh` 用户设为它的必需审核者(允许自审,所以一个人能批准自己的运行)。更多审核者在 GitHub 里加:仓库的 Settings › Environments › `pi-roam-mac-release` › Required reviewers。`status` 列出哪些 secret 上传了、何时,从不出它们的值,以及 environment 的保护规则:它的审核者和它的分支策略。
 
-Until a variant's key pair is made, the workflow holds a placeholder for its public key, and `plan` fails a run that
-would publish that variant.
+在一个变体的密钥对做出之前,workflow 为它的公钥持有一个占位符,`plan` 让要发布那个变体的运行失败。
 
-Run it yourself in a terminal, not through an agent: the keys go from files and the keychain straight into `gh secret
-set`, never to the output. Its header lists the commands.
+你自己在终端里跑它,不要经 agent:key 从文件和 keychain 直接进 `gh secret set`,从不进输出。它的头部列出各命令。
 
-The app moves between the jobs as `scripts/app-zip.sh`'s zip, checked by its sha256 and its names (all inside the
-variant's app, `Pi Roam Dev.app/`) before it is unpacked into a fresh folder; Pi Roam's build as `pi-roam-build.tar`,
-which `build-app` and `publish-cli` check the same way with `scripts/unpack-build.sh` (only the manifest and its pieces,
-no link); the signing keychain is `scripts/keychain.sh`'s. A run leaves `pi-roam-build.tar` (30 days when it publishes,
-else 7), `<file name>-unsigned.zip` (`Pi-Roam-Dev-unsigned.zip`, 7 days) and `pi-roam-model-data` (3 days); a run that
-signs also `<file name>.dmg` (30 days) and `Pi-contents` (90 days); every run `build-daemons`' `pi-env-*` daemons (the
-repository's default retention), which `build-pi-roam` takes. The files have no space in their names, unlike the app: dl
-takes none (earendil-pkg's `src/dl/names.ts`), and one name serves the build, CI and dl.
+应用在 job 之间以 `scripts/app-zip.sh` 的 zip 移动,解包进一个新文件夹之前按它的 sha256 和名字检查(全在变体的应用里,`Pi Roam Dev.app/`);Pi Roam 的构建作为 `pi-roam-build.tar`,`build-app` 和 `publish-cli` 用 `scripts/unpack-build.sh` 同样检查它(只有 manifest 和它的组件,没有链接);签名 keychain 是 `scripts/keychain.sh` 的。一次运行留下 `pi-roam-build.tar`(发布时 30 天,否则 7 天)、`<file name>-unsigned.zip`(`Pi-Roam-Dev-unsigned.zip`,7 天)和 `pi-roam-model-data`(3 天);签名的运行还留下 `<file name>.dmg`(30 天)和 `Pi-contents`(90 天);每次运行都有 `build-daemons` 的 `pi-env-*` daemon(仓库的默认保留期),`build-pi-roam` 取它们。这些文件的名字里没有空格,应用有:dl 一个都不要(earendil-pkg 的 `src/dl/names.ts`),一个名字服务构建、CI 和 dl。
 
-### The contents report
+### 内容报告
 
-The signing policy decides what ships; the contents report says what it holds, file by file, and what changed since
-the channel's current build (`scripts/contents.sh`, ERNDL-1089). `verify` writes it for the signed app it copied out of
-the DMG (`Pi-contents`, kept 90 days) and shows it in the job's summary: every file and link with its size, mode and
-sha256 (`files.tsv`), every package of the payload with its version (`packages.tsv`), the code `sign-app.sh` signs
-with its architectures, identifier, team and entitlements (`code.tsv`), and the totals of each part (`summary.md`). Its
-diff compares with the report of the run that published the channel's current build, which the channel names (`run`
-in its JSON): the parts' sizes, the packages added, removed or at another version, the code whose signature changed,
-and the files added and removed. It never fails the job: sizes are tracked, not limited (owner, 2026-12-12), and the
-DMG's 150 MB is `dmg.sh`'s and `verify`'s.
+签名策略决定发布什么;内容报告逐文件说明里面有什么、以及自频道当前构建以来什么变了(`scripts/contents.sh`,ERNDL-1089)。`verify` 为它从 DMG 里复制出来的签名应用写一份(`Pi-contents`,保留 90 天)并显示在 job 的 summary 里:每个文件和链接连同它的大小、模式和 sha256(`files.tsv`)、payload 的每个包连同它的版本(`packages.tsv`)、`sign-app.sh` 签的代码连同它的架构、identifier、team 和 entitlements(`code.tsv`),以及每部分的合计(`summary.md`)。它的 diff 与发布频道当前构建的那次运行的报告比,频道点名它(它 JSON 里的 `run`):各部分的大小、增加、移除或换了版本的包、签名变了的代码,以及增加和移除的文件。它从不让 job 失败:大小被跟踪,不被限制(owner, 2026-12-12),DMG 的 150 MB 是 `dmg.sh` 和 `verify` 的。
 
-There is no secret scan of the app (owner, 2026-12-10): what it holds comes from the repository, which GitHub's secret
-scanning covers, and from npm, which is public; the build job has no secret.
+应用没有 secret 扫描(owner, 2026-12-10):它里面的东西来自仓库,GitHub 的 secret scanning 覆盖它,以及来自 npm,npm 是公开的;构建 job 没有 secret。
 
-To report on a local build: `scripts/contents.sh "build/Pi Roam Dev.app" build/dist/Pi-Roam-Dev.dmg
-https://dl.earendil.com/pi-roam-mac-dev/nightly <folder>` (the diff needs `gh`'s sign-in). A channel with no build yet
-gives a report without a diff.
+报告一个本地构建:`scripts/contents.sh "build/Pi Roam Dev.app" build/dist/Pi-Roam-Dev.dmg https://dl.earendil.com/pi-roam-mac-dev/nightly <folder>`(diff 需要 `gh` 的登录)。还没有构建的频道给一份没有 diff 的报告。
 
-## Updates
+## 更新
 
-A packaged build with a feed updates itself through Sparkle 2.10.1 (ERNDL-1383; the macOS part of the Updater is
-ERNDL-1218). It checks the channel's signed appcast (`https://dl.earendil.com/<dl app>/<channel>/appcast.xml`, the
-variant's app and channel, ERNDL-1608) every 4 hours and at launch when the last check is older, and downloads in the
-background. The updater starts once the app stays where it is: after the move to Applications was offered (not from the
-read-only disk image, where Sparkle cannot replace the app, yet a failed check counts as its last).
+带 feed 的打包构建经 Sparkle 2.10.1 自我更新(ERNDL-1383;Updater 的 macOS 部分是 ERNDL-1218)。它每 4 小时、以及启动时上次检查更旧时,检查频道的签名 appcast(`https://dl.earendil.com/<dl app>/<channel>/appcast.xml`,变体的应用和频道,ERNDL-1608),并在后台下载。更新器在应用停在原处之后开始:在移进 Applications 被提议之后(不从只读磁盘映像,Sparkle 在那里换不了应用,而一次失败的检查算作它的最后一次)。
 
-- **Check for Updates…** follows **About Pi Roam** in the app menu, and is in the menu bar item's menu too (both places:
-  the item may be hidden; from there the app comes forward first, so Sparkle's window is not behind another app's).
-  While a downloaded update waits, **Restart to Update**, in both menus, installs it and opens Pi Roam again; Sparkle
-  checks no more until then.
-- **Quit** installs a waiting update too, but does not open Pi Roam again: the Pi server moves to the new version at the
-  app's next launch (ERNDL-1218).
-- **The reminder:** an update that has waited a week (Sparkle's impatient interval, counted from the moment it became
-  ready) brings an alert, "An update is ready. Restart Pi Roam to update?", with **Restart to Update** (Return) and
-  **Later** (Escape), only while Pi Roam is the active app, never over another app's windows and with no Dock bounce;
-  again a week after each answer, counted from the moment it was given (owner, 2026-12-08). The alert blocks nothing:
-  it is a window of its own over Pi Roam's windows, no modal session, hidden while another app is active, and it goes
-  away, or is never shown, if its update does. Another update replaces the waiting one, its question too, and gets its
-  own week. The week counts while the app runs: Sparkle's installer installs the update whenever the app ends, so no
-  update waits across a launch.
-- **An installed app keeps its name:** an update installs the new build where the app is, under the name it has there
-  (Sparkle finds the app in the update by its bundle id, `Autoupdate/SUInstaller.m`), also one the person renamed.
-  Sparkle's renaming of an installed app (`SPARKLE_NORMALIZE_INSTALLED_APPLICATION_NAME`) is a setting of Sparkle's
-  own build, off in the framework the app embeds, with no Info.plist key. The app's menu bar name is the build's all the
-  same; the Finder shows the file's name.
-- **Settings:** Sparkle's keys in `App/Info.plist`. The feed and the key come from the build (`PI_FEED_URL` and
-  `PI_SPARKLE_PUBLIC_KEY`, Xcode build settings), so a Debug build, or a package built without them, has no updater and
-  no such menu items; a feed that is no http(s) URL with a host, or a key Sparkle refuses, leaves the updater
-  `unavailable`. The feed is always the build's, never one in the user defaults. A release is signed only with the
-  channel's feed and key, and these keys as they are (`scripts/sign-app.sh`).
-- **A deliberate exception:** `SUSignedFeedFailureExpirationInterval` is left at Sparkle's default, 20 days (owner,
-  2026-12-08). A channel that loses its key can still update after 20 days of failed feed signatures, through a
-  Developer ID-signed DMG carrying a new key. Someone controlling the feed's host that long can show unsigned feed
-  metadata, but cannot install anything that fails the archive's own signature checks. A test pins the key unset, so
-  setting it is a decision.
-- Sparkle's XPC services ship signed and turned off: the app is not sandboxed.
+- **Check for Updates…**在应用菜单里跟在 **About Pi Roam** 后面,菜单栏项的菜单里也有(两处都放:该项可能被藏;从那里应用先到前面,免得 Sparkle 的窗口躲在另一个应用的后面)。一个下载好的更新等着时,**Restart to Update** 在两个菜单里都安装它并重新打开 Pi Roam;在那之前 Sparkle 不再检查。
+- **Quit** 也安装等着的更新,但不重新打开 Pi Roam:Pi 服务器在应用下次启动时移到新版本(ERNDL-1218)。
+- **提醒:**等了一周的更新(Sparkle 的急迫间隔,从它就绪那一刻算起)带来一个 alert,"An update is ready. Restart Pi Roam to update?",带 **Restart to Update**(Return)和 **Later**(Escape),只在 Pi Roam 是活跃应用时、从不盖在另一个应用的窗口上、没有 Dock 弹跳;每次回答后再一周,从给出那一刻算起(owner, 2026-12-08)。alert 不挡任何东西:它是盖在 Pi Roam 窗口之上的自己的窗口,不是模态会话,另一个应用活跃时藏起来,它的更新消失时它也跟着消失、或从不显示。另一个更新替换等着的那个,连同它的问题,并得到自己的一周。这一周在应用运行时计数:Sparkle 的安装器在应用随时结束时装入更新,所以没有更新跨一次启动等着。
+- **已安装的应用保住它的名字:**更新把新构建装在应用所在处,用它在那里有的名字(Sparkle 按 bundle id 在更新里找到应用,`Autoupdate/SUInstaller.m`),人改过名的也如此。Sparkle 给已安装应用改名(`SPARKLE_NORMALIZE_INSTALLED_APPLICATION_NAME`)是 Sparkle 自己构建的设置,应用嵌入的 framework 里关着,没有 Info.plist key。应用的菜单栏名字照旧是构建的;Finder 显示文件的名字。
+- **Settings:**`App/Info.plist` 里 Sparkle 的 key。feed 和 key 来自构建(`PI_FEED_URL` 和 `PI_SPARKLE_PUBLIC_KEY`,Xcode build settings),所以一个 Debug 构建、或不用它们打的包,没有更新器也没有这些菜单项;不是带 host 的 http(s) URL 的 feed、或 Sparkle 拒绝的 key,让更新器 `unavailable`。feed 总是构建的,从不是 user defaults 里的。发布只用频道的 feed 和 key 签,这些 key 照它们的样子(`scripts/sign-app.sh`)。
+- **一个有意留下的例外:**`SUSignedFeedFailureExpirationInterval` 留在 Sparkle 的默认值,20 天(owner, 2026-12-08)。一个丢了 key 的频道在 feed 签名失败 20 天后仍可更新,经一个带新 key 的 Developer ID 签名 DMG。控制 feed 的 host 那么久的人能显示未签名的 feed 元数据,但装不了任何通不过 archive 自身签名检查的东西。一个测试把 key 钉在未设置,所以设它是个决定。
+- Sparkle 的 XPC service 带着签名发布且关着:应用不开沙箱。
 
-### Publishing an update
+### 发布更新
 
-CI's publish-app job (ERNDL-1384) puts a verified DMG on its channel on dl.earendil.com (ERNDL-1608): the dev app's
-`pi-roam-mac-dev` has `nightly`, which installed nightlies follow, and `test`, to try a change to publishing, or an
-update end to end, first; the public app's `pi-roam-mac` has `stable`. A channel holds its feed
-(`<channel>/appcast.xml`) and its files (`<channel>/files/`), and answers its current build as JSON (`<channel>`). The
-job holds the variant's Sparkle key and its OIDC tokens for dl, nothing else, and runs:
+CI 的 publish-app job(ERNDL-1384)把一个验证过的 DMG 放上 dl.earendil.com 上它的频道(ERNDL-1608):dev 应用的 `pi-roam-mac-dev` 有 `nightly`,已安装的 nightly 跟着它,还有 `test`,先试一次对发布的改动、或一次端到端的更新;公开应用的 `pi-roam-mac` 有 `stable`。一个频道保有它的 feed(`<channel>/appcast.xml`)和它的文件(`<channel>/files/`),并以 JSON 回答它的当前构建(`<channel>`)。这个 job 持有变体的 Sparkle key 和给 dl 的 OIDC token,没有别的,并运行:
 
-- `scripts/sparkle-tools.sh`: Sparkle's command-line tools of the version the app embeds, from Sparkle's Swift package
-  artifact checked against the sha256 in `scripts/pins/pins.env` (one version with `PiKit/Package.swift`);
-- `scripts/appcast.sh`: reads the channel's feed, which must be in the state the job found the channel in, checks its
-  signature and every build it lists, downloads the DMGs of the 3 newest and checks each against its item, and refuses a
-  build not newer than those, following another feed or for another minimum macOS (Sparkle would then keep the older
-  macOS's builds as a branch of its own and make their deltas again: raising the deployment target needs its own change
-  there). It makes a delta from each of the 3 newest builds to the new app with Sparkle's BinaryDelta, 2 at a time, then
-  Sparkle's `generate_appcast` writes the new item (its minimum macOS and Apple silicon read from the bundle) with those
-  deltas and the signed feed, which keeps the 7 newest versions (owner, 2026-12-08). An installed app more than 3
-  builds behind downloads the DMG; Sparkle checks a delta where it is applied, and an app that cannot apply one
-  downloads the DMG too. It names a delta after the new app, `Pi Roam Dev<new>-<old>.delta`; dl takes no space in a
-  name, so `appcast.sh` renames each `Pi-Roam-Dev<new>-<old>.delta`, its URL in the feed with it, and signs the feed
-  again. It checks what that made on its own: the signatures, the other items exactly as listed, exactly one delta
-  from each downloaded build. The sizes go to the job's summary. A build is `Pi-Roam-Dev-<version>.dmg` on the
-  channel, holding `Pi Roam Dev.app` (the public app's `Pi-Roam-<version>.dmg`, holding `Pi Roam.app`). A channel's
-  first build has no feed to read, and gets a feed of one item;
-- `scripts/publish-app.sh`: uploads the DMG and the deltas, a file over 64 MiB in parts (no request body may pass the
-  `earendil.com` zone's 100 MB; earendil-pkg's README, "Large files, in parts"), then the feed, which moves the channel
-  (each request with its own GitHub OIDC token for dl; a 5xx answer is tried again), and checks that the channel serves
-  it.
+- `scripts/sparkle-tools.sh`:应用嵌入的那个版本的 Sparkle 命令行工具,来自对着 `scripts/pins/pins.env` 里 sha256 检查过的 Sparkle Swift package artifact(与 `PiKit/Package.swift` 一个版本);
+- `scripts/appcast.sh`:读频道的 feed,它必须在 job 发现频道时的那个状态,检查它的签名和它列出的每个构建,下载最新 3 个的 DMG 并每个对着它的条目检查,拒绝不比那些新、跟着另一个 feed 或为另一个最低 macOS 的构建(Sparkle 那时会把更旧 macOS 的构建留作自己的分支并重做它们的 delta:抬高部署目标需要在那里自己的改动)。它用 Sparkle 的 BinaryDelta 从最新 3 个构建的各一个做出到新应用的 delta,一次 2 个,然后 Sparkle 的 `generate_appcast` 写新的条目(它的最低 macOS 和 Apple silicon 从 bundle 读出),带着那些 delta 和签过名的 feed,feed 保住最新 7 个版本(owner, 2026-12-08)。一个落后超过 3 个构建的已安装应用下载 DMG;Sparkle 在应用处检查 delta,装不上一个的应用也下载 DMG。它按新应用给 delta 命名,`Pi Roam Dev<new>-<old>.delta`;dl 的名字里不收空格,所以 `appcast.sh` 把每个改名为 `Pi-Roam-Dev<new>-<old>.delta`,feed 里的 URL 跟着改,再签一次 feed。它检查这自己造成的:签名、其他条目与列出的完全一致、每个下载的构建恰好一个 delta。大小进 job 的 summary。一个构建在频道上是 `Pi-Roam-Dev-<version>.dmg`,装着 `Pi Roam Dev.app`(公开应用的 `Pi-Roam-<version>.dmg`,装着 `Pi Roam.app`)。频道的第一个构建没有 feed 可读,得到一个一条目的 feed;
+- `scripts/publish-app.sh`:上传 DMG 和 delta,超过 64 MiB 的文件分块传(请求体不得超过 `earendil.com` zone 的 100 MB;earendil-pkg 的 README, "Large files, in parts"),然后是 feed,它移动频道(每个请求带自己的给 dl 的 GitHub OIDC token;5xx 回答再试一次),并检查频道提供它。
 
-Whether a run publishes is `scripts/channel.sh`'s answer: only a commit ahead of the channel's in git's history whose
-version is higher too. `plan` asks before anything is built (only a newer commit is signed), `publish-app`
-again once it holds the channel's lock (one publish per dl app and channel at a time), and hands the channel's
-version to `appcast.sh`, whose feed must be in that state: a run that another run's publish overtook publishes nothing,
-and a re-run of this run after it published fails, for a person to look.
+一次运行是否发布是 `scripts/channel.sh` 的回答:只有比频道在 git 历史里靠前、版本也更高的提交。`plan` 在构建任何东西之前问(只有更新的提交被签),`publish-app` 在持有频道的锁后再问一次(一个 dl 应用和频道一次一个发布),并把频道的版本交给 `appcast.sh`,它的 feed 必须在那个状态:被另一次运行的发布追上的运行什么都不发布,它发布之后的重跑会失败,留给人看。
 
-A delta is small only if a build changes no file it need not change: Sparkle compares file by file, and a file with an
-extended attribute holding a code signature makes no delta at all (only Mach-O files and bundles are signed, by
-`sign-app.sh`). `scripts/test/appcast.sh` runs `appcast.sh` against a stand-in of dl on the loopback
-(`scripts/test/stand-in-dl.py`) with the Sparkle tools of PiKit's resolved package; `scripts/test/publish-app.sh` runs
-`publish-app.sh` against it, and `scripts/test/publish-cli.sh` runs `publish-cli.sh`, which publishes Pi Roam's pieces
-(`publish-cli`), against it too.
+delta 小只在一个构建不改它不必改的文件时:Sparkle 逐文件比较,带着存代码签名的扩展属性的文件根本不做 delta(只有 Mach-O 文件和 bundle 被签,由 `sign-app.sh`)。`scripts/test/appcast.sh` 对着 loopback 上的 dl 替身(`scripts/test/stand-in-dl.py`)运行 `appcast.sh`,用 PiKit 已解析 package 的 Sparkle 工具;`scripts/test/publish-app.sh` 对着它运行 `publish-app.sh`,`scripts/test/publish-cli.sh` 也对它运行 `publish-cli.sh`,后者发布 Pi Roam 的组件(`publish-cli`)。
 
-## Several Pis
+## 多个 Pi
 
-Each window shows one Pi and can be switched to another in place:
+每个窗口显示一个 Pi,可以在原地切换到另一个:
 
-- **The directory of Pis** (`PiDirectory.swift`, which the app's delegate owns and the windows read from the
-  environment): its sources' Pis (`Pi.swift`: an identity, a state, routes best first), merged by identity. Two sources:
-  - This Mac (`ThisMacSource.swift`): `pi-roam list --json` run by the app's `pi-roam` (`PiRoamCommand.swift`: a Release
-    app's runtime copy, a Debug build's checkout), its answer read as wire input; the default Pi always listed, the one
-    the app starts. Each Pi says the Radius server id it registered as: a running Pi is asked (the Radius plugin's
-    command `radius-status`, `RadiusCommands.swift`), the answer kept per data directory in the user defaults
-    (`radiusServers`) for the Pi once it stopped; a Pi that says it has none is forgotten, one that cannot say keeps
-    what was kept. This source keeps them as it alone knows each Pi's data directory and state. A running Pi is named
-    by the name an owner gave it at Radius (Settings → Radius), from the same answer, else by its local name: never
-    by the device's host name Radius has while none is given, nor by Radius's copy of the name, which can't tell the
-    two apart. The name is kept in memory while the Pi runs and cannot say, dropped once it stops (a stopped Pi is named
-    by its local name: it can't be asked whether it was renamed); an older Pi that does not say has none.
-  - Radius (`RadiusSource.swift`): the own Pis of the Radius account the default Pi is signed in to, asked of the
-    default Pi (`radius-pis`): the app holds no Radius token. Titled by the account's organization, each Pi named by its
-    gateway, organization and server id (`Pi.ID.radius`); online running, offline stopped (Radius drops a Pi after 30
-    days offline: the app keeps no time of its own), unknown unknown; an online Pi whose page speaks no host bridge (a
-    p2 Pi) listed but not showable. The Pis other people share with the account follow, from any organization (a person
-    without Pi of their own at Radius gets these alone): each of its organization (its `Pi.ID.radius` carries that
-    organization), named "<name> · <organization>" (Radius names no owner, only the Pi and its organization), and opened
-    there (`radius-open` with its organization; the account's own open without, as older Pis take none). Signed out, its
-    listing offers the default Pi's sign-in; Radius not offering Pi to the account is a listing of its own, and so is a
-    default Pi without the Radius commands (an older version of Pi Roam). While the default Pi does not run or starts,
-    it stays loading until its first answer, then keeps its Pis in a failed listing.
+- **Pi 目录**(`PiDirectory.swift`,应用的 delegate 拥有它,窗口从环境里读它):各来源的 Pi(`Pi.swift`:一个身份、一个状态、路由按最佳在前),按身份合并。两个来源:
+  - This Mac(`ThisMacSource.swift`):应用的 `pi-roam`(`PiRoamCommand.swift`:Release 应用的运行时副本、Debug 构建的检出目录)运行 `pi-roam list --json`,它的答案按 wire input 读;默认 Pi 总是列出,应用启动的就是它。每个 Pi 说出它注册为哪个 Radius server id:运行中的 Pi 被问(Radius 插件的命令 `radius-status`,`RadiusCommands.swift`),答案按数据目录记在 user defaults(`radiusServers`)里,留给停下之后的那个 Pi;说没有的 Pi 被忘掉,说不出的保留记下的。这个来源留着它们,因为只有它知道每个 Pi 的数据目录和状态。运行中的 Pi 用所有者在 Radius 给它的名字命名(Settings → Radius),来自同一个答案,否则用它的本地名:从不用设备在没给出名字时 Radius 拿到的主机名,也不用 Radius 那份名字的副本,那个分不清两者。这个名字在 Pi 运行且说不出口时留在内存里,它停下就丢掉(停下的 Pi 按它的本地名命名:没法问它是否改过名);不说话的更旧 Pi 没有名字。
+  - Radius(`RadiusSource.swift`):默认 Pi 所登录的 Radius 账号自己的 Pi,问默认 Pi(`radius-pis`):应用不持有 Radius token。以账号的组织为标题,每个 Pi 按它的 gateway、组织和 server id 命名(`Pi.ID.radius`);online 即运行,offline 即停着(Radius 在离线 30 天后丢掉一个 Pi:应用自己不记时间),unknown 即不知;页面不说话 host bridge 的 online Pi(一个 p2 Pi)列出但显示不了。别人分享给这个账号的 Pi 跟在后面,来自任何组织(在 Radius 没有自己 Pi 的人只得到这些):各按它的组织(它的 `Pi.ID.radius` 带着那个组织),名为 "<name> · <organization>"(Radius 不给所有者命名,只给 Pi 和它的组织),并在那里打开(`radius-open` 带它的组织;账号自己的打开不带,因为更旧的 Pi 都不带)。登出时,它的列表提供默认 Pi 的登录;Radius 不向账号提供 Pi 是自己的一份列表,没有 Radius 命令的默认 Pi(更旧版本的 Pi Roam)也是。默认 Pi 没运行或在开始时,它保持加载直到第一次答案,然后把它的 Pi 留在一份失败的列表里。
 
-  A Pi listed by several sources is one Pi, shown in the section of the first source that lists it, named as that source
-  says, its routes each source's in turn. Its state is the first source's, unless that source could not tell (unknown,
-  not answering) and another saw it run: then it runs (This Mac could not ask a Pi Radius sees online). A Pi This Mac
-  lists stopped stays stopped while Radius says online: one Pi can't be both, so the link is stale, and This Mac's word
-  holds; Radius offline tells nothing (a Pi runs offline while its remote access is off). A Pi known both on This Mac
-  and to Radius is the local Pi: one of the account's own Pis (in its organization, not shared with it) whose server id
-  a This Mac Pi has merges into it, which keeps its name and its switch, its socket its first route and Radius its next,
-  so the account's own Pis in the Radius section are only other machines' (a stale id at worst shows a Pi twice until it
-  runs again); `pi(id)` of its Radius identity finds the local Pi. The server id alone is not enough: Radius keeps one
-  unique only within an organization, so a Pi shared with the account from another organization may have the id a This
-  Mac Pi registered as in the account's; a Pi makes a new id for any other gateway, organization or account (the Radius
-  plugin's `remote.ts`), so the account's own Pi with that id is the same registration. This Mac's listing does not know
-  the organization a Pi registered in (`radius-status` names the server id alone), so the link is made from Radius's
-  listing: a Pi shared with the account is never This Mac's own, also a This Mac Pi signed in to another account that
-  shares it with this one, which stays a Pi of its own, reached through Radius as a Pi shared with this account. A
-  window on the local Pi's Radius identity (restored, say) takes the local one, its value rewritten, so it opens through
-  the socket and its switcher, start, cover and routes are those of the local Pi; until Radius lists that identity as
-  the account's own (a first restore before Radius answered), it waits as a Radius Pi. When the directory refreshes is
-  an explicit table (`PiDirectoryState.swift`): nothing before the launch's steps ended (the move to Applications), then
-  every source at once; after, the app becoming active, any menu opening (AppKit tells no more than that a menu began
-  tracking), the Dock's menu, the end of the app's own start and an ask (`RefreshPisAction` in the environment: a window
-  whose Pi stopped answering asks once per wait). One run per source at a time, a request meanwhile one more after it;
-  no timer.
-- **The window** (`PiWindow.swift`): its value, the window's UUID and its Pi's identity, which SwiftUI restores at
-  relaunch; the page of its Pi (`PiPage.swift`) made anew for each Pi it switches to, the page before dropped; the route
-  it last showed of each Pi kept in memory, loaded when it comes back; its title the Pi's name, hidden in the bar. A
-  page reaches its Pi through the connection of the Pi's best route (`PiConnection.swift`: the command channel for this
-  Mac's Pis, Radius for the account's). The app's open windows (`OpenWindows.swift`, values only) and `openPi`
-  (`OpenPiAction.swift`) open a Pi in a new window, or bring forward the window showing it.
-- **A Radius Pi** opens on its Radius origin (`https://<label>.rdtun.com`) through the default Pi, which holds the
-  account's sign-in (`RadiusConnection.swift`); the window's table is the one of a Pi of this Mac (`WindowState.swift`,
-  unchanged). Its origin: first the account's Pis (`radius-pis`), as Radius mints a grant and the origin exchanges it
-  for a Pi offline too (whose page would then fail and end at the fallback), so only a Pi the account lists `online`
-  goes on; then a grant (`radius-open`, for `/`: the app never loads the grant's path; in the Pi's organization unless
-  that listing says it is the account's own, which opens without, as older Pis take none, so also for a window restored
-  on a shared Pi before the directory listed it) exchanged, without its path and as a tab's own load, for the origin's
-  view cookie (`ViewCookie.swift`: an ephemeral session that keeps no cookie, 204 with `Set-Cookie`), which the app puts
-  into the Pi's own data store, keyed by its gateway, organization and server id (`PiDataStore.swift`); the grant's
-  origin, https (http only on the loopback, for stand-ins), is the Pi's. Its sign-in:
-  Pi Roam's `radius` sign-in on that origin (`/_pi-roam/sign-in/radius/`), posted from `/_pi-roam/signed-in` as an
-  owner link is (`PageSignIn.redeem`), the sign-in kept and reused as for any Pi: the owner, or on a Pi shared with the
-  account the person it is shared with, whom the Pi signs in by their Radius identity while they have a role there
-  (checked live with a shared Pi: its grant exchanged, the sign-in's post answered a token). A Pi offline or unknown,
-  one the account does not list (or another account signed in now), no grant (signed out, Pi not offered, no such Pi, an
-  older default Pi, the default Pi not running) or a refused exchange is a Pi that does not answer: the window waits,
-  backing off (`PiWait`, the page model's wait: each ask is two requests to Radius), 5 s, then twice as long each time
-  up to a minute, from 5 s again once the Pi answered; it asks nothing while no one can see the window (the app not
-  active, or the window minimized), and asks at once, from 5 s again, as the person turns to it (the window becoming
-  key, the app active, the window back from the Dock). A Pi of this Mac is asked every second, seen or not. For the
-  page's life the view cookie (12 hours) is renewed with a fresh grant every 6 hours, 5 minutes after a failure, on the
-  continuous clock, the page never reloaded; a page whose cookie expired all the same is sent by the origin to the
-  gateway's `/pi/forward`, which the window cancels and takes as its Pi lost (`PiConnection.loss`,
-  `PageNavigation.swift`): it asks for a new grant and signs in again at the route the forward names.
-- **Sign In to Radius…** (the menus, the menu bar item, the cover; `BrowserSignIn.swift`) opens no window of the app's,
-  as p2-mac's: the default Pi starts the sign-in the browser's way (`radius-login` with `{"way":"browser"}`,
-  `RadiusCommands.swift`) and answers Radius's authorize address (wire input: https, http only on the loopback), which
-  the app opens in the person's browser; Radius sends the browser back to the Pi's own callback, which finishes the
-  sign-in, and the switcher fills at the directory's next refresh (the app becoming active as the person comes back). A
-  sign-in that could not start (the default Pi not running or starting, an older one that refuses the browser's way or
-  answers a device code) shows an alert saying why. A second pick while one is under way starts another.
-- **The menus**: one SwiftUI view of the Pis (`PiMenuContent.swift`: a section per source, a line while it loads or
-  failed, each Pi by name and state, the Pis shared with the Radius account in a section of their own after its own,
-  "Shared with you"; Sign In to Radius… while the account is signed out, in the person's browser (above); no Radius
-  section while Radius does not offer Pi to the account or the default Pi has no Radius commands; a Pi the app cannot
-  show disabled, with a line saying so, its item's subtitle) in the switcher (`PiSwitcher.swift`: a toolbar menu after
-  the window buttons and Back and Forward and Home, the window's Pi checked; the page gets it as the region
-  `pi-switcher`, its titlebar area after it) and in the Dock's menu (`NSHostingMenu` from the delegate: a pick brings
-  forward a window showing the Pi, else opens one). ⌥ held as a Pi is picked opens it in a new window, read from the
-  pick's own event (`NSApp.currentEvent`). File › New Window ⌘N (`PiCommands.swift`) opens a window on the front
-  window's Pi. Which menu the view fills is a value of its own (`PiMenuContent.Menu`: the switcher, the Dock), which
-  says how a Pi's state shows (`PiMenuLabel.Look`). The switcher shows each Pi's dot (`PiStateDot.swift`) before its
-  name, solid and told by its colour: green while it runs, also while it starts (then pulsing in the switcher's label,
-  steady with Reduce Motion on and in the menu), amber while it does not answer, grey while it is stopped or unknown;
-  VoiceOver says its state's words, which tell starting from running. From macOS 27 AppKit hides a menu item's image
-  unless the item asks for it (`NSMenuItem.preferredImageVisibility`); the dot asks, through a label styled title and
-  icon (measured: without, no dot in any menu). The Dock's menu draws no item's image at all (measured, also asked for):
-  it shows each Pi's name alone, with its state as a line under it while it does not run ("Starting…", "Not running",
-  "Not answering"; none while it runs or its state is not known, nothing being known to say), and its state's words as
-  the item's help, which VoiceOver reads (a tooltip, also for a running Pi). A Pi the app cannot show runs (Radius knows
-  its page only while it is online): its line is the one saying so. The menu bar item's menu is AppKit's, its Pis rows
-  of their own ("The menu bar item").
-- **The cover** of a window waiting for a named Pi says what the directory says of it (`WindowCover.swift`): starting,
-  not running, not answering, no longer on this Mac; for a Radius Pi, that the default Pi is signed out of Radius, with
-  Sign In to Radius… (in the person's browser), that the Pi is offline, "Waiting for <name>…" while Radius does not know
-  its status, or that it isn't in the Radius account (the account answered without it, or no longer has Pi). The default
-  Pi's cover says where the app's start of it is, and so does a named Pi's once a start of it was asked; before, a
-  stopped named Pi's has Start Pi (a Debug build: the command that starts it, `pi-roam --pi dev`, and Copy).
+  被几个来源列出的一个 Pi 是一个 Pi,显示在第一个列出它的来源的分区里,按那个来源说的命名,它的路由依次是各来源的。它的状态是第一个来源的,除非那个来源说不清(unknown、不应答)而另一个看到它在运行:那它就是运行着(This Mac 问不到一个 Radius 视为 online 的 Pi)。This Mac 列为停着的 Pi 在 Radius 说 online 时保持停着:一个 Pi 不能既是又是,所以链接过期了,以 This Mac 的话为准;Radius offline 什么都不说明(远程访问关着时 Pi 离线运行)。This Mac 和 Radius 都知道的一个 Pi 是本地 Pi:账号自己的一个 Pi(在它的组织里,没有分享给它)带着一个 This Mac Pi 注册成的 server id 就合并进它,它保住它的名字和它的开关,它的 socket 是第一路由、Radius 是下一个,于是 Radius 分区里账号自己的 Pi 只是别的机器的(过期的 id 最坏把同一个 Pi 显示两次,直到它再运行);`pi(id)` 用它的 Radius 身份找到本地 Pi。光有 server id 不够:Radius 只在一个组织内保持唯一,所以从另一个组织分享给账号的一个 Pi 可能带着一个 This Mac Pi 在账号里注册成的 id;Pi 对任何别的 gateway、组织或账号做一个新 id(Radius 插件的 `remote.ts`),所以账号里带那个 id 自己的 Pi 就是同一个注册。This Mac 的列表不知道一个 Pi 注册在哪个组织(`radius-status` 只点名 server id),所以链接从 Radius 的列表做出:分享给账号的一个 Pi 从不是 This Mac 自己的,包括一个登录到另一个把这个分享给这个的账号的 This Mac Pi,它仍是一个自己的 Pi,经 Radius 到达,像一个分享给这个账号的 Pi。一个在本地 Pi 的 Radius 身份上的窗口(比如恢复的)取本地的那个,它的值被改写,于是它经 socket 打开,它的切换器、开始、遮罩和路由都是本地 Pi 的;直到 Radius 把那个身份列为账号自己的(第一次恢复在 Radius 回答之前),它像 Radius Pi 一样等。目录何时刷新是一张显式的状态表(`PiDirectoryState.swift`):启动的步骤结束(移进 Applications)之前什么都不做,然后所有来源一起;之后,应用变活跃、任何菜单打开(AppKit 只告诉它一个菜单开始跟踪了)、Dock 的菜单、应用自己的开始和一次询问结束(`RefreshPisAction`,在环境里:Pi 停止应答的窗口每次等待问一次)。每个来源一次一个运行,期间一个请求再跟一个;没有计时器。
+- **窗口**(`PiWindow.swift`):它的值,窗口的 UUID 和它 Pi 的身份,SwiftUI 在重新启动时恢复;它 Pi 的页面(`PiPage.swift`)为它切换到的每个 Pi 重做,前一个页面丢掉;它上次显示的每个 Pi 的路由记在内存里,回来时加载;它的标题是 Pi 的名字,藏在 bar 里。页面经 Pi 最佳路由的连接到达它的 Pi(`PiConnection.swift`:这台 Mac 的 Pi 用命令通道,账号的用 Radius)。应用打开的窗口(`OpenWindows.swift`,只有值)和 `openPi`(`OpenPiAction.swift`)在新窗口里打开一个 Pi,或把显示它的窗口带到前面。
+- **一个 Radius Pi** 经默认 Pi 在它的 Radius origin(`https://<label>.rdtun.com`)上打开,默认 Pi 持有账号的登录(`RadiusConnection.swift`);窗口的状态表是这台 Mac 上一个 Pi 的那张(`WindowState.swift`,不变)。它的 origin:先要账号的 Pi(`radius-pis`),因为 Radius 铸一个 grant、而那个 origin 离线时也把它换成一个 Pi(那样的页面会失败并止于后备界面),所以只有账号列为 `online` 的 Pi 才继续;然后一个 grant(`radius-open`,对 `/`:应用从不加载 grant 的路径;在 Pi 的组织里,除非那份列表说它是账号自己的,后者打开不带组织,因为更旧的 Pi 都不带,在目录列出它之前就恢复在一个分享 Pi 上的窗口也如此)被换掉——不带它的路径、像标签页自己的一次加载——换成那个 origin 的 view cookie(`ViewCookie.swift`:一个不留 cookie 的临时会话,204 带 `Set-Cookie`),应用把它放进 Pi 自己的数据存储,按它的 gateway、组织和 server id 作 key(`PiDataStore.swift`);grant 的 origin,https(http 只在 loopback,给替身),就是 Pi 的。它的登录:那个 origin 上 Pi Roam 的 `radius` 登录(`/_pi-roam/sign-in/radius/`),像所有者链接一样从 `/_pi-roam/signed-in` 发出(`PageSignIn.redeem`),登录像任何 Pi 一样被保留和复用:所有者,或在分享给账号的一个 Pi 上分享给它的那个人,Pi 在他们在那里有角色时按他们的 Radius 身份让他们登录(用一个分享的 Pi 在线检查过:它的 grant 换掉了,登录的 post 答了一个 token)。一个 offline 或 unknown 的 Pi、账号不列的一个(或现在登录着另一个账号)、没有 grant(登出、没提供 Pi、没有这样的 Pi、更旧的默认 Pi、默认 Pi 没运行)或一次被拒的交换,都是一个不应答的 Pi:窗口等着,退避(`PiWait`,页面模型的等待:每次询问是两个对 Radius 的请求),5 秒,然后每次翻倍直到一分钟,Pi 应答后从 5 秒重来;没人能看见窗口时(应用不活跃、或窗口最小化)它什么都不问,人转回它时(窗口变成 key、应用活跃、窗口从 Dock 回来)立刻问、从 5 秒重来。这台 Mac 上的 Pi 每秒都问,看不看到都问。为了页面的寿命,view cookie(12 小时)每 6 小时用一个新 grant 续,失败后 5 分钟,在连续的时钟上,页面从不重载;cookie 照样过期的页面被 origin 送到 gateway 的 `/pi/forward`,窗口取消它、当作它的 Pi 丢了(`PiConnection.loss`、`PageNavigation.swift`):它在 forward 点名的路由上要一个新 grant 并重新登录。
+- **Sign In to Radius…**(各菜单、菜单栏项、遮罩;`BrowserSignIn.swift`)不像 p2-mac 的:它不开应用自己的窗口,默认 Pi 以浏览器的方式开始登录(`radius-login` 带 `{"way":"browser"}`,`RadiusCommands.swift`)并应答 Radius 的 authorize 地址(wire input:https,http 只在 loopback),应用在人的浏览器里打开它;Radius 把浏览器送回 Pi 自己的回调,它完成登录,切换器在目录下次刷新时填满(人回来时应用变活跃)。一个开不了的登录(默认 Pi 没运行或在开始、更旧的那个拒绝浏览器方式或答一个 device code)显示一个说明原因的 alert。一个进行中的时候第二次挑会开始另一个。
+- **菜单们**:同一个 SwiftUI 视图显示这些 Pi(`PiMenuContent.swift`:每个来源一个分区、加载或失败时一行、每个 Pi 按名字和状态、分享给 Radius 账号的 Pi 在它自己的分区之后另占一个分区,"Shared with you";账号登出时 Sign In to Radius…,在人的浏览器里(上面);Radius 不向账号提供 Pi 或默认 Pi 没有 Radius 命令时没有 Radius 分区;应用显示不了的 Pi 禁用,带一行说明,作为它条目的 subtitle)在切换器里(`PiSwitcher.swift`:窗口按钮和 Back、Forward、Home 之后的一个 toolbar 菜单,窗口的 Pi 打勾;页面把它收到区域 `pi-switcher`,它的 titlebar 区域在其后)和 Dock 的菜单里(来自 delegate 的 `NSHostingMenu`:挑一个把显示该 Pi 的窗口带到前面,否则开一个)。挑一个 Pi 时按着 ⌥ 在新窗口打开它,从那次挑取自己的事件读(`NSApp.currentEvent`)。File › New Window ⌘N(`PiCommands.swift`)在最前窗口的 Pi 上开一个窗口。视图填哪个菜单是它自己的一个值(`PiMenuContent.Menu`:切换器、Dock),它决定 Pi 的状态怎么显示(`PiMenuLabel.Look`)。切换器在每个 Pi 的名字前显示它的点(`PiStateDot.swift`),实心、由颜色说明:运行时绿色,开始时也是(这时在切换器的标签里脉动,开了 Reduce Motion 和在菜单里时恒定),不应答时琥珀色,停着或 unknown 时灰色;VoiceOver 说出它状态的词,这些词能把正在开始和运行区分开。macOS 27 起 AppKit 藏起一个菜单项的图像,除非该项要它(`NSMenuItem.preferredImageVisibility`);这个点通过一个 title 和 icon 样式的 label 要它(量过:不要时任何菜单里都没有点)。Dock 的菜单根本不画任何条目的图像(量过,要了也没用):它只显示每个 Pi 的名字,没运行时它下面一行是它的状态("Starting…"、"Not running"、"Not answering";运行中或状态不知时没有,因为没什么可说),它状态的词作为条目的 help,VoiceOver 读它(tooltip,运行中的 Pi 也有)。应用显示不了的一个 Pi 在运行(Radius 只在它 online 时知道它的页面):它的那行就是说明的那个。菜单栏项的菜单是 AppKit 的,它的 Pi 是它们自己的行("菜单栏项")。
+- 等一个命名 Pi 的窗口的**遮罩**说目录对它的说法(`WindowCover.swift`):正在开始、没在运行、不应答、不在这台 Mac 上了;Radius Pi 则是默认 Pi 登出了 Radius,带 Sign In to Radius…(在人的浏览器里)、Pi 离线、Radius 不知道它状态时的 "Waiting for <name>…"、或它不在 Radius 账号里(账号回答时没有它、或不再有 Pi)。默认 Pi 的遮罩说应用对它的开始到哪一步了,命名 Pi 的被要过一次开始后也如此;在那之前,停着的命名 Pi 的有 Start Pi(Debug 构建:启动它的命令,`pi-roam --pi dev`,和 Copy)。
 
-## Links
+## 链接
 
-A shared Pi's page opens in the browser; the person may choose to open it in the app instead, through a deep link
-naming the Pi's id and the page's route. The app is a host: it never resolves the id, it asks the default Pi which Pi
-the id names and opens a fresh page of that Pi at the route (design:
-https://radius.earendil.com/artifact/01ma7cvk06epqb5yvrparh4jsq). A link either opens its Pi or nothing happens
-(owner).
+一个分享的 Pi 的页面在浏览器里打开;人可以选择改在应用里打开它,经一个点名 Pi 的 id 和页面路由的深链。应用是个宿主:它从不解析这个 id,而是问默认 Pi 这个 id 点名的是哪个 Pi,并在该路由上打开那个 Pi 的新页面(设计:https://radius.earendil.com/artifact/01ma7cvk06epqb5yvrparh4jsq)。一个链接要么打开它的 Pi,要么什么都不发生(owner)。
 
-- **What the person sees**: a link that names a Pi brings forward the window already showing that Pi, its page made
-  anew at the link's route, or opens a new window at it. Anything else opens no window and shows nothing (no alert, no
-  notice), as the link stays open in the browser's tab: Apple's HIG ("Alerts", "Best practices") asks to use alerts
-  sparingly and to avoid ones that only inform, and macOS brings the app forward before it sees the URL (Apple's
-  "Defining a custom URL scheme for your app": "the system launches your app, if necessary, and brings it to the
-  foreground"). With none of the app's windows on screen the app steps back (`NSApp.hide`: macOS activates the app
-  before it, the browser); with one on screen, Pi stays in front. What happened is logged (`pis`, "link: ").
-- **The costs accepted** (owner): a link to a Pi a window shows reloads that window's page, as a switch to another Pi
-  makes a page anew, so the page's unsaved state (a draft not sent, a scroll position) is lost; the app opens a Pi on
-  the default Pi's answer with no check of its own, so a link to a p2 Pi opens a window that cannot show its page; with
-  Pi's windows on screen, a link that opens nothing leaves Pi in front, not the browser; a launch by a link that opens
-  nothing leaves the app running with no window, in the Dock (a click there opens the default window, SwiftUI's own
-  reopen).
-- **The scheme** is the app's bundle identifier (`com.earendil.pi-roam`, the dev app's `com.earendil.pi-roam.dev`), so
-  each variant opens the links of its own scheme, declared in `App/Info.plist`'s `CFBundleURLTypes` as
-  `$(PRODUCT_BUNDLE_IDENTIFIER)` (role Editor; Xcode has no `INFOPLIST_KEY_` setting for it). `sign-app.sh` checks the
-  bundle id and Sparkle's keys only, so the key passes it as it is.
-- **The offer** (planned, not built yet): "Open in Pi" beside a shared Pi's link, made by the Radius shell or by the
-  radius plugin's page; either may offer the public app's scheme and the dev app's.
-- **The deep link**, the one URL form: `<bundle id>://open/<pi id>/<route>?<query>#<fragment>` (`DeepLink.swift`).
-  For example `com.earendil.pi-roam://open/01a27dfb-bc79-7167-abde-65baaf6a6e4f/at/w/ws?app=pi.coding.app` names the
-  Pi `01a27dfb-…` (a Radius server id) and the route `/at/w/ws?app=pi.coding.app`; `…://open/<id>` alone is the route
-  `/`, `…://open/<id>?app=x` the route `/?app=x`; a fragment is the route's. It names the Pi by its id, not by a link
-  to it (owner): the offer knows the Pi's id, while an address for it is a relay's own (a tunnel's host, which another
-  relay or a later address replaces), so the app reads no link and the default Pi needs no relay's address book to
-  answer. Read as a trust boundary, since any page or app may open it, its components as written (encoded): the scheme
-  the bundle id (in any case), the host `open`, no user and no port (the path right after the host, also no empty or
-  overflowing port), the first path segment the Pi's id (letters, digits, `.`, `_`, `-`, 1 to 128 characters, so
-  nothing percent-encoded), the rest of the path with the query and the fragment the route, as written, the whole URL
-  at most 8192 characters. The route must be a page's, its path's segments decoded as the default Pi's router decodes
-  them (`%2e` is `.`, `%5Fp4` is `_p4`): none starting `//`, no segment that does not decode (`%FF`) or decodes to a
-  `/`, `\` or NUL (which the router refuses), no `.` or `..` segment, and no first segment `_pi-roam` or `_p4`
-  (Pi Roam's own); the query and the fragment are the page's. The default Pi refuses the same, and the app checks them
-  at its own boundary. Anything else opens nothing.
-- **How it comes**: to the app's delegate, not to a window. SwiftUI routes an external URL only to a scene's window
-  and makes one when none takes it, which a link that opens nothing must not; so the window group takes no external
-  event (`handlesExternalEvents(matching: [])`, `App/PiApp.swift`), and the delegate's `application(_:open:)` (the
-  app's `@NSApplicationDelegateAdaptor`, for the app-level events SwiftUI does not cover) hands the URLs to the link
-  opener (`LinkOpener.swift`). It opens a Pi through SwiftUI's `openWindow`, as the menu bar item does
-  (`OpenPiAction`, `existingOrNew`, the background told first: back into the Dock and forward).
-- **When**: one queue, an `AsyncStream` of the URLs that one task drains, so links are handled one at a time in arrival
-  order and the latest wins; a link that failed once a later one had come is superseded and leaves the rest to that
-  one. A burst of links costs one wake-up per link. Each link waits on state the app has, never on a timer
-  (Observation's `Observations` over the models): the launch's end (the directory's table leaves `waiting` exactly
-  then), before which nothing acts, a URL that is no deep link neither; while the app's start of the default Pi checks,
-  copies, warms or starts (`LocalPiState`), the link waits; then the default Pi is asked on its socket, whatever the
-  start's end (`pi-look-up` with `{"pi": <the id>, "route": <the route>}` on its command channel, `PiLookUp.swift`,
-  as `radius-open` is run): one started in Terminal meanwhile answers, and the app never starts it for a link.
-- **The answers** (wire input; what each means: `apps/roam/docs/radius-sharing.md`, "Which Pi a link opens"): `pi`
-  (Radius listed that Pi for the account just now; the answer names the Pi only) opens that Pi at once at the link's
-  route, by the identity the Radius source lists (`Pi.ID.radius`), or the Pi of This Mac that registered as it where
-  the directory knows it so; a Pi that does not answer, its window says so (its cover). Every other answer
-  (`notClaimed`, also for a route that is no page's, another relay's, `unreachable`, `signedOut`), a default Pi that
-  does not run, still starts or has no such command, and an answer the app cannot read open nothing: their reason
-  (`LinkFailure.swift`, with the relay that answered or why the answer is unreadable) is logged, in one place.
-- **The route to the window**: `openWindow` takes only the window's value, a stored format (state restoration keeps
-  it), which a route should not enter: it would come back at every relaunch. So the link's page, its Pi and its
-  route, waits in the app's open windows under the window's id (`OpenWindows.link(of:)`, a `WindowLink` only that
-  window observes, gone with a window that closed first), and the window takes it once (`PiWindow.swift`), only while
-  it shows that Pi (or the local identity the Pi's Radius identity resolves to): one for a Pi the window switched away
-  from before taking it is dropped. A page not made yet loads the route first; a page there is made anew at it, as for
-  a switch to another Pi, the route handed to the new page as it is made (its identity: the Pi and the link's page),
-  never read from the window's remembered routes, which the page before writes as it goes. Switching back to that Pi
-  later loads the route the window last showed of it, not the link's. A window that then takes the same Pi's local
-  identity (the directory found it late) carries the route its page shows, else the one it remembers, to the page it
-  makes anew.
-- **Never** does a link start, stop, sign in or sign out anything by itself: it opens a window or nothing.
+- **人看到什么**:一个点名某个 Pi 的链接把已经显示那个 Pi 的窗口带到前面、它的页面在该链接的路由上重做,或在那个路由上开一个新窗口。别的什么都不开窗、什么都不显示(没有 alert、没有提示),因为链接留在浏览器的标签页里:Apple 的 HIG("Alerts"、"Best practices")要求少用 alert、避免只用来告知的,而 macOS 在应用看到 URL 之前就把它带到前面(Apple 的 "Defining a custom URL scheme for your app":"the system launches your app, if necessary, and brings it to the foreground")。应用的窗口都不在屏幕上时应用退到后面(`NSApp.hide`:macOS 在它之前先激活应用、浏览器);有窗口在屏上时,Pi 留在前面。发生了什么被记下来(`pis`, "link: ")。
+- **接受的代价**(owner):指向一个窗口正显示的 Pi 的链接重载那个窗口的页面,因为切到另一个 Pi 会重做页面,于是页面上未保存的状态(没发出的草稿、滚动位置)丢了;应用凭默认 Pi 的回答打开一个 Pi,自己没有检查,所以指向一个 p2 Pi 的链接开出一个显示不了它页面的窗口;Pi 的窗口在屏上时,什么都没开的链接让 Pi 留在前面而不是浏览器;经一个什么都没开的链接的启动让应用没有窗口地跑着,在 Dock 里(在那里点一下打开默认窗口,SwiftUI 自己的 reopen)。
+- **scheme**是应用的 bundle identifier(`com.earendil.pi-roam`,dev 应用的 `com.earendil.pi-roam.dev`),所以每个变体打开自己 scheme 的链接,在 `App/Info.plist` 的 `CFBundleURLTypes` 里声明为 `$(PRODUCT_BUNDLE_IDENTIFIER)`(role Editor;Xcode 没有它的 `INFOPLIST_KEY_` 设置)。`sign-app.sh` 只检查 bundle id 和 Sparkle 的 key,所以这个 key 原样通过。
+- **打开入口**(计划中,尚未构建):分享 Pi 链接旁的 "Open in Pi",由 Radius shell 或 radius 插件的页面做出;两者都可以提供公开应用的 scheme 和 dev 应用的。
+- **深链**,唯一的 URL 形式:`<bundle id>://open/<pi id>/<route>?<query>#<fragment>`(`DeepLink.swift`)。例如 `com.earendil.pi-roam://open/01a27dfb-bc79-7167-abde-65baaf6a6e4f/at/w/ws?app=pi.coding.app` 点名 Pi `01a27dfb-…`(一个 Radius server id)和路由 `/at/w/ws?app=pi.coding.app`;单独的 `…://open/<id>` 是路由 `/`,`…://open/<id>?app=x` 是路由 `/?app=x`;fragment 是路由的。它按 Pi 的 id 点名它,不是按指向它的链接(owner):入口知道 Pi 的 id,而它的地址是中继自己的(隧道的 host,会被另一个中继或后来的地址替换),所以应用不读链接、默认 Pi 回答也不需要中继的地址簿。当作信任边界读,因为任何页面或应用都可能打开它,它的各部分照写的算(编码后的):scheme 是 bundle id(不分大小写),host 是 `open`,没有 user、没有端口(host 后面直接是路径,也不许空端口或溢出端口),第一个路径段是 Pi 的 id(字母、数字、`.`、`_`、`-`,1 到 128 个字符,所以没有 percent-encoded 的东西),路径的其余部分连同 query 和 fragment 是路由,照写的算,整个 URL 至多 8192 个字符。路由必须是一个页面的,它路径的各段按默认 Pi 的 router 解码的方式解码(`%2e` 是 `.`,`%5Fp4` 是 `_p4`):没有以 `//` 开头的、没有解不出来的(`%FF`)或解成 `/`、`\` 或 NUL 的段(router 拒绝这些)、没有 `.` 或 `..` 段,第一段也不是 `_pi-roam` 或 `_p4`(Pi Roam 自己的);query 和 fragment 是页面的。默认 Pi 拒绝同样的,应用在自己的边界上检查它们。别的什么都不开。
+- **它怎么来**:到应用的 delegate,不是到窗口。SwiftUI 只把外部 URL 路由给一个 scene 的窗口,没有窗口接时它就做一个,而什么都没开的链接不该如此;所以窗口组不接受外部事件(`handlesExternalEvents(matching: [])`,`App/PiApp.swift`),delegate 的 `application(_:open:)`(应用的 `@NSApplicationDelegateAdaptor`,管 SwiftUI 不覆盖的应用级事件)把 URL 交给链接打开器(`LinkOpener.swift`)。它经 SwiftUI 的 `openWindow` 打开一个 Pi,像菜单栏项那样(`OpenPiAction`、`existingOrNew`,先告诉后台:回到 Dock 再带到前面)。
+- **何时**:一个队列,URL 的一个 `AsyncStream`,由一个任务排空,于是链接按到达顺序一次处理一个、最新的赢;一个失败过的链接在后面的来过之后就被取代,把剩下的留给那一个。一连串链接每个花一次唤醒。每个链接等应用已有的状态,从不等计时器(Observation 的 `Observations` 盖在这些模型上):启动的结束(目录的表恰好在那时离开 `waiting`),之前什么都不动,不是深链的 URL 也不动;应用的默认 Pi 开始在检查、复制、预热或开始时(`LocalPiState`),链接等着;然后不管开始的结果如何都在它的 socket 上问默认 Pi(它命令通道上的 `pi-look-up` 带 `{"pi": <the id>, "route": <the route>}`,`PiLookUp.swift`,像运行 `radius-open` 一样):期间在 Terminal 里开始的一个会回答,应用从不为链接启动它。
+- **回答**(wire input;各是什么意思:`apps/roam/docs/radius-sharing.md`, "Which Pi a link opens"):`pi`(Radius 刚刚为账号列出了那个 Pi;回答只点名 Pi)立刻在那个链接的路由上打开那个 Pi,按 Radius 来源列出的身份(`Pi.ID.radius`),或目录如此知道的、注册为它的 This Mac 的那个 Pi;不应答的 Pi,它的窗口说出来(它的遮罩)。其他每个回答(`notClaimed`,路由不是页面的、另一个中继的也算,`unreachable`、`signedOut`)、没在运行、还在开始、没有这个命令的默认 Pi,以及应用读不懂的回答什么都不开:它们的原因(`LinkFailure.swift`,带着应答的中继或回答读不懂的原因)被记下来,在一个地方。
+- **到窗口的路由**:`openWindow` 只收窗口的值,一个存下的格式(状态恢复留着它),路由不该进去:它每次重新启动都会回来。所以链接的页面、它的 Pi 和它的路由,在应用打开的窗口里按窗口的 id 等着(`OpenWindows.link(of:)`,一个只有那个窗口观察的 `WindowLink`,先关的窗口带走了它),窗口取它一次(`PiWindow.swift`),只在它显示那个 Pi 时(或那个 Pi 的 Radius 身份解析到的本地身份):窗口在取走之前切到别的 Pi 的一个被丢掉。还没做的页面先加载路由;那里的页面在它上面重做,像切到另一个 Pi 一样,路由在做新页面时交给它(它的身份:Pi 和链接的页面),从不从窗口记住的路由里读,前一个页面边走边写它们。之后切回那个 Pi 加载窗口上次为它显示的路由,不是链接的。一个随后取同一个 Pi 本地身份的窗口(目录晚找到了它)带着它页面显示的路由、否则带着它记得的那个,交给它重做的页面。
+- **绝不**有链接自己开始、停止、登录或登出任何东西:它开一个窗口,或者什么都不开。
 
-Measured on macOS 27.2.1 (a spike, then the UI tests): a plain `WindowGroup` opens a new window for every URL, also
-with one open. With `handlesExternalEvents(matching: [])` on it, a URL with a window open opens no second window, with
-none open makes none, and a launch by a URL opens none; the delegate gets each URL, at a launch before
-`applicationDidFinishLaunching`. An accessory app activated for a URL became a regular one (its Dock icon shown).
+在 macOS 27.2.1 上量过(先一个 spike 原型验证,然后 UI 测试):一个普通的 `WindowGroup` 为每个 URL 开一个新窗口,已有窗口开着时也是。它带上 `handlesExternalEvents(matching: [])` 后,有窗口开着时一个 URL 不开第二个窗口,没有开着时不做一个,经 URL 的启动也不开;delegate 拿到每个 URL,启动时在 `applicationDidFinishLaunching` 之前。一个为 URL 被激活的 accessory 应用变成了 regular 的(它的 Dock 图标显示出来)。
 
-Tested in PiKit: the deep link's form and its route checks (`DeepLinkTests`), the request and the answer's reading
-(`PiLookUpTests`), the flow over a stand-in default Pi with the app's side recorded (`LinkOpenerTests`: nothing acts
-before the launch's end, a resolved link opens its page at its route, every other opens nothing for its reason, a burst
-in arrival order, the superseded ones so said, an opener no one holds gone, each wait driven by the state it waits for),
-the link's page waiting for its window and taken only for its Pi (`OpenWindowsTests`), and in a real window
-(`PiWindowTests`), a new one loading the route first, one showing the page making it anew at the route (the route loaded
-first, the page before freed), switching back later loading the route last shown, one switched away before taking it
-dropping it, one taking its Pi's local identity late carrying the route. In the UI tests, a deep link of the built app's
-scheme naming a Pi id no relay knows, opened with Finder in front: with a window open it opens none and Pi stays in
-front; with none, and launching the app, it opens none and Pi steps back, Finder in front again, the launched app
-running on (`testALinkOfNoPi…`, `testALaunchByALinkOfNoPi…`); a link that resolves needs a Pi of a Radius account, which
-the UI tests' Pi Roam server has not. They open the URL with the app under test's bundle
-(`NSWorkspace.open(_:withApplicationAt:)`): by the scheme alone (`XCUIApplication.open`), Launch Services started a
-second instance of the app, in the person's home (measured); the launch's test then finds the app by its bundle
-(`XCUIApplication(url:)`), as an installed copy of the dev app may run beside it with the same bundle id.
+在 PiKit 里测过:深链的形式和它的路由检查(`DeepLinkTests`)、请求和回答的读取(`PiLookUpTests`)、经一个替身默认 Pi 的流程、记下应用一侧的行为(`LinkOpenerTests`:启动结束之前什么都不动,解析出的链接在它的路由上打开它的页面,其他每个为它的原因什么都不开,一串按到达顺序、被取代的被这么说,没人留着的打开器没了,每次等待由它等的状态驱动)、链接的页面等它的窗口并且只为它的 Pi 被取走(`OpenWindowsTests`),以及在真实窗口里(`PiWindowTests`):新窗口先加载路由,一个显示页面在它的路由上重做的窗口(路由先加载、前一个页面释放),之后切回加载上次显示的路由,一个在取走它之前切走的把它丢掉,一个晚取到它 Pi 本地身份的带着路由。UI 测试里,构建出的应用的 scheme 的一个深链点名一个没有中继认识的 Pi id,在 Finder 前置时打开:有窗口开着时它不开、Pi 留在前面;没有开着并启动应用时,它不开、Pi 退到后面,Finder 重新在前,启动的应用继续跑(`testALinkOfNoPi…`、`testALaunchByALinkOfNoPi…`);一个解析出的链接需要一个 Radius 账号的 Pi,UI 测试的 Pi Roam 服务器没有。它们用被测应用的 bundle 打开 URL(`NSWorkspace.open(_:withApplicationAt:)`):只按 scheme(`XCUIApplication.open`)时,Launch Services 在人的 home 里启动了应用的第二个实例(量过);启动的测试随后按它的 bundle 找应用(`XCUIApplication(url:)`),因为 dev 应用的一个已安装副本可能带着同一个 bundle id 在它旁边跑。
 
-## The menu bar item
+## 菜单栏项
 
-AppKit's status item and its menu (`MenuBarItem.swift`, ERNDL-1220), laid out as the Wi-Fi menu (owner, 2026-12-18),
-its button the Pi logo (`pi.logo`, the template symbol of Home in the bar), named "Pi Roam" for VoiceOver:
+AppKit 的 status item 和它的菜单(`MenuBarItem.swift`,ERNDL-1220),按 Wi-Fi 菜单的样子排(owner, 2026-12-18),它的按钮是 Pi logo(`pi.logo`,bar 里 Home 的 template symbol),给 VoiceOver 起的名字是 "Pi Roam":
 
 ```
 This Mac
@@ -776,296 +257,81 @@ Check for Updates…                       (with an updater; Restart to Update w
 Quit Pi Roam                    ⌘Q
 ```
 
-- **The Pis** are rows (`PiMenuRow.swift`), laid out as Wi-Fi's networks: one height for every row (32 pt, Wi-Fi's), the
-  Pi's name (a running Pi of This Mac's the one an owner gave it at Radius, if any: "Several Pis") where the menu's
-  titles start, using the row's whole width (checked on screen with long names), and at the trailing side, for a Pi of
-  This Mac, a switch, on while the Pi runs, starts or does not answer. No words of the state after the name (owner,
-  2026-12-18): while the app's start or stop runs, the switch is disabled, showing where it goes; the state is the row's
-  VoiceOver value and its help ("Starting", "Stopping", else the state's words). Only a Pi the app cannot show has a
-  line, saying why its row is disabled. A Pi that cannot open is a disabled item, its row greyed in AppKit's colour of a
-  disabled item's title (`disabledControlTextColor`; compared on screen on macOS 27: the same in light mode, within 4 %
-  in dark mode), highlighted and opened by no one and skipped by the arrow keys (measured): a Pi the app cannot show,
-  and a Radius Pi offline (stopped, with no switch), which VoiceOver calls offline. The Dock's menu, which has no
-  switches, keeps its line under the name ("Not running" too). A click on a row (on its name, not the switch's area), or
-  Return while it is highlighted, brings forward the window showing the Pi, else opens one, the app brought forward (a
-  click in the menu bar does not activate it) and back into the Dock from the background; ⌥ opens a new window; a Pi of
-  this Mac that does not run is switched on. The switch on starts the Pi as such a pick does, off stops it (`pi-roam
-  [--pi <name>] stop`), the choice remembered ("In the background"), and does nothing else: no window opens or comes
-  forward, the app is not activated, the Dock stays as it is, and the menu stays open, as Wi-Fi's does after its switch
-  (measured), the switch showing the change in place; a click anywhere else on a row, on another item or outside the
-  menu closes it, as AppKit's menus do. The switch's area, the switch and the space beside it, is no part of the row's
-  click: a click on a disabled switch opens nothing either; while the app's start or stop runs, the switch shows where
-  it goes and is disabled. A Debug build starts and stops no Pi: its switches are disabled, their help the command
-  (`pi-roam --pi dev`, `pi-roam --pi dev stop`). For VoiceOver a row is a button named after the Pi, its state the
-  value, and the switch a switch named after the Pi (`AXSwitch`; measured: a switch with its label hidden is a "toggle
-  button" to accessibility, so the row's is represented by one with its label).
-- **The default Pi's Radius account** (Radius sign-in is per Pi: other Pis sign in from their window's Settings →
-  Radius), read with `radius-status` as the default Pi comes up, as the app becomes active (the person coming back from
-  the browser) and as a menu opens (`RadiusAccountSignIn.swift`, its table `RadiusAccountSignInState.swift`): **Sign In
-  to Radius…** while it is signed out, a sign-in is under way or it must sign in again, else "Signed in to Radius ·
-  <organization>" (disabled; the organization alone, as p2-mac showed it), the account's Pis as rows and **Sign Out of
-  Radius**; Sign In disabled, not hidden, while the default Pi does not answer or has no Radius commands. Sign In is the
-  menus' (`BrowserSignIn.swift`, "Sign In to Radius…" above): the default Pi's sign-in in the person's browser, no
-  window of the app's. Sign Out runs `radius-logout` once confirmed (`SignOutAlert.swift`: it disconnects the Pi's
-  Radius models, machines and remote access).
-- **Check for Updates…** and **Restart to Update** ("Updates"), and **Allow Pi Roam to Open at Login…** while macOS
-  waits for the person's approval of the login item (they turned it off in System Settings › Login Items, which it
-  opens).
-- **Quit Pi Roam** ⌘Q, which asks as the app menu's Quit does ("In the background").
+- **这些 Pi**是行(`PiMenuRow.swift`),按 Wi-Fi 的网络的样子排:每行一个高度(32 pt,Wi-Fi 的),Pi 的名字(This Mac 上运行中的 Pi,有就是所有者在 Radius 给它的那个:"多个 Pi")放在菜单标题开始的地方,用满整行的宽度(长名字在屏幕上查过),trailing 一侧,This Mac 的 Pi 有一个开关,Pi 运行、开始或不应答时开着。名字后面没有状态的词(owner, 2026-12-18):应用的开始或停止运行时,开关禁用,显示它要去哪;状态是这一行的 VoiceOver value 和它的 help("Starting"、"Stopping",否则是状态的词)。只有应用显示不了的 Pi 有一行,说明它的行为什么禁用。打不开的 Pi 是一个禁用的条目,它的行用 AppKit 的禁用条目标题颜色灰掉(`disabledControlTextColor`;在 macOS 27 的屏幕上比过:亮色模式相同,暗色模式差 4 % 以内),没人高亮或打开它、方向键跳过它(量过):应用显示不了的 Pi,和离线的 Radius Pi(停着,没有开关),VoiceOver 叫它 offline。Dock 的菜单没有开关,名字下面留着它的一行("Not running" 也算)。点一行(点它的名字,不是开关的区域),或它高亮时按 Return,把显示该 Pi 的窗口带到前面,否则开一个,应用被带到前面(menu bar 里的一次点击不激活它)、从后台回到 Dock;⌥ 开一个新窗口;这台 Mac 上没在运行的 Pi 被打开。开着的开关像这样一次挑取一样开始 Pi,关掉的停掉它(`pi-roam [--pi <name>] stop`),选择被记住("在后台",见下),别的什么都不做:没有窗口打开或到前面,应用不激活,Dock 保持原样,菜单开着,像 Wi-Fi 的开关之后那样(量过),开关就地显示变化;行上别处、另一个条目上或菜单外的一次点击把它关掉,像 AppKit 的菜单。开关的区域——开关和它旁边的空间——不是行的点击的一部分:点一个禁用的开关也什么都不开;应用的开始或停止运行时,开关显示它要去哪并禁用。Debug 构建不开始也不停 Pi:它的开关禁用,它们的 help 是命令(`pi-roam --pi dev`、`pi-roam --pi dev stop`)。对 VoiceOver,一行是按 Pi 命名的按钮,它的状态是 value,开关是按 Pi 命名的 switch(`AXSwitch`;量过:藏起 label 的开关对 accessibility 是一个 "toggle button",所以行的那个用一个带 label 的代表)。
+- **默认 Pi 的 Radius 账号**(Radius 登录是按 Pi 的:其他 Pi 从它们窗口的 Settings → Radius 登录),在默认 Pi 起来时用 `radius-status` 读,应用变活跃时(人从浏览器回来)和菜单打开时也读(`RadiusAccountSignIn.swift`,它的表是 `RadiusAccountSignInState.swift`):登出、有登录在进行或需要再登录时 **Sign In to Radius…**,否则 "Signed in to Radius · <organization>"(禁用;只有组织,像 p2-mac 显示的),账号的 Pi 作为行,和 **Sign Out of Radius**;默认 Pi 不应答或没有 Radius 命令时 Sign In 禁用、不隐藏。Sign In 是菜单们的(`BrowserSignIn.swift`,上面的 "Sign In to Radius…"):在人的浏览器里做默认 Pi 的登录,不开应用的窗口。Sign Out 确认后运行 `radius-logout`(`SignOutAlert.swift`:它断开 Pi 的 Radius models、machines 和远程访问)。
+- **Check for Updates…** 和 **Restart to Update**("更新"),以及 macOS 等人批准登录项时的 **Allow Pi Roam to Open at Login…**(人在 System Settings › Login Items 里把它关了,它打开那里)。
+- **Quit Pi Roam** ⌘Q,像应用菜单的 Quit 一样问("在后台",见下)。
 
-Why AppKit: SwiftUI's menus cannot draw the switches. Measured on macOS 27: `MenuBarExtra` in the menu style and
-`NSHostingMenu` turn a switch-styled `Toggle` into a checked item with no view, and split a row's views into items of
-their own. So the menu is AppKit's, kept to one file that holds no state: it reads the app's models (the directory, the
-starts of this Mac's Pis, the Radius account, the updater, the background) under Observation's tracking and passes the
-person's picks on to them. The rows are SwiftUI views hosted as items' views (`NSMenuItem.view`), kept per Pi while the
-menu is built anew, as it opens (`menuNeedsUpdate`) and again while it is open whenever what it read changed. The other
-items are plain `NSMenuItem`s: `NSHostingMenu` rebuilds all its items on any change of what it shows and drops items it
-did not make (measured), so its items and the rows cannot share one menu. AppKit draws no highlight for a view item but
-tells the menu's delegate which item it highlights, by the pointer or the arrow keys (`menu(_:willHighlight:)`): the row
-draws the highlight itself (`MenuRowHighlight`), as Wi-Fi does: a light rounded fill with the text in its label colour
-(`secondarySystemFill`, the system fill nearest Wi-Fi's, compared on screen in light and dark mode: Wi-Fi's darkens by 6
-% in light mode and lightens by 12 % in dark mode, this one 8 % in both), where the menu's own items keep AppKit's
-accent highlight. AppKit says nothing of its menus' metrics, so the rows' are measured on screen (macOS 27): a standard
-item's title starts 16 pt from the menu's edge, its highlight 5 pt; Wi-Fi's rows are 32 pt high, their highlight's
-corners about 10 pt round. AppKit sends no action for Return on a view item (measured: the menu stays open) but makes
-the highlighted item's view the first responder when it accepts it and passes it the keys (measured), so the row's view
-opens its Pi on Return; the item's action is there for VoiceOver's press (`performActionForItem`). ⌥ is read from the
-pick's event, else from the keys held as it comes: a row's click is the view's, and the event the app sees may be
-another (measured: by the event alone ⌥-click opened no new window). The menu's opening refreshes the directory and
-reads the Radius account, as any menu's does: measured, the status item's menu posts
-`NSMenu.didBeginTrackingNotification` as it opens.
+为什么用 AppKit:SwiftUI 的菜单画不出开关。在 macOS 27 上量过:menu 样式的 `MenuBarExtra` 和 `NSHostingMenu` 把开关样式的 `Toggle` 变成一个打勾的、没有视图的条目,并把一行的视图拆成各自的条目。所以菜单是 AppKit 的,收在一个不持状态的文件里:它在 Observation 的跟踪下读应用的模型(目录、这台 Mac 的 Pi 的开始、Radius 账号、更新器、后台),把人的挑取传给它们。行是作为条目的视图托管的 SwiftUI 视图(`NSMenuItem.view`),按 Pi 保留,菜单在打开时重建(`menuNeedsUpdate`)、开着时它读的东西一变再重建。其他条目是普通的 `NSMenuItem`:`NSHostingMenu` 在它显示的东西任何变化时重建它全部条目、丢掉不是它做的(量过),所以它的条目和行不能共用一个菜单。AppKit 不为视图条目画高亮,但经指针或方向键告诉菜单的 delegate 它高亮哪个(`menu(_:willHighlight:)`):行自己画高亮(`MenuRowHighlight`),像 Wi-Fi:浅的圆角填充、文字用它 label 的颜色(`secondarySystemFill`,最接近 Wi-Fi 的系统填充,在亮色和暗色模式里屏幕上比过:Wi-Fi 的亮色模式暗 6 %、暗色模式亮 12 %,这个两者都 8 %),菜单自己的条目保留 AppKit 的强调色高亮。AppKit 不说它菜单的尺寸,所以行的尺寸在屏幕上量(macOS 27):标准条目的标题从菜单的边缘起 16 pt,高亮 5 pt;Wi-Fi 的行高 32 pt,高亮的角约 10 pt 圆。AppKit 不为视图条目上的 Return 发 action(量过:菜单开着),但在它接受键时把高亮条目的视图变成 first responder 并把键传给它(量过),所以行的视图在 Return 时打开它的 Pi;条目的 action 在那里给 VoiceOver 的按压(`performActionForItem`)。⌥ 从挑取的事件读,否则从它来时按住的键读:行的一次点击是视图的,应用看到的事件可能是另一个(量过:只凭事件 ⌥-click 没开新窗口)。菜单的打开刷新目录并读 Radius 账号,像任何菜单一样:量过,status item 的菜单在打开时 post `NSMenu.didBeginTrackingNotification`。
 
-The person decides whether the item is there: a ⌘-drag out of the menu bar removes it (`behavior = .removalAllowed`,
-AppKit then sets `isVisible` to false), **Show in Menu Bar** in the app menu brings it back. Both go through the user
-default `showsMenuBarItem` (on by default), which the item follows; `autosaveName` keeps its place. Every item is also
-elsewhere (HIG: the system may hide the item, people may remove it): the Pis in the switcher and the Dock's menu (a
-pick there switches a Pi on; off is `pi-roam [--pi <name>] stop` in Terminal, or Stop as the app quits), the sign-in in
-the default Pi's Settings → Radius, the rest in the app menu (`AppCommands.swift`, `UpdateCommands.swift`), whose Quit
-Pi Roam is the app's own (SwiftUI's has no Quit and Keep Windows to keep: measured).
+人决定这项在不在:⌘ 拖出菜单栏把它移除(`behavior = .removalAllowed`,AppKit 随后把 `isVisible` 设为 false),应用菜单里的 **Show in Menu Bar** 把它带回来。两者都走 user default `showsMenuBarItem`(默认开),这项跟随它;`autosaveName` 保住它的位置。每个项也都在别处(HIG:系统可能藏起它,人可能移除它):Pi 在切换器和 Dock 的菜单里(在那里挑一个把一个 Pi 打开;关是 Terminal 里的 `pi-roam [--pi <name>] stop`,或应用退出时的 Stop),登录在默认 Pi 的 Settings → Radius,其余在应用菜单(`AppCommands.swift`、`UpdateCommands.swift`),它的 Quit Pi Roam 是应用自己的(SwiftUI 的没有可留的 Quit and Keep Windows:量过)。
 
-## In the background
+## 在后台
 
-The Pis run while the person leaves them switched on (the switches of the menu bar item's rows, `LocalPis.swift`), and
-the app's windows closing and its quit leave them running. Each choice is remembered by the Pi's name
-(`pisSwitchedOn`): the default Pi is on until the person switches it off, any other Pi off until they switch it on (a
-pick that starts it switches it on). An explicit table (`BackgroundState.swift`, run by `Background.swift`) says what
-the app does when its last window closes and when the person quits, from whether any Pi of This Mac is on (runs,
-starts or does not answer, as the directory last saw it):
+人留着开的 Pi 一直运行(菜单栏项各行的开关,`LocalPis.swift`),应用的窗口关闭和它的退出不让它们停。每个选择按 Pi 的名字记住(`pisSwitchedOn`):默认 Pi 开着直到人关掉它,任何其他 Pi 关着直到人打开它(开始它的挑取把它打开)。一张显式的状态表(`BackgroundState.swift`,由 `Background.swift` 运行)说最后一个窗口关闭时和人退出时应用做什么,取决于 This Mac 是否有 Pi 开着(运行、开始或不应答,以目录上次看到的为准):
 
-- **None on:** closing the last window quits the app, and a quit just quits.
-- **Some on:** the app asks "Keep Pi servers running?" ("Your agents keep working, and you can reach your Pis from your
-  other devices.", Keep Running or Stop, and AppKit's "Don't ask again" checkbox) when the last window closes and when
-  the person quits (Quit Pi Roam, ⌘Q, in the app menu or in the menu bar item's); never for a quit they did
-  not choose there (the system's at logout, an update's restart, the move to Applications), which leaves the Pis
-  running. **Keep Running** leaves them on: a closed last window leaves the app running with no Dock icon (an
-  accessory app, the menu bar item its face), a quit quits. **Stop** stops every Pi of This Mac that runs (`pi-roam
-  [--pi <name>] stop`, all at once), then the app quits; it changes no switch, so the next launch starts the default Pi
-  again. The checkbox stops the asking (`askToKeepPiRunning`) and remembers the answer (`keepPiServersRunning`), which
-  then applies without asking; with the question stopped and no answer kept, the Pis keep running.
-- **Back from the background:** a window opening from the menu bar item, or the app opened again (the Dock, Finder,
-  Spotlight: `applicationShouldHandleReopen`), brings the Dock icon back first; a reopen with no window is SwiftUI's
-  own, which opens the default window (measured: back in the Dock, a window on the default Pi within 0.3 s). Measured:
-  its menus are in the menu bar again with the window.
-- **The launch** starts the default Pi unless the person left it switched off (its window then says it isn't running,
-  with Start Pi); a launch at login starts every Pi left switched on, opens no window and stays in the background, and
-  quits when no Pi is left switched on. A Debug build starts and stops no Pi.
-- **The login item** (`SMAppService.mainApp`): registered when the person answers Keep Running, unregistered when they
-  answer Stop (owner, 2026-12-17): the question is the consent, and the app never registers it unasked. At login the
-  app launches with no window and no Dock icon; the launch is told by its Apple event (`keyAELaunchedAsLogInItem`).
-  While the item is registered, macOS does not also reopen the app as one that ran at logout
-  (`disableRelaunchOnLogin`), a launch that would open the default window.
-- **The question** is an alert of its own after the window closed, not a sheet with Cancel on the closing window:
-  SwiftUI gives a window no say over its close (its `NSWindow`'s delegate is SwiftUI's own). It has no modal session
-  (`AlertWindow.swift`), so the app's work goes on while it is open.
-- **The launch window** is SwiftUI's own (the default window, or the windows it restored); at a launch by the login
-  item the app closes it as the launch ends and leaves the Dock (`closeWindows`, `.accessory`). Measured on macOS 27,
-  sampling the app's on-screen windows and activation policy every 2 ms from a launch with the login item's Apple event
-  (`NSWorkspace.OpenConfiguration.appleEvent`): no window ever on screen, the app regular (its Dock icon) for about
-  0.2 s; the same launch without the event shows its window from about 0.6 s. The app opening the launch window itself
-  instead (`.defaultLaunchBehavior(.suppressed)` and `openWindow` at the launch's end) cost the window the menus' keys
-  while its page had the focus: ⌘Q and ⌘N did nothing (measured). The menu bar item opens windows through the
-  `openWindow` the scenes hand the delegate as they are made (`WindowOpener`, a scene's `onChange(of:initial:)`, which
-  runs before the launch ends: measured): AppKit's item has no SwiftUI environment.
+- **都没开:**关掉最后的窗口就退出应用,quit 就只是 quit。
+- **有开着的:**最后的窗口关闭时、以及人退出时(Quit Pi Roam、⌘Q,在应用菜单或菜单栏项里),应用问 "Keep Pi servers running?"("Your agents keep working, and you can reach your Pis from your other devices.",Keep Running 或 Stop,加上 AppKit 的 "Don't ask again" 复选框);人没在那里选的退出从不问(logout 时系统的、更新的 restart、移进 Applications),它们让 Pi 留着运行。**Keep Running** 让它们留着:关掉的最后窗口让应用没有 Dock 图标地跑着(accessory 应用,菜单栏项是它的脸),quit 就 quit。**Stop** 停掉 This Mac 每个在运行的 Pi(`pi-roam [--pi <name>] stop`,一起),然后应用退出;它不改任何开关,所以下次启动又开默认 Pi。复选框停掉询问(`askToKeepPiRunning`)并记住答案(`keepPiServersRunning`),之后就照它执行、不再问;提问停了又没留答案时,Pi 留着运行。
+- **从后台回来:**从菜单栏项开窗口、或应用再被打开(Dock、Finder、Spotlight:`applicationShouldHandleReopen`),先把 Dock 图标带回来;没有窗口的 reopen 是 SwiftUI 自己的,打开默认窗口(量过:回到 Dock,0.3 秒内一个默认 Pi 的窗口)。量过:它的菜单们随窗口回到菜单栏。
+- **启动**开默认 Pi,除非人留着它关(那时它的窗口说它没在运行,带 Start Pi);登录时的启动打开每个留着开的 Pi,不开窗口、留在后台,没有 Pi 留着开时就退出。Debug 构建不开始也不停任何 Pi。
+- **登录项**(`SMAppService.mainApp`):人答 Keep Running 时注册,答 Stop 时取消注册(owner, 2026-12-17):那个提问就是同意,应用从不没问就注册它。登录时应用没有窗口、没有 Dock 图标地启动;启动由它的 Apple event 告知(`keyAELaunchedAsLogInItem`)。项注册期间,macOS 不再把它当作 logout 时运行过的应用 reopen(`disableRelaunchOnLogin`),那种启动会打开默认窗口。
+- **提问**是窗口关闭后它自己的 alert,不是关闭中窗口上带 Cancel 的 sheet:SwiftUI 不给窗口对它的关闭发言权(它的 `NSWindow` delegate 是 SwiftUI 自己的)。它没有模态会话(`AlertWindow.swift`),所以它开着时应用的工作继续。
+- **启动窗口**是 SwiftUI 自己的(默认窗口,或它恢复的窗口);登录项启动时应用在启动结束、离开 Dock 时关掉它(`closeWindows`,`.accessory`)。在 macOS 27 上量过,从一次带登录项 Apple event(`NSWorkspace.OpenConfiguration.appleEvent`)的启动起每 2 ms 采样应用的屏幕窗口和激活策略:窗口从不在屏上,应用 regular(它的 Dock 图标)约 0.2 秒;没有该事件的同样启动约 0.6 秒起显示它的窗口。应用自己打开启动窗口(`.defaultLaunchBehavior(.suppressed)` 加启动结束的 `openWindow`)代价是它的页面有焦点时窗口丢了菜单键:⌘Q 和 ⌘N 没反应(量过)。菜单栏项经 scenes 做好时交给 delegate 的 `openWindow` 开窗口(`WindowOpener`,scene 的 `onChange(of:initial:)`,在启动结束前运行:量过):AppKit 的条目没有 SwiftUI environment。
 
-The tests never register a login item: PiKit's run the table and the model on stand-in actions
-(`StandInBackground.swift`), the UI tests and `LaunchTests` launch the app with the question stopped
-(`-askToKeepPiRunning NO`, the arguments domain), and the one UI test that answers it answers Stop (a Debug build stops
-no Pi) and puts back the user defaults it wrote.
+测试从不注册登录项:PiKit 的运行在替身动作上跑表和模型(`StandInBackground.swift`),UI 测试和 `LaunchTests` 用停掉提问的方式启动应用(`-askToKeepPiRunning NO`,arguments 域),回答它的那一个 UI 测试答 Stop(Debug 构建不停 Pi)并把它写掉的 user defaults 放回去。
 
-## History: Back, Forward and Home
+## 历史记录:Back、Forward 和 Home
 
-The bar's first item, after the window buttons and before Home and the switcher, is Back and Forward, as Finder's and
-Safari's: one group of two buttons (`PageHistory.swift`, with the History menu; the mouse's side buttons:
-`SideButtons.swift`), always shown and disabled where there is nowhere to go. They move the window's page through its
-history inside its Pi, the person's Back that a browser's button gives, which Pi Roam's page already follows (an open
-sheet closes first): WebKit's back-forward list, one item at a time as WebKit's own Back, but only to a page of the Pi
-on its origin now (`PageRoute.isPage`, `PiWindowModel.step`, `go`). Every sign-in leaves `/_pi-roam/signed-in` in the
-list, which never says `ready`: Back stops there, as what lies behind is a sign-in before's (a Pi started again on
-another port, or a signed-out document that WebKit's back-forward cache would bring back still signed out). Only while
-the page is shown: covered (signing in, signed out, the fallback, a new document loading after a Back across documents)
-both are disabled. A window switched to another Pi starts its page, and its history, anew: Back never switches Pi.
+bar 的第一项,在窗口按钮之后、Home 和切换器之前,是 Back 和 Forward,像 Finder 的和 Safari 的:一组两个按钮(`PageHistory.swift`,带 History 菜单;鼠标的侧键:`SideButtons.swift`),总是显示,没处可去的地方禁用。它们让窗口的页面在它 Pi 里面沿历史移动,就是浏览器按钮给人的那个 Back,Pi Roam 的页面已经跟着它(开着的 sheet 先关):WebKit 的 back-forward list,一次一项、像 WebKit 自己的 Back,但只到 Pi 现在在其 origin 上的一个页面(`PageRoute.isPage`、`PiWindowModel.step`、`go`)。每次登录在 list 里留下 `/_pi-roam/signed-in`,它从不说 `ready`:Back 停在那里,因为后面躺着的是更早一次的登录(在另一个端口重开的 Pi,或 WebKit 的 back-forward cache 会原样带回登出状态的文档)。只在页面显示时:被遮住时(登录中、登出、后备界面、跨文档 Back 后加载的新文档)两个都禁用。切到另一个 Pi 的窗口重新开始它的页面和它的历史:Back 从不切 Pi。
 
-When they change: WebKit's list is read as it is, but `WebPage.backForwardList` tells no change and makes its items anew
-at each read (measured). So the window finds them again at each change of its state (a new document), of the page's
-address (a move the page makes inside the document, also one its bridge does not tell), and at each `route` the page
-tells: the app names the host bridge's capability `route`, sent at each change of the page's history entry once WebKit's
-list has it, so also a traversal (whose address may change before the list) and a move to an entry at the same address
-(Back off a sheet), which no address change tells. The window holds its page's model weakly (`WindowPage`,
-PiWindow.swift): the view graph keeps a strong one past a switch and a close, and the page before would stay.
+它们何时变:WebKit 的 list 照它读,但 `WebPage.backForwardList` 不告诉变化、每次读取重做它的条目(量过)。所以窗口在它状态的每次变化(新文档)、页面地址的每次变化(页面在文档内部的移动,包括它桥接不说的)、和页面告知的每个 `route` 时重新找它们:应用把宿主桥接的 capability 命名为 `route`,WebKit 的 list 有了它之后在页面历史条目每次变化时发送,所以也包括一次 traversal(它的地址可能在 list 之前变)和一次到同地址条目的移动(sheet 上的 Back),后者没有地址变化告知。窗口弱持有它页面的模型(`WindowPage`,`PiWindow.swift`):视图图在切换和关闭之后强留着一个,前一个页面会留着。
 
-- **Home in the bar**, right before the switcher (`HomeControl`, PageHistory.swift): the History menu's Home as a
-  button, always shown and disabled as that item is. Its image is the Pi logo, Elanor's monochrome mark (its logos
-  package, `sources/pi/mark-monochrome.svg`) as a custom symbol, `pi.logo` in PiKit's asset catalog
-  (`PiKit/Sources/Resources/Assets.xcassets`), so the bar tints it as the system's chevrons: the label colour, dimmed
-  while disabled, light or dark with the window. Its geometry is the mark's, unchanged; its size puts it 16 points tall
-  in the bar, each cell 4 points, so the pixel mark stays sharp (the symbol's file says how it was measured). macOS
-  draws it in one glass capsule with the switcher, as it groups adjacent toolbar items, and so it stays (owner,
-  2026-12-16; a fixed `ToolbarSpacer` in the navigation area would not part them anyway: measured).
-- **The History menu**, as Safari's: Home ⇧⌘H, Back ⌘[ and Forward ⌘] for the window in front. Home shows the Pi's home
-  (`/`), as a window switched to the Pi shows it, through the bridge's `navigate`: no reload, a new history entry. Its
-  keys are the menu's (SwiftUI's `keyboardShortcut`), which a page cannot keep: WebKit gives a key equivalent the main
-  menu has to the menu, never to the page (measured: a page calling `preventDefault` on every Command key never saw
-  ⌘[). Each item reads where the window in front can go as a focused value (`historyMoves(of:)`), not by observing the
-  page: a menu item observes only as its menu opens, and its key would act on the state it had then (⌘[ after Home did
-  nothing until the menu was opened).
-- **The mouse's side buttons** over the window and its full-screen bar, the fourth Back, the fifth Forward; the page no
-  longer gets them as its own mouse events. SwiftUI has no API for them and no menu item takes them: the app's look at
-  the events does (`SideButtons.swift`).
-- **The page keeps clear** of the group and of Home as of the switcher (`ToolbarControl.swift`): the regions
-  `back-forward` and `home`, the titlebar area after the last control.
-- No history menu on a long press yet: Pi Roam's documents are all titled "Pi Roam", so a list of them would say nothing.
+- **bar 里的 Home**,就在切换器前面(`HomeControl`,`PageHistory.swift`):History 菜单的 Home 做成一个按钮,总是显示、像那一项一样禁用。它的图是 Pi logo,Elanor 的单色标记(它的 logos package,`sources/pi/mark-monochrome.svg`)作为自定义 symbol,PiKit asset catalog 里的 `pi.logo`(`PiKit/Sources/Resources/Assets.xcassets`),所以 bar 像系统的 chevron 一样给它着色:label 的颜色,禁用时变暗,随窗口亮或暗。它的几何是标记的,不变;它的大小让它在 bar 里 16 点高,每格 4 点,像素标记保持清晰(symbol 的文件说明怎么量的)。macOS 把它和切换器画在一个玻璃胶囊里,像它分组相邻的 toolbar 条目,就这样(owner, 2026-12-16;navigation 区域里固定的 `ToolbarSpacer` 反正也分不开它们:量过)。
+- **History 菜单**,像 Safari 的:给最前窗口的 Home ⇧⌘H、Back ⌘[ 和 Forward ⌘]。Home 显示 Pi 的家(`/`),像切到该 Pi 的窗口显示它一样,经桥接的 `navigate`:不重载,一个新的历史条目。它的键是菜单的(SwiftUI 的 `keyboardShortcut`),页面留不住:WebKit 把主菜单有的 key equivalent 给菜单、从不给页面(量过:对每个 Command 键调 `preventDefault` 的页面从没见过 ⌘[)。每项把一个最前窗口能去哪读成一个 focused value(`historyMoves(of:)`),不是观察页面:菜单项只在它的菜单打开时观察,它的键会作用在它当时有的状态上(Home 之后的 ⌘[ 在菜单打开前没反应)。
+- **鼠标的侧键**在窗口和它的全屏 bar 上,第四个是 Back,第五个是 Forward;页面不再把它们当作自己的鼠标事件收到。SwiftUI 没有它们的 API,也没有菜单项接它们:应用看这些事件(`SideButtons.swift`)。
+- **页面让开**这组按钮和 Home,像对切换器一样(`ToolbarControl.swift`):区域 `back-forward` 和 `home`,最后一个控制件之后的 titlebar 区域。
+- 长按还没有历史菜单:Pi Roam 的文档全都题为 "Pi Roam",列出来什么也不会说。
 
-## Reload
+## 重新加载
 
-**View › Reload** (⌘R, `ReloadCommands.swift`) follows a browser's rule: it loads again what is shown, retries on an
-error screen, and never signs in or out. What it does is a fact of the window's state (`WindowState.reload`), not a
-new event, so the table shared with the Windows app stays as it is:
+**View › Reload**(⌘R,`ReloadCommands.swift`)按浏览器的规则:重载显示的东西,在错误屏上重试,登录和登出都不做。它做的是什么由窗口的状态的一个事实决定(`WindowState.reload`),不是新事件,所以与 Windows 应用共享的表保持原样:
 
-- **The page shown** (also during a navigation, also shown anyway): WebKit's reload of the current address, in the same
-  history entry. The table follows it as any navigation: the new document's commit covers the page until it says
-  `ready`. A sign-in instead would leave `/_pi-roam/signed-in` in the history, where Back stops.
-- **Covered on the way to the page** (`measuring`, `loading`, before and after the 8 s) **and the fallback**: the
-  cover's Reload, a sign-in with the kept sign-in, then the page's route.
-- **Waiting for the Pi**: the Pi is asked at once, as the cover's Reload; the window never starts it.
-- **Signed out, and while signing in** (`connecting`, `opening`, `checking`, `redeeming`): disabled. Signed out, the
-  cover offers Sign in, a browser's Reload of a sign-in page does not sign in either, and the table takes no commit
-  there (a reload in place would need a new shared row); signing in, the window is already asking.
+- **显示的页面**(导航期间也算,反正已显示的也算):WebKit 重载当前地址,在同一个历史条目里。表像跟任何导航一样跟它:新文档的 commit 遮住页面直到它说 `ready`。换成登录会在历史里留下 `/_pi-roam/signed-in`,Back 停在那里。
+- **去页面的路上被遮住时**(`measuring`、`loading`、8 秒前后)**和后备界面**:遮罩的 Reload,用保留的登录签入,然后是页面的路由。
+- **等 Pi 时**:立刻问 Pi,像遮罩的 Reload;窗口从不开始它。
+- **登出、登录中**(`connecting`、`opening`、`checking`、`redeeming`):禁用。登出时遮罩给 Sign in,浏览器对登录页的 Reload 也不登录,表在那里不收 commit(就地 reload 需要一条新的共享行);登录中,窗口已经在问了。
 
-The route and the sign-in are kept. ⌘R is the menu's, which a page cannot keep, as the History menu's keys; ⇧⌘R and ⌥⌘R
-go to the page (a browser has other commands there). A held ⌘R reloads once (the menu repeats a held key equivalent, and
-Reload skips the repeats): a repeat after the reload's commit would find the page covered and sign in. The Windows app
-needs nothing new: its F5 and Ctrl+R are WebView2's reload in place.
+路由和登录留着。⌘R 是菜单的,页面留不住,像 History 菜单的键;⇧⌘R 和 ⌥⌘R 给页面(浏览器在那里有别的命令)。按住的 ⌘R 重载一次(菜单重复按住的 key equivalent,Reload 跳过重复):reload 的 commit 之后的一次重复会发现页面被遮住并登录。Windows 应用不需要新东西:它的 F5 和 Ctrl+R 是 WebView2 的就地 reload。
 
-## Downloads
+## 下载
 
-The page downloads as a browser does (owner, 2026-12-16), into the person's Downloads folder without asking where, as
-Safari does by default: a link with `download` clicked in a frame on the Pi's origin (also one the page made and never
-put in its document, to a `blob:` or `data:` address: Pi Roam's picture viewers and its keys' export), and a navigation
-to an address of the Pi that answers a file to save (`Content-Disposition: attachment`) or one WebKit cannot show
-(`PageNavigation.swift`). A download another site's frame asks for is none; a file another site answers stays WebKit's.
+页面像浏览器一样下载(owner, 2026-12-16),进人的 Downloads 文件夹、不问在哪,像 Safari 默认那样:在 Pi 的 origin 上的 frame 里点一个带 `download` 的链接(也包括页面做了、从没放进它文档的、指向 `blob:` 或 `data:` 地址的:Pi Roam 的图片查看器和它的 key 导出),以及一次到 Pi 的某个地址的导航,它应答一个要保存的文件(`Content-Disposition: attachment`)或一个 WebKit 显示不了的(`PageNavigation.swift`)。别的站点 frame 要的下载不算;别的站点应答的文件归 WebKit。
 
-- **How** (`Downloads.swift`): SwiftUI's `WebPage` has no download API (the macOS 27.2 SDK), and its own navigation
-  delegate takes none of WebKit's downloads, which WebKit then cancels. The app finds the page's `WKWebView` in the
-  window, as it does for the keyboard and drags, and puts a delegate of its own in front of `WebPage`'s
-  (`Downloads.Taker`), which hands every call on to it through the runtime's forwarding and takes the two download
-  calls: WebKit then downloads as Safari does, the name the server, the link's `download` attribute or the address
-  gives, a `blob:` or `data:` link read by WebKit, the file quarantined as downloaded. It is put in front as the decider
-  decides a download (WebKit reads which calls a delegate answers when it is set), again in front of a delegate
-  `WebPage` set anew; with the web view in no window, a download is cancelled. Public API only, but it leans on
-  `WebPage` keeping its own delegate on the web view: once `WebPage` has a download API, it goes.
-- **Where**: one list for every window, newest first. A file goes into the Downloads folder under the name WebKit
-  suggests, made unique as Finder names a second file (`report 2.txt`); a download's progress is published on its file
-  for Finder while it runs, its end bounces the Dock's Downloads stack; what a stopped or failed one wrote is removed.
-- **The button** (`DownloadsList.swift`): at the trailing end of the window's bar, once the app has a download, the
-  page keeping clear of it (the region `downloads`, the titlebar area ending before it). It opens the list in a popover,
-  in one window at a time: a row per download with its icon, name and progress, size or end, Stop while it runs, Show
-  in Finder once it finished, a double click opening it; Clear takes the downloads that ended out of the list, never
-  their files.
-- **View › Show Downloads** (⌥⌘L, Safari's) opens the list in the window in front, and reads Hide Downloads while it is
-  open there. Disabled while the app has no download. A held ⌥⌘L opens or closes it once.
+- **怎么**(`Downloads.swift`):SwiftUI 的 `WebPage` 没有下载 API(macOS 27.2 SDK),它自己的 navigation delegate 不接 WebKit 的任何下载,WebKit 随后取消它们。应用在窗口里找到页面的 `WKWebView`,像它为键盘和拖动做的那样,把 `WebPage` 前面的一个自己的 delegate 放上去(`Downloads.Taker`),经 runtime 的转发把每个调用交给它、接住两个下载调用:WebKit 于是像 Safari 一样下载,名字由服务器、链接的 `download` 属性或地址给,`blob:` 或 `data:` 链接由 WebKit 读,文件像下载的那样被隔离。它在 decider 决定一次下载时被放在前面(WebKit 在设置时读一个 delegate 应哪些调用),在 `WebPage` 新设一个 delegate 后再放一次;web view 不在任何窗口里时,下载被取消。只用 public API,但它倚赖 `WebPage` 把它的 delegate 留在 web view 上:一旦 `WebPage` 有了下载 API,它就走。
+- **在哪**:每个窗口一个列表,最新的在前。文件进 Downloads 文件夹,用 WebKit 建议的名字,像 Finder 给第二个文件起名一样做到唯一(`report 2.txt`);下载的进度在它运行期间按它的文件发布给 Finder,结束时弹一下 Dock 的 Downloads stack;停下或失败的写出的东西被移除。
+- **按钮**(`DownloadsList.swift`):在窗口 bar 的 trailing 端,应用有了下载之后,页面让开它(区域 `downloads`,titlebar 区域在它之前结束)。它在一个 popover 里打开列表,一次一个窗口:每个下载一行,带它的图标、名字和进度,大小或结束,运行中 Stop,结束后 Show in Finder,双击打开它;Clear 把结束的下载从列表里拿走,从不动它们的文件。
+- **View › Show Downloads**(⌥⌘L,Safari 的)在最前的窗口里打开列表,开着时在那里读到 Hide Downloads。应用没有下载时禁用。按住的 ⌥⌘L 开或关它一次。
 
-## Known limits
+## 已知限制
 
-- A page switched away from ends with its requests to its Pi, each bounded: within 5 s. A silent Pi keeps a model and an
-  empty page that long; a Pi that answers its socket but not HTTP keeps its small sign-in page's process (about 30 MB)
-  that long. One waiting for another window's sign-in goes at once: the windows of a Pi share one sign-in in flight
-  (`SignInGroup.swift`); the page that posts it stays until its post ends.
-- A Pi picked in a menu starts when the directory last saw it stopped, not answering or unknown: one stopped in
-  Terminal since its last refresh opens on a cover with Start Pi. A switch turned off, and the Stop answer, stop the
-  Pi whoever started it (`pi-roam stop`, Terminal's `pi-roam start` too); the Stop answer stops the Pis on as the
-  directory last saw them, so one started in Terminal since its last refresh runs on.
-- The menu bar item's rows are measured to match AppKit's items and Wi-Fi's rows on macOS 27 (title inset, height,
-  highlight); AppKit gives no metrics to follow, so a later macOS that moves its items' titles leaves the rows where
-  they are.
-- The login launch is told by its Apple event (`keyAELaunchedAsLogInItem`), as Electron and Wails read it for
-  `SMAppService.mainApp`; not measured here (it needs a login). A launch at login closes every window SwiftUI opened,
-  also ones it restored from a quit that kept them. The Dock icon shows briefly as the app launches at login (about
-  0.2 s, measured), until the launch's end takes it away.
-- A Radius Pi's cover says only what the directory knew at its last refresh: one that came online shows once the
-  window's next ask (within a minute, at once as the person turns to the window) opens it.
-- The directory knows a Pi changed only at its refreshes (the app becoming active, a menu opening, its own start, a
-  window whose Pi stopped answering): a Pi started or stopped in Terminal while the app stays in front shows at the
-  next of them.
+- 切走的页面随它的请求一起结束到它的 Pi,每个都有界限:5 秒内。一个安静的 Pi 在这段时间留着一个模型和一个空页面;应答它 socket 而不答 HTTP 的 Pi 留着它小登录页的进程(约 30 MB)这段时间。等另一个窗口登录的一个立刻走:一个 Pi 的窗口共享一个进行中的登录(`SignInGroup.swift`);post 它的页面留到它的 post 结束。
+- 菜单里挑的一个 Pi 在目录上次看到它停着、不应答或 unknown 时开始:自上次刷新以来在 Terminal 里停掉的一个打开时带着 Start Pi 的遮罩。关掉的开关和 Stop 的回答,不管谁开始的都停掉 Pi(Terminal 里的 `pi-roam start` 也算);Stop 的回答按目录上次看到的停着开着的 Pi,所以自上次刷新以来在 Terminal 里开始的一个留着跑。
+- 菜单栏项的行是量过的,匹配 macOS 27 上 AppKit 的条目和 Wi-Fi 的行(标题内缩、高度、高亮);AppKit 不给尺寸可跟,所以后来挪动它条目标题的 macOS 把行留在原处。
+- 登录启动由它的 Apple event 告知(`keyAELaunchedAsLogInItem`),Electron 和 Wails 也为 `SMAppService.mainApp` 这样读;这里没量过(它需要一次登录)。登录时的启动关掉 SwiftUI 开的每个窗口,包括它从一次留它们的退出恢复的。Dock 图标在应用登录启动时短暂显示(约 0.2 秒,量过),直到启动的结束拿走它。
+- Radius Pi 的遮罩只说目录在它上次刷新时知道的:一个上线的要等窗口的下一次询问(一分钟内,人转向窗口时立刻)打开它。
+- 目录只在它的刷新时知道一个 Pi 变了(应用变活跃、菜单打开、它自己的开始、Pi 停止应答的窗口):应用在前面时而在 Terminal 里开始或停掉的 Pi,在它们其中的下一次时显示出来。
 
-- The app reaches a Pi whose socket path (`<data directory>/server.sock`) is at most 252 bytes, the longest a socket
-  address on macOS holds (`LocalSocket.swift`); Pi Roam binds a longer one through a short link, which the app does not
-  use (`packages/env/docs/paths.md`, "Short links for long socket paths"), and waits for that Pi as for none. A Pi in
-  `/Users/<user>/Library/Application Support/Pi/pis/<name>` stays within it while `<user>` and `<name>` take 197
-  bytes or fewer together.
-- The cover stays until the page says `ready` to the latest `hello` the app sent it (ERNDL-1474, the host bridge's
-  spec), showing the window's state as a debug line (`WindowState.swift`; with a loading indicator on the way to the
-  page), so the window never shows the page by itself when that never comes: a Pi without the host bridge plugin or
-  with one of another version, a server error page, a page whose bridge plugin was removed. After 8 s the cover offers
-  Reload and Show anyway (ERNDL-1185, "Recovery"). A crashed page is reloaded once and a lost Pi waited for once; a
-  second failure before a page is shown leaves the fallback on the cover, saying what happened, with Reload (and Show
-  anyway over a document of the Pi). Its look and its words are proposals until ERNDL-1213.
-- The window drags only from the parts of the top bar the page marks for dragging (`--app-region: drag`, as CSS
-  `app-region` in Chromium; Pi Roam's top bar marks its own) and only once the page answered that there is no control
-  there (it is asked as the pointer moves, and answers within a frame): a press right as the pointer arrives goes to the
-  page, and the window does not move. The answer is a frame and its way to the app old: a control the page paints in
-  that time under a resting pointer can lose a press to a drag. While the page is covered, the whole bar drags the
-  window.
-- The toolbar's flexible space, which makes the bar 52 points tall, takes right-clicks across the middle of the bar:
-  the page gets no context menu there.
-- A navigation the page starts right after a download's click (a second download among them) replaces the download
-  if WebKit has not decided it yet, as it replaces any navigation's: a page saves one file per click.
-- In full screen, the bar's window lies over the page's top bar: the app passes its presses
-  and scrolls on to the page, but neither the pointer's moves (WebKit drops a move made for its window while another
-  window is under the pointer), so the page's top bar shows no hover, tooltip or cursor of its own there, nor gestures
-  (a pinch, a rotation, a swipe), which AppKit makes for no window of the app's choosing.
-- A link received while the app moves itself to Applications is lost with the relaunch.
+- 应用够得着 socket 路径(`<data directory>/server.sock`)至多 252 字节的 Pi,macOS 上 socket 地址能放的最长(`LocalSocket.swift`);Pi Roam 经短链接绑一个更长的,应用不用它(`packages/env/docs/paths.md`, "Short links for long socket paths"),并像等谁一样等那个 Pi。在 `/Users/<user>/Library/Application Support/Pi/pis/<name>` 的 Pi 在 `<user>` 和 `<name>` 加起来至多 197 字节时留在它之内。
+- 遮罩留到页面对应用发给它的最新 `hello` 说 `ready`(ERNDL-1474,宿主桥接的规格),把窗口的状态显示为一行调试信息(`WindowState.swift`;去页面的路上带一个加载指示器),所以那始终不来时窗口从不自己显示页面:没有 host bridge 插件或带着另一个版本的 Pi、服务器错误页、桥接插件被移除的页面。8 秒后遮罩给出 Reload 和 Show anyway(ERNDL-1185, "Recovery")。崩溃的页面重载一次,丢掉的 Pi 等一次;页面显示前的第二次失败把后备界面留在遮罩上,说明发生了什么,带 Reload(Pi 的文档在时还有 Show anyway)。它的样子和它的词在 ERNDL-1213 之前是提议。
+- 窗口只从页面标记为可拖动的顶栏部分拖动(`--app-region: drag`,像 Chromium 里的 CSS `app-region`;Pi Roam 的顶栏标记它自己的),且只在页面答复那里没有控制件之后(指针移动时问它,它在一帧内答):指针刚到就落下的一次按压给页面,窗口不动。答复是一帧旧、到应用的路也旧:那段时间里页面在静止指针下画的一个控制件可能把一次按压丢给拖动。页面被遮住时,整个 bar 拖窗口。
+- toolbar 的弹性空间,把 bar 弄成 52 点高,在 bar 中部接收右键点击:页面在那里拿不到 context menu。
+- 页面在下载点击后立刻开始的导航(其中第二个下载)在 WebKit 还没决定它时替换掉那个下载,像它替换任何导航一样:一个页面每次点击存一个文件。
+- 全屏时,bar 的窗口躺在页面顶栏上面:应用把它的按压和滚动传给页面,但指针的移动不传(WebKit 丢掉为它的窗口做的、另一个窗口在指针下时的移动),所以页面的顶栏在那里不显示它自己的 hover、tooltip 或光标,也没有手势(捏合、旋转、滑动),AppKit 不为应用的任何选定窗口做它们。
+- 应用把自己移进 Applications 时收到的链接随 relaunch 丢掉。
 
-## How it is built
+## 它是如何构成的
 
-- `PiKit/`: a Swift package with all the code, its strings and its unit tests, one target (`PiKit`, its files in
-  `Sources/`) and its tests (`PiKitTests`, in `Tests/`). Its files are in one level of folders by area: `Window/` (the
-  window, its chrome and full screen), `Page/` (the web page: bridge, navigation, sign-in), `Pi/` (which Pi, its runtime
-  copy, starting it, talking to it) and `Installation/` (the app's own copy: the move to Applications, the updates),
-  with `PiAppDelegate.swift`, the loggers (`Logger+Pi.swift`) and what the app's parts observe (`Observers.swift`) at
-  the root. The tests mirror the areas, plus `Support/` (helpers several test files share) and `Scripts/` (tests of
-  `scripts/`). The files that need no UI (`SafeAreas.swift`, `WindowState.swift`, `HostBridgeWire.swift`,
-  `BridgeOutbox.swift`, `PagePointer.swift`, `PageRoute.swift`, `PageSignIn.swift`, `ChildProcess.swift`,
-  `CommandChannel.swift`, `LocalSocket.swift`, `LocalPiState.swift`, `RadiusAccountSignInState.swift`,
-  `BackgroundState.swift`, `LoginEnvironment.swift`, `Pi.swift`, `PiConnection.swift`, `PiDataStore.swift`,
-  `PiDirectoryState.swift`, `Quarantine.swift`, `AppName.swift`, `RadiusCommands.swift`, `RadiusConnection.swift`,
-  `DeepLink.swift`, `LinkFailure.swift`, `PiLookUp.swift`, `Runtime.swift`, `AppLocation.swift`, `Relaunch.swift`,
-  `UpdateMachine.swift`, `Logger+Pi.swift`) import no AppKit, WebKit, SwiftUI or Sparkle and stay nonisolated, a rule
-  reviews hold. Two import no UI either but are `@MainActor`, the window's actor: `PageModel.swift` (the window's table
-  run over a `PageView`: what the window does, testable without WebKit) and `SignInGroup.swift` (a Pi's windows signing
-  in); their run's tasks call back into them, which a nonisolated class could not. `PageHost.swift` is the WebKit side
-  of the page (the `WebPage`, its navigations mapped to `PageModel`'s events), and `PiWindowModel.swift` composes the
-  two and follows the window. The window's states (`WindowState.swift`) are ERNDL-1474's "The window's states" with
-  ERNDL-1185's recovery, shared with the Windows app and checked against the traces of
-  `apps/roam/plugins/host-bridge/spec/reference-window.ts`; the bridge's wire format is
-  `apps/roam/plugins/host-bridge/spec/schemas.ts`, and the unit tests load its conformance cases from
-  `apps/roam/plugins/host-bridge/spec/fixture/`, run through `PageModel`. Each file says what it is for in its first
-  comment.
-- `Pi.xcodeproj`: a thin project with the app target (`App/`: the entry point, the icon and the asset catalog), the
-  UI tests (`UITests/`) and the packaged app's tests (`AppTests/`). Swift Package Manager alone builds no app bundle
-  and runs no UI tests. Its build settings are all in `Config/*.xcconfig`, its folders are synchronized with the disk,
-  so adding a file never changes the project file.
-- The bundle identifier is the variant's ("Variants"): `com.earendil.pi-roam.dev` for every local build, so it never
-  collides with an installed public app (`com.earendil.pi-roam`) nor with p2's (`com.earendil.pi`).
-- Over a full-screen window the bar with the window buttons stays see-through: the page keeps its top bar in the bar's
-  row, the app passes the clicks and scrolls there on to the page (`FullScreenClickForwarder.swift`); hiding the bar's
-  background is the one use of a macOS internal, a view's class name (`FullScreenBackground.swift`).
+- `PiKit/`:一个 Swift package,带着全部代码、它的字符串和它的单元测试,一个 target(`PiKit`,它的文件在 `Sources/`)和它的测试(`PiKitTests`,在 `Tests/`)。它的文件按区域在一层文件夹里:`Window/`(窗口、它的 chrome 和全屏)、`Page/`(网页:桥接、导航、登录)、`Pi/`(哪个 Pi、它的运行时副本、开始它、跟它说话)和 `Installation/`(应用自己的副本:移进 Applications、更新),根上是 `PiAppDelegate.swift`、logger(`Logger+Pi.swift`)和应用各部分观察的东西(`Observers.swift`)。测试镜像这些区域,加上 `Support/`(几个测试文件共享的 helper)和 `Scripts/`(`scripts/` 的测试)。不需要 UI 的文件(`SafeAreas.swift`、`WindowState.swift`、`HostBridgeWire.swift`、`BridgeOutbox.swift`、`PagePointer.swift`、`PageRoute.swift`、`PageSignIn.swift`、`ChildProcess.swift`、`CommandChannel.swift`、`LocalSocket.swift`、`LocalPiState.swift`、`RadiusAccountSignInState.swift`、`BackgroundState.swift`、`LoginEnvironment.swift`、`Pi.swift`、`PiConnection.swift`、`PiDataStore.swift`、`PiDirectoryState.swift`、`Quarantine.swift`、`AppName.swift`、`RadiusCommands.swift`、`RadiusConnection.swift`、`DeepLink.swift`、`LinkFailure.swift`、`PiLookUp.swift`、`Runtime.swift`、`AppLocation.swift`、`Relaunch.swift`、`UpdateMachine.swift`、`Logger+Pi.swift`)不 import AppKit、WebKit、SwiftUI 或 Sparkle,保持 nonisolated,评审守着的一条规则。两个也不 import UI 但是 `@MainActor`、窗口的 actor:`PageModel.swift`(窗口的表跑在一个 `PageView` 上:窗口做什么,没有 WebKit 也能测)和 `SignInGroup.swift`(一个 Pi 的窗口登录);它们跑的任务回调进它们,nonisolated 的类做不到。`PageHost.swift` 是页面的 WebKit 一侧(`WebPage`、它的导航映射到 `PageModel` 的事件),`PiWindowModel.swift` 把两者合起来并跟着窗口。窗口的状态(`WindowState.swift`)是 ERNDL-1474 的 "The window's states" 加上 ERNDL-1185 的恢复,与 Windows 应用共享,对着 `apps/roam/plugins/host-bridge/spec/reference-window.ts` 的轨迹检查过;桥接的 wire format 是 `apps/roam/plugins/host-bridge/spec/schemas.ts`,单元测试从 `apps/roam/plugins/host-bridge/spec/fixture/` 加载它的一致性用例,经 `PageModel` 跑。每个文件的第一条注释说它是干什么的。
+- `Pi.xcodeproj`:一个薄项目,带着应用 target(`App/`:入口点、图标和 asset catalog)、UI 测试(`UITests/`)和打包应用的测试(`AppTests/`)。单靠 Swift Package Manager 构建不出 app bundle、也跑不了 UI 测试。它的 build settings 全在 `Config/*.xcconfig`,它的文件夹与磁盘同步,所以加一个文件从不改项目文件。
+- bundle identifier 是变体的("变体"):每个本地构建都是 `com.earendil.pi-roam.dev`,所以它从不与已安装的公开应用(`com.earendil.pi-roam`)或 p2 的(`com.earendil.pi`)冲突。
+- 全屏窗口上,带窗口按钮的 bar 保持透明:页面把它的顶栏留在 bar 的那一行,应用把那里的点击和滚动传给页面(`FullScreenClickForwarder.swift`);藏起 bar 的背景是一个 macOS internal 的唯一用法,一个视图的类名(`FullScreenBackground.swift`)。

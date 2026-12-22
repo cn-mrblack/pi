@@ -1,59 +1,61 @@
 # Pi evals
 
-Behavioral evals for Pi's coding agent, built with `vitest-evals`.
+[English](README.en.md) | [简体中文](README.md)
 
-## File conventions
+Pi 编码代理的行为评测(behavioral eval),用 `vitest-evals` 构建。
 
-Eval definitions are flat under `evals/`:
+## 文件约定
 
-- `*.docs.eval.ts` is a documentation-lift eval. `eval:docs` runs each case in isolated `without_docs` and `with_docs` containers and reports lift.
-- Other `*.eval.ts` files are host evals. `eval:host` runs the smoke suite; `eval:audit` runs the documentation audit. They are ordinary vitest-evals suites, not paired comparisons.
+评测定义平铺在 `evals/` 下:
 
-Runner code lives in `src/`:
+- `*.docs.eval.ts` 是文档增益(documentation-lift)评测。`eval:docs` 在互相隔离的 `without_docs` 和 `with_docs` 容器里各运行一个用例,并报告增益。
+- 其他 `*.eval.ts` 文件是宿主评测(host eval)。`eval:host` 运行冒烟套件;`eval:audit` 运行文档审计。它们是普通的 vitest-evals 套件,不是成对比较。
 
-- `cli.ts` orchestrates a comparison
-- `docker.ts` builds the two images, discovers cases, and runs one isolated arm
-- `plan.ts` expands cases into `(case, variant, repetition)` tasks
-- `report.ts` reads Vitest JSON, pairs arms, and computes lift
-- `harness.ts` is the vitest-evals adapter
+运行器代码在 `src/`:
 
-Eval suites and their fixtures live under `evals/`. Image build files live in `docker/`.
+- `cli.ts` 统筹一次比较
+- `docker.ts` 构建两个镜像、发现用例,并运行一个隔离的臂(arm)
+- `plan.ts` 把用例展开成 `(case, variant, repetition)` 任务
+- `report.ts` 读取 Vitest JSON,给臂配对,并计算增益
+- `harness.ts` 是 vitest-evals 适配器
 
-## Run evals
+评测套件及其 fixture 在 `evals/` 下。镜像构建文件在 `docker/`。
 
-The host smoke eval, on-demand documentation audit, and documentation-lift evals need `PI_PROVIDER` and `PI_MODEL`.
+## 运行评测
+
+宿主冒烟评测、按需的文档审计和文档增益评测需要 `PI_PROVIDER` 和 `PI_MODEL`。
 
 ```bash
 PI_PROVIDER=openai-codex PI_MODEL=gpt-5.6-sol npm run eval -w packages/evals
 ```
 
-That runs the host smoke eval, then the documentation comparison. The documentation audit remains explicit because it scans every documentation page. Extra CLI flags after `--` go to `eval:docs` only.
+这会先运行宿主冒烟评测,再运行文档比较。文档审计保持显式触发,因为它会扫描每一个文档页面。`--` 之后的额外 CLI 参数只传给 `eval:docs`。
 
-Host smoke only:
+只跑宿主冒烟:
 
 ```bash
 PI_PROVIDER=openai-codex PI_MODEL=gpt-5.6-sol npm run eval:host -w packages/evals
 ```
 
-Documentation audit:
+文档审计:
 
 ```bash
 PI_PROVIDER=openai-codex PI_MODEL=gpt-5.6-sol \
   npm run eval:audit -w packages/evals
 ```
 
-## Compare tool loadouts
+## 比较工具配置
 
-`evals/codemode-tools.eval.ts` runs one task in two loadouts: codemode with `api()`, and `tool_search`. The task needs more than each tool's first sentence (invoices are paged, accounts are addressed by slug, amounts are integer cents) among eleven namespaces of tools that do not matter. Both loadouts get the same tools and a list of the namespaces. A third variant runs codemode with the paging and slug contract in the parameters' descriptions instead of the tool's. Each run reports correctness and the usage of the session; read them from Vitest's JSON report:
+`evals/codemode-tools.eval.ts` 用两种工具组合(loadout)运行同一个任务:带 `api()` 的 codemode,和 `tool_search`。这个任务需要的信息超出每个工具第一句话给出的内容(发票是分页的,账号用 slug 寻址,金额是整数美分),十一个命名空间的工具与任务无关。两种组合拿到相同的工具和一份命名空间列表。第三种变体把分页和 slug 约定写进参数的描述,而不是工具的描述。每次运行报告正确性和会话用量;从 Vitest 的 JSON 报告中读取:
 
 ```bash
 PI_PROVIDER=anthropic PI_MODEL=claude-opus-5-5 npx vitest run --config vitest.evals.config.ts --project host \
   evals/codemode-tools.eval.ts --reporter=json --outputFile=/tmp/loadouts.json
 ```
 
-## Run documentation comparisons
+## 运行文档比较
 
-From the repository root:
+从仓库根目录:
 
 ```bash
 npm run eval:docs -w packages/evals -- \
@@ -61,9 +63,9 @@ npm run eval:docs -w packages/evals -- \
   --model gpt-5.6-sol
 ```
 
-`PI_PROVIDER` and `PI_MODEL` provide the same defaults. Both values are required.
+`PI_PROVIDER` 和 `PI_MODEL` 提供相同的默认值。两个值都必填。
 
-The default is one run per variant. Increase repetitions explicitly when measuring stability:
+默认每个变体运行一次。测量稳定性时显式增加重复次数:
 
 ```bash
 npm run eval:docs -w packages/evals -- \
@@ -71,53 +73,53 @@ npm run eval:docs -w packages/evals -- \
   --runs-per-variant 5
 ```
 
-`PI_EVAL_RUNS_PER_VARIANT=5` is equivalent. Vitest filters are applied during discovery:
+`PI_EVAL_RUNS_PER_VARIANT=5` 等价。Vitest 过滤器在发现阶段应用:
 
 ```bash
 npm run eval:docs -w packages/evals -- -t "adds the model"
 ```
 
-The runner:
+运行器:
 
-1. Mounts the repository ephemerally for a Docker build, packs the current workspace packages using the repository's consumer-install machinery, then creates separate `without_docs` and `with_docs` images from the staged runtime.
-2. Discovers the selected cases in both images and requires identical cohorts.
-3. Plans every `(case, variant, model, runNumber)` arm before execution.
-4. Runs each arm in a fresh container. A failed or missing arm is recorded and the planned cohort continues.
-5. Reads native Vitest JSON through `@vitest-evals/core/node` when a report exists.
-6. Pairs exact arms and writes the comparison report. Blocked pairs withhold headline lift; the process exits nonzero.
+1. 为 Docker 构建临时挂载仓库,用仓库的消费者安装机制打包当前 workspace 包,然后从暂存的运行时分别创建 `without_docs` 和 `with_docs` 镜像。
+2. 在两个镜像里发现选中的用例,并要求两边的队列一致。
+3. 在执行前为每个 `(case, variant, model, runNumber)` 臂做好计划。
+4. 每个臂在全新容器里运行。失败或缺失的臂会被记录,计划的队列继续。
+5. 报告存在时,通过 `@vitest-evals/core/node` 读取原生 Vitest JSON。
+6. 把精确对应的臂配对并写出比较报告。被阻塞的配对不给出总体增益;进程以非零码退出。
 
-Repetition order alternates by run number to reduce order bias.
+重复顺序按运行号交替,以减少顺序偏差。
 
-## Documentation variants
+## 文档变体
 
-`without_docs` omits the coding-agent `README.md`, `CHANGELOG.md`, `docs/`, and `examples/`, then removes the Pi documentation-routing section from the default system prompt.
+`without_docs` 去掉编码代理的 `README.md`、`CHANGELOG.md`、`docs/` 和 `examples/`,再从默认系统提示词中删去 Pi 的文档路由段落。
 
-`with_docs` includes those files and uses the unchanged default prompt.
+`with_docs` 包含这些文件,使用未改动的默认提示词。
 
-Both variants install the same local workspace tarballs. Existing npm overrides ensure coding-agent's internal Pi dependencies also come from the current repository rather than the registry. Documentation and source files from internal dependency packages are removed symmetrically so they cannot act as alternate instructions. Startup validates the image allowlist and verifies that the installed coding-agent package resolves from `dist/`. Eval definitions, evaluator helpers, fixtures, and Vitest configuration are root-owned and unreadable after the harness permanently drops to an unprivileged UID. Each run receives a new home, agent directory, workspace, session directory, and container filesystem.
+两种变体安装相同的本地 workspace tarball。已有的 npm overrides 确保编码代理内部的 Pi 依赖也来自当前仓库而不是 registry。内部依赖包里的文档和源文件对称地移除,使它们不能充当替代指令。启动时校验镜像允许列表,并验证已安装的编码代理包从 `dist/` 解析。评测定义、评测器辅助代码、fixture 和 Vitest 配置归 root 所有,在 harness 永久降权到非特权 UID 之后不可读。每次运行得到新的 home、agent 目录、workspace、会话目录和容器文件系统。
 
-Documentation evals allow only `read`, `write`, `edit`, `grep`, `find`, and `ls` by default. They do not expose shell or web-search tools. Provider traffic still requires container network access, so Docker alone cannot prove that arbitrary code written by an agent never uses the network.
+文档评测默认只允许 `read`、`write`、`edit`、`grep`、`find` 和 `ls`。它们不暴露 shell 或网页搜索工具。提供商流量仍需要容器网络访问,所以单靠 Docker 不能证明 agent 写出的任意代码从不使用网络。
 
-## Results
+## 结果
 
-Each invocation creates an ignored `.eval/<timestamp>_<id>/` directory containing:
+每次调用创建一个被忽略的 `.eval/<timestamp>_<id>/` 目录,包含:
 
-- `protocol.json`: model, image IDs, cases, tasks, and protocol digest.
-- `expected-runs.json`: the complete planned cohort.
-- `observations.jsonl`: normalized outcomes and telemetry.
-- `tasks/*/vitest.json`: native JSON for each isolated arm.
-- `<variant>/sessions/*/session.jsonl`: native Pi sessions.
-- `report.json` and `report.txt`: paired comparisons.
+- `protocol.json`:模型、镜像 ID、用例、任务和协议摘要。
+- `expected-runs.json`:完整的计划队列。
+- `observations.jsonl`:规范化的结果和遥测。
+- `tasks/*/vitest.json`:每个隔离臂的原生 JSON。
+- `<variant>/sessions/*/session.jsonl`:原生 Pi 会话。
+- `report.json` 和 `report.txt`:成对比较。
 
-A pair contributes to pass-rate lift only when both arms produce exactly one score. Missing, duplicate, skipped, pending, unscored, or errored arms block the pair. If any pair in an eval set is blocked, headline pass rates are withheld. Missing telemetry remains unavailable rather than being treated as zero.
+只有两臂各产出恰好一个分数时,配对才计入通过率增益。缺失、重复、跳过、待定、未评分或出错的臂会阻塞该配对。评测集中任何一对被阻塞,总体通过率就不给出。缺失的遥测保持不可用,而不是当作零。
 
-The report flags no lift, negative deltas, saturated controls or treatments, and observed flakiness. One repetition cannot establish stability.
+报告会标出无增益、负差值、饱和的对照组或实验组,以及观察到的不稳定性。一次重复不能确立稳定性。
 
-Artifacts may contain prompts, responses, generated code, and tool output.
+产物可能包含提示词、响应、生成的代码和工具输出。
 
-## Write an eval
+## 写一个评测
 
-Use one ordinary `describeEval(...)` suite and one explicit `run(...)` call per case:
+用一个普通的 `describeEval(...)` 套件,每个用例一次显式 `run(...)` 调用:
 
 ```ts
 import { describeEval, StructuredOutputJudge } from "vitest-evals";
@@ -133,6 +135,6 @@ describeEval("Target workflow", { harness, judges: [judge], judgeThreshold: null
 });
 ```
 
-The outer runner owns variants, repetitions, isolation, identity, persistence, and reporting. Eval files should contain only scenario setup, the model task, and deterministic grading.
+外层运行器负责变体、重复、隔离、身份、持久化和报告。评测文件只应包含场景设置、模型任务和确定性评分。
 
-Use `judgeThreshold: null` for comparative scoring. A low score is data, not an infrastructure failure. Reserve Vitest assertions for broken suite invariants.
+比较性评分用 `judgeThreshold: null`。低分是数据,不是基础设施故障。Vitest 断言留给套件不变量被破坏的情况。

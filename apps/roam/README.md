@@ -1,11 +1,10 @@
 # Pi Roam
 
-One Pi per person: a server on your machine with a worker per session, and the command `pi-roam` that runs it, built on
-Chord and Durable, to the target API (`docs/target-api.md`). This is its base (the server, the session workers, the
-command, the API plugins import) and its built-in plugins (`plugins/`, below). Further kinds and apps are plugins too. Node 26.15.1 or newer; the page needs a browser with the Navigation API (Chrome 102,
-Safari 26.2, Firefox 147 or newer), and says so in one without it.
+[English](README.en.md) | [简体中文](README.md)
 
-## The command
+每人一个 Pi:你机器上的一个服务器、每个会话一个 worker,以及运行它的命令 `pi-roam`,构建在 Chord 和 Durable 之上,面向目标 API(`docs/target-api.md`)。这里是它的基础(服务器、会话 worker、命令、插件导入的 API)和它的内置插件(`plugins/`,见下)。更多的种类和应用也是插件。Node 26.15.1 或更新;页面需要带 Navigation API 的浏览器(Chrome 102、Safari 26.2、Firefox 147 或更新),在没有这种浏览器的机器上会如此说明。
+
+## 命令
 
 ```text
 pi-roam                 start the Pi's server in the background unless it runs; print its port (and, with a sign-in
@@ -41,213 +40,50 @@ pi-roam plugin check-updates|sources [--json]
                         every plugin source with its version and state; check-updates asks their registries first
 ```
 
-`--pi <name>` names a Pi; without an option it is the default Pi, named `default`, on port 8799. A Pi keeps each kind
-of file where its system puts it (the layout every Pi tool shares:
-[pi-env's docs/paths.md](../../packages/env/docs/paths.md)); `pi-roam paths [--pi <name>] [--json]` says where:
+`--pi <name>` 指名一个 Pi;不带选项时是名为 `default`、端口 8799 的默认 Pi。Pi 把每种文件放在其系统放置它的地方(每个 Pi 工具共用的布局:[pi-env 的 docs/paths.md](../../packages/env/docs/paths.md));`pi-roam paths [--pi <name>] [--json]` 说明位置:
 
-| What | macOS | Linux |
+| 内容 | macOS | Linux |
 | --- | --- | --- |
-| config: `pi.json`, `plugins/` (what you write) | `~/.config/pi/server/<name>` | `$XDG_CONFIG_HOME/pi/server/<name>` |
-| data: its stores, sign-ins and sockets (the data directory); `plugin-sources/` and `plugin-copies/` (`sources`, `copies`) | `~/Library/Application Support/Pi/pis/<name>` | `$XDG_DATA_HOME/pi/pis/<name>` |
-| state: `logs/server.log` | `~/Library/Logs/Pi/pis/<name>` | `$XDG_STATE_HOME/pi/pis/<name>` |
-| cache: Node's compile cache | `~/Library/Caches/Pi/pis/<name>` | `$XDG_CACHE_HOME/pi/pis/<name>` |
+| 配置:`pi.json`、`plugins/`(你写的东西) | `~/.config/pi/server/<name>` | `$XDG_CONFIG_HOME/pi/server/<name>` |
+| 数据:它的 store、登录和 socket(数据目录);`plugin-sources/` 和 `plugin-copies/`(`sources`、`copies`) | `~/Library/Application Support/Pi/pis/<name>` | `$XDG_DATA_HOME/pi/pis/<name>` |
+| 状态:`logs/server.log` | `~/Library/Logs/Pi/pis/<name>` | `$XDG_STATE_HOME/pi/pis/<name>` |
+| 缓存:Node 的编译缓存 | `~/Library/Caches/Pi/pis/<name>` | `$XDG_CACHE_HOME/pi/pis/<name>` |
 
-On Linux (and every other POSIX system but macOS) an `XDG_*` variable that is an absolute path moves its kind; unset,
-its default is `~/.config`, `~/.local/share`, `~/.local/state` or `~/.cache`. On macOS no variable is read (an app
-started from Finder does not see a shell's variables, and the command and the Mac app must find a Pi in one place).
-Every Pi also loads the plugins of `~/.config/pi/plugins` (the config family folder, which every Pi tool may read);
-of two plugins with one name, the Pi's own loads and the other is listed as a problem on the Plugins page (Chord's
-discovery reports every copy it leaves out). The agents' files (`AGENTS.md`, `mcp.json`, `skills/`, `prompts/`) are in
-`~/.config/pi` in the home of every machine the agents work on, on Linux too (`%USERPROFILE%\.config\pi` on
-Windows). `--dir <path>` keeps all of a Pi in one directory (its log in `logs/`,
-its cache in `cache/`), its plugins in `plugins/` there alone. An agent's tools on this device are told to leave the
-data and state directories alone; the config is not hidden, so an agent can work on your plugins (with `--dir` it is in
-the data directory, so hidden too).
+在 Linux(以及除 macOS 外的每个 POSIX 系统)上,一个绝对路径的 `XDG_*` 变量挪动它那一类;未设置时,默认是 `~/.config`、`~/.local/share`、`~/.local/state` 或 `~/.cache`。macOS 上不读任何变量(从 Finder 启动的应用看不到 shell 的变量,且命令和 Mac 应用必须在同一个地方找到一个 Pi)。每个 Pi 还加载 `~/.config/pi/plugins` 的插件(config 家族文件夹,每个 Pi 工具都可读);同名两个插件时,Pi 自己的那个加载,另一个在 Plugins 页上列为问题(Chord 的发现报告它丢下的每份副本)。agent 的文件(`AGENTS.md`、`mcp.json`、`skills/`、`prompts/`)在 agent 工作的每台机器的 home 里的 `~/.config/pi`,Linux 上也是(Windows 上是 `%USERPROFILE%\.config\pi`)。`--dir <path>` 把一个 Pi 的全部放在一个目录里(它的日志在 `logs/`,它的缓存在 `cache/`),它的插件只在那里的 `plugins/`。本设备上 agent 的工具被告知不要碰数据和状态目录;配置不隐藏,所以 agent 可以处理你的插件(用 `--dir` 时它在数据目录里,于是也被藏起来了)。
 
-Every directory of a Pi but its config is made private at each start and refused when its parent is not the owner's
-or root's, or writable by every user without the sticky bit (only that parent is checked, no ancestor above it:
-ERNDL-1059). The config is yours: Pi Roam reads it and never writes, makes or `chmod`s anything there (a read-only
-folder home-manager made is fine); the one thing it makes is a missing plugin root, 0700, under a folder of yours it may
-write to. A config folder, config file or plugin root others may write to, or a group other than your own private
-group, is refused: it holds what the server reads and runs, so check what is in it, then `chmod o-w` (or `g-w`) it. A
-socket path holds at most 103 bytes on macOS and 108 on Linux and Android; when the data
-directory's sockets (`<data directory>/supervisor.sock`, the longest) are longer, Pi Roam binds and connects them
-through a short link to the data directory, in the user's temporary folder on macOS and in `$XDG_RUNTIME_DIR` elsewhere
-(without it such a data directory is refused). A Pi listens on `pi.json`'s `port` when it names one; else every Pi but
-the default takes a free port at its first start and keeps it in its data directory (`port.json`). `--port <n>` names
-the port for one start.
+Pi 的每个目录(配置除外)在每次启动时被设为私有,且当它的父目录不是 owner 或 root 的、或在没有 sticky bit 的情况下每个用户都可写时被拒绝(只检查那个父目录,不查它上面的祖先:ERNDL-1059)。配置是你的:Pi Roam 读它,从不往那里写、创建或对任何东西 `chmod`(home-manager 做出的只读文件夹没问题);它创建的只有一样东西:缺失的插件根,0700,放在你可写的某个文件夹下。别人可写的配置文件夹、配置文件或插件根,或除你自己私有组以外的组,都被拒绝:那里放着服务器读取和运行的东西,所以检查里面有什么,然后对它 `chmod o-w`(或 `g-w`)。socket 路径在 macOS 上至多 103 字节,Linux 和 Android 上 108 字节;数据目录的 socket(`<data directory>/supervisor.sock`,最长的那个)更长时,Pi Roam 经一个指向数据目录的短链接 bind 并连接它们,macOS 上在用户的临时文件夹里,别处在 `$XDG_RUNTIME_DIR`(没有它时这样的数据目录被拒绝)。Pi 在 `pi.json` 指了一个 `port` 时就在它上面监听;否则默认 Pi 以外的每个 Pi 在首次启动时取一个空闲端口,保存在它的数据目录里(`port.json`)。`--port <n>` 为一次启动指定端口。
+**配置文件**(`pi.json`,以及插件声明的文件:`mcp.json`、`models.json`、`keybindings.json`)从 Pi 的配置文件夹和机器的设备策略读取:Linux 上是 `/etc/pi/<file>`,然后 `/etc/pi/<stem>.d/*.json`;macOS 上是 `/Library/Application Support/Pi/…` 和管理偏好设置 `com.earendil.pi`(键 `Policy`,对应 `pi.json`);Windows 上是注册表值 `HKLM\SOFTWARE\Policies\Pi\Policy`。设备策略文件必须是 root 的(macOS 上:也可是 `admin` 组的),且其他谁都不可写,途经的每个链接和文件夹都算在内。读不出或校验不过的设备策略 `pi.json` 拒绝启动,并给出文件、其中的位置和原因。它的 `plugins` 段说明哪些插件加载(`ownFolder`、`sources`、`allowSources`、`required`、`deny`;target §28):它在每次启动时读取,所以一次编辑在下次重启时生效(Plugins 页说明会改什么)。admin 的文件夹来源在其整个路径上都必须只是 root 的。设备策略的 npm 和 git 来源在启动时安装,在任何东西加载之前:带一个新来源的首次启动需要网络,没有网络(且没有更早的副本)时失败,并说明是哪一个。NixOS 用 `environment.etc."pi/pi.json".text = builtins.toJSON { … };` 写这个文件。admin 原子地替换文件(改名、换链接,像 NixOS 和 home-manager 那样):看到写到一半的编辑就等半秒,绝不超过。`pi.json`、`keybindings.json` 和 `models.json` 接受 `//` 注释和尾随逗号。
 
-**Config files** (`pi.json`, and the files plugins declare: `mcp.json`, `models.json`, `keybindings.json`) are read
-from the Pi's config folder and from the machine's device policy: `/etc/pi/<file>` then `/etc/pi/<stem>.d/*.json` on
-Linux, `/Library/Application Support/Pi/…` and the managed preferences `com.earendil.pi` (key `Policy`, for
-`pi.json`) on macOS, the registry value `HKLM\SOFTWARE\Policies\Pi\Policy` on Windows. Device policy files must be
-root's (macOS: also the `admin` group's) and writable by nobody else, every link and folder on the way included. A
-device policy `pi.json` that doesn't read or validate refuses the start, with the file, the place in it and why. Its
-`plugins` section says which plugins load (`ownFolder`, `sources`, `allowSources`, `required`, `deny`; target §28): it
-is read at each start, so an edit applies at the next restart (the Plugins page says what would change). An admin's
-folder source must be root's alone on its whole path. The device policy's npm and git sources are installed at the
-start, before anything loads: the first start with a new one needs the network, and with none (and no earlier copy) it
-fails, saying which. NixOS writes the file with `environment.etc."pi/pi.json".text = builtins.toJSON { … };`.
-Admins replace files atomically (a rename, a link swap, as NixOS and home-manager do): an edit seen half-written is
-waited out for half a second, never longer. `pi.json`, `keybindings.json` and `models.json` take `//` comments and
-trailing commas.
+不指文件夹的会话在 This device 的 home 文件夹里工作:服务器用户的 home(POSIX 系统上是 `os.homedir()`,即 `$HOME`;Windows 上是 `%USERPROFILE%`)。文件夹保持其机器的拼写(`/home/anna`、`C:\Users\anna`)。
 
-A session that names no folder works in This device's home folder: the server user's home (`os.homedir()`, so `$HOME`
-on POSIX systems, `%USERPROFILE%` on Windows). Folders keep their machine's spelling (`/home/anna`, `C:\Users\anna`).
+旧布局(`~/.pi/p4/<name>`)的 Pi 不会替你搬:停掉它,然后把 `pi.json` 和 `plugins/` 移到它的配置目录,`logs/` 移到它的状态目录,vault 的密钥文件夹(`~/.pi/p4/.<name>.secrets-key-*`)放在它数据目录的旁边,其余移到它的数据目录本身,位置如 `pi-roam paths --pi <name>` 所列;它的缓存可以不要。Mac 应用随后再登录一次(它按数据目录保存网站数据)。`~/.pi/p4` 里 agent 的文件(`AGENTS.md`、`mcp.json`、`skills/`、`prompts/`)也要手动搬,搬到 agent 工作的每台机器上的 `~/.config/pi`。
 
-A Pi of the earlier layout (`~/.pi/p4/<name>`) is not moved for you: stop it, then move `pi.json` and `plugins/` to its
-config directory, `logs/` to its state directory, the vault's key folders (`~/.pi/p4/.<name>.secrets-key-*`) beside
-its data directory, and the rest to its data directory itself, as `pi-roam paths --pi <name>` names them; its cache can
-go. The Mac app then signs in once more (it keeps its website data per data directory). The agents' files in
-`~/.pi/p4` (`AGENTS.md`, `mcp.json`, `skills/`, `prompts/`) move by hand too, to `~/.config/pi` on each machine the
-agents work on.
+命令经数据目录里的一个 socket(`server.sock`;该目录是私有的)和它 Pi 的服务器说话,不走 HTTP,也不发 token:信任边界是操作系统用户。owner 用户的每个进程都可以 stop 或 apply(owner 的程序、插件、agent 的工具);其他用户不能。在 Windows 上 socket 是命名管道,它的名字任何本地用户都能占:那里服务器在命令询问之前用数据目录里的一把密钥证明自己,所以别的用户可以挡住一个 Pi 启动,但绝不能冒充它应答。Pi Roam 能在 Windows 上运行,且每个命令先说 "Pi Roam on Windows is in progress (ERNDL-1059)":必须杀的 stop 一次结束每个进程(那里没有进程组,也没有优雅的信号),SSH 主机用同样的话拒绝。内置密钥库在那里能用,它的密钥不加密、放在数据目录旁边,只受配置文件的访问列表保护,命令也会这么说。
 
-The command talks to its Pi's server over a socket in the data directory (`server.sock`; the directory is private),
-not over HTTP, and sends no token: the trust boundary is the OS user. Every process of the owner's user may stop or
-apply (the owner's programs, plugins, an agent's tools); no other user can. On Windows the socket is a named pipe,
-whose name any local user could take: there the server proves itself with a key in the data directory before the
-command asks, so another user can keep a Pi from starting but never answer as it. Pi Roam runs on Windows, and every
-command says first that "Pi Roam on Windows is in progress (ERNDL-1059)": a stop that has to kill ends each process at
-once (no process groups, no graceful signals there), and SSH hosts refuse with those same words. The built-in key vault
-works there, its key unencrypted beside the data directory and protected only by the profile's access list, which the
-command says too.
+必须杀掉一个停不下来的服务器时,stop 会杀掉它 status 列出的会话 worker。完全不应答的服务器什么都不列:它的 worker 在它消失后随之结束,除非它们也卡住了。
 
-A stop that has to kill a server that does not stop kills the session workers its status names. A server that does not
-answer at all names none: its workers end once it is gone, unless they are stuck too.
+后台服务器在一个监督进程(supervisor)下运行,崩溃后它再启动(存储失败的服务器为此带着错误退出),服务器请求重启时它也立即重启(owner 在 Plugins 页上的 Restart);它打印的内容在状态目录的 `logs/server.log`(`pi-roam paths` 给出名字;用 `--dir` 时是 `<dir>/logs/server.log`)。
 
-The background server runs under a supervisor that starts it again after a crash (a server whose store failed exits
-with an error for that), and at once when the server asks for a restart (the owner's Restart on the Plugins page);
-what it prints is in `logs/server.log` in the state directory (`pi-roam paths` names it; `<dir>/logs/server.log` with
-`--dir`).
+## 会话 worker
 
-## Session workers
+会话的 worker 在有人持有它上面的对象且路由放行时启动:服务器自己的代码总是放行,其他人只在会话的 agent thing 放他们进来时(`SessionAccess`,由基础声明、sessions 插件服务;`docs/sessions.md`)。一个 worker 从不触及另一个会话的 worker。runner 插件为每个会话 fork 一个进程,空闲时间后停掉它,并让 worker 崩溃(或丢了链接)的会话失败,直到一次 retry 或 apply;停住的会话保持停住,直到一次 retry,apply 也算。
 
-A session's worker starts when someone holds an object on it and the route admits them: the server's own code always,
-anyone else only while the session's agent thing lets them in (`SessionAccess`, declared by the base, served by the
-sessions plugin; `docs/sessions.md`). A worker never reaches another session's worker. The runner plugin forks one
-process per session, stops it after its idle time, and fails a session whose worker crashed (or lost its link) until a
-retry or an apply; a stopped session stays stopped until a retry, an apply included.
+## 插件
 
-## Plugins
+插件只经 Pi Roam 的 API 导入它:基础的入口点 `@earendil-works/pi-roam/v1`(每种主机)、`/v1/server`、`/v1/worker`、`/v1/web`(旁边是 `/v1/web/kit`,供基础的组件实现),以及内置插件的契约 `@earendil-works/pi-roam/v1/<plugin>` 和 `/v1/<facet>/<plugin>`(`package.json` 的 `exports` 模式对应到 `plugins/<plugin>/contract*.ts`),各自作为一份副本打包进它的导入者,所以改一个就是一次重载;web facet 还有页面的宿主包,用 Pi Roam 的版本(`docs/plugins.md`);它自己的测试还有 `/v1/testing`(`testPlugin`:一个 facet 按生产构建的方式构建,在自己的主机上;`testServer`:带内置插件和被测插件的真服务器,worker 作为进程,客户端以测试指名的任何 principal 登录;`workerScripts`:一个根的 worker 脚本按 Pi 构建它们的方式,供 runner 或 wrap 的测试;`openPage`:页面测试的服务器和无头浏览器,以一个人登录)。本包随带 API 的类型和源码,以及宿主包的类型,所以这个仓库之外的插件对着已安装的 Pi Roam 做类型检查,并运行它的测试。`pi-roam apply` 加载改过的插件。对基础的编辑(`src/`,含 API 的模块)从不在线加载:apply 把它的文件列为需要重启(checkout 的基础在首次 apply 时记录;发布不记录,它的代码随升级变化)。
 
-A plugin imports Pi Roam only through its API: the base's entry points `@earendil-works/pi-roam/v1` (every host kind),
-`/v1/server`, `/v1/worker`, `/v1/web` (with `/v1/web/kit` beside it for the base's component implementations), and the
-built-in plugins' contracts, `@earendil-works/pi-roam/v1/<plugin>` and
-`/v1/<facet>/<plugin>` (`package.json`'s `exports` patterns onto `plugins/<plugin>/contract*.ts`), each bundled into
-its importer as a copy, so an edit of one is a reload; a web facet also the page's host packages, at Pi Roam's versions
-(`docs/plugins.md`); its
-own tests also `/v1/testing` (`testPlugin`: one facet built as production builds it, on a host of its own; `testServer`:
-the real server with the built-in plugins and the plugins under test, workers as processes, clients signed in as any
-principal the test names; `workerScripts`: a root's worker scripts as a Pi builds them, for a runner's or a wrap's
-tests; `openPage`: a page test's server and headless browser, signed in as a person). The package ships the API's types
-and source, and the host packages' types, so a plugin outside this repository type-checks against an installed Pi Roam
-and runs its tests against it. `pi-roam apply` loads a changed plugin. An edit of the base (`src/`, the API's modules
-included) is never loaded live: the apply names its files as restart needed (a checkout's bases are recorded at the
-first apply; a release records none, its code changes by an upgrade).
+## 在仓库里
 
-## In the repository
+- `docs/`:从 `docs/README.md` 开始;我们的工作方式,`docs/process.md`;从一个运行在你 checkout 里并改动它的 Pi 开发 Pi Roam,`docs/developing.md`。
+- `src/`:基础代码(重启会变),只有插件加载前必须存在的东西:进程入口(`bin.ts`、`server.ts`、`worker.ts`、`supervisor.ts`)、Pi 和它们的数据目录(`files.ts`)、充当锁和命令通道的 socket(`local-socket.ts`)、Pi Roam 是什么(`app.ts`:它的 API、种类和 principal)、API(`src/api/v1/`),以及 things 层(`src/things/`:种类、workspace、人和组、tick、World、列表,以及页面的注册表、视图宿主和视图顺序,由核心 facet `pi.things` 服务;`docs/things.md`)。
+- `plugins/`:其余的一切,每个插件一个目录:`runner`(每会话一个进程);`control`(命令的 `apply` 和 owner 的 `ControlPlugins`);`things`(things 层的页面和组件:Settings、Share、添加、邀请、管理和移动对话框,人和组的页面);`sign-in`(经 token 的登录,从不用 cookie,owner 链接和邀请页);`auth`(外部登录流程、尝试及其表单,在 Pi 自己的回调上截住的浏览器返回);`harness`(会话 worker 上 agent 的运行时:Durable 加各种类的部分和工具、`thingHarness` 和 `thingTools`,以及 agent 的 things 工具;agent 工具接口,一个地方的 Settings 在该标题下归组给 agent 工具的每个种类,还有 code mode 的种类);`context`(上下文工具:agent 对自己会话更早消息的搜索和读取,以及交接);`sessions`(会话 workspace 种类和它的 agent thing);`transcript`(一次对话,以及页面上的转录本和输入框,含它的部件:按钮、补全和文件如何附着;对话的文件拖放区);`mentions`(提及类型:输入框里的 `@`,存进输入并在发送时为 agent 展开的提及,人和 agent 是第一种);
+  `markdown-documents`(agent 和人同时在线写和编辑的 Markdown 文档,以及一个人对某文档的评论被送到会话的 agent);`canvas`(人和 agent 一起勾画的共享画板:带框、旋转和样式的条目,谁通过 Chord 的 presence 开着哪个画板,光标和正在画的东西作为事件,它的管理者保留的快照,一个人的选择被送到会话的 agent);`tools`(编码工具:read、write、edit、bash,它们的输出上限,以及文件工具的卡片);`model-tools`(agent 的 `classify` 和 `generate_images`,跑在它们的模型提供商提供的图像和分类器模型上,`models` 列出它们,由两个开关控制;Pi 不附带任何模型);`files`(从会话访问一台机器的文件:服务器上的 `Files`、下载、页面和上传路由、Files 面板和 File 面板、任何插件添加的查看器 `FileViewers`;输入框的附件,上传到会话的 uploads 文件夹;在新建会话页面上留到首次发送,然后上传进它创建的会话);`html-widgets`(agent 写的 HTML widget,每个版本都保留,各自经 widget 路由显示在自己 origin 的沙箱框里,HTML 本身只归 agent;agent 的 `frames`(谁开着哪个 widget)和 `run`(在开着的框里跑代码);widget 的 `pi.send` 到会话的 agent,画在转录本里;开着的 widget 遇到的错误到达 agent 的下一次请求,并带上报告者);`terminals`(会话的终端,由机器的 pi-env daemon 保住,使程序比页面、apply 和重启活得久:服务器上的 `Terminals` 和 attach socket、agent 的 `terminal__*` 工具、聊天下方的 Terminals 面板、一台机器 Settings 里运行中的终端);
+  `vcs`(作为评审的版本控制:会话的仓库栈,从其基础分支到工作副本,一个范围的文件和 diff 在 Changes 面板里,用页面的 Shiki 着色,词级改动被标记,统一或分栏显示;会话的评审评论,一个人的草稿作为一条消息送给 agent,agent 的 `review__*` 工具;后端的注册表 `VcsBackends`);`git`(git 后端:加固过的 `git` 在会话的机器上运行);`prompt`(指令:人写的一段话到达 agent 的提示词;AGENTS.md 文件:服务器和会话机器上的 `AGENTS.md` 文件进入 agent 的提示词,由三个开关控制,一个在 Pi 里预置;技能:会话机器上的技能列进 agent 的提示词并由 `@` 提供,由两个开关控制,一个在 Pi 里预置;提示模板:人在会话机器上挑的模板,由两个开关控制,一个在 Pi 里预置;Settings 在该处列出这些文件、技能和模板);`docs`(agent 的 `identity` 段,Pi 和 Pi Roam 是什么,以及它们的 `pi__docs__tools__list` 和 `pi__docs__tools__read` 工具,覆盖 Pi Roam 随包发布的文档(`pi:<topic>`)和每个插件的 README 与 `docs/`);`environments`(机器接口、This device、机器规则、机器连接的保管者、从一台机器发出的 HTTP 请求);`ssh`(SSH 主机种类:它的连接、密钥、owner 的 ssh 别名);
+  `mcp`(MCP 服务器种类:Pi 的服务器经 HTTP 或作为 This device 上的一个程序连去的 Model Context Protocol 服务器,它的状态和工具、给它命名工具的别名、HTTP 服务器的 OAuth 登录保存在 Secrets、它的工具进 agent 的 code mode;MCP 文件种类(Settings 里的 "mcp.json"):`mcp.json` 文件里的服务器、会话机器的 `~/.config/pi/mcp.json` 和项目的 `.pi/mcp.json`,在 agent 工作处运行(在那里启动的程序,或从那里可达的地址,它的登录是 MCP 文件那套东西的,由会话的 Settings 做出,Settings 里为同一服务器添加的 MCP 服务器被改用),由两个开关控制,一个在 Pi 里预置;会话的 Settings 列出它们和它们的状态,以及未加载的条目和原因;两者都是:工具还在来的服务器列为 connecting,脚本对它的调用会等它);`radius`(Pi 经浏览器或设备码对 Radius 的唯一登录、Global → Radius 连接、`RadiusAccess`;Radius 的模型有单独的开关,该插件自己的一个模型提供商种类列出 gateway 为组织提供的模型(每四小时和按 Refresh 刷新),以及它的 MCP 服务器,两者都用那个登录;有自己的登录的 Radius 模型提供商各自独立登录;Radius 机器,从 owner 在 Radius 的机器同步而来;远程访问,owner 经 Radius 打开这个 Pi,开关打开后生效;This device 的转发载体,它的转发保存在插件的 store 里并经那条链接携带,以及 Radius 机器的转发载体);
+  `ports`(端口转发:一台机器某端口上的程序经一个它自己的地址到达,对 owner 私有或公开;按机器种类的载体注册表,它不懂中继);`public-address`(Pi 除 localhost 外应答的主机名,一个在 Pi 里预置的 Public 地址,由 HTTP 准入跟随);`providers`(模型提供商接口和它的种类);`shell-env`(服务器机器上登录 shell 的环境,随其启动文件变化而跟随,供 owner 的 `$NAME` 键和头值用);`secrets`(加密和封存的值、默认的文件密钥库,以及迁移到 macOS Keychain 或插件密钥库);`backup`(备份目标、上传、恢复,以及一次恢复在恢复后的 Pi 之上带过来什么);`search`(数据目录下 `server/search.sqlite` 里的派生转录索引,只在服务器启动时创建或替换,不进 Radius 备份;人的会话搜索和 worker 的历史搜索都在它之上);`layout`(面板网格);`preferences`(带版本的个人值、它们的控件,以及插件加到个人设置里的段落);`chrome`(页面的外框、标题栏和应用磁贴、个人的设置、个人外观和语言);`home`(home 应用:新 Pi 的家、Pi Roam 简介、应用磁贴和首次启动卡片);`host-bridge`(通往桌面应用和 Radius shell 的通道的页面一侧、没有登录的页面用来告知其宿主的脚本 `signed-out.ts`,以及每个宿主测试加载的 fixture `spec/fixture/`);`coding`(编码应用和它的 workspace 种类);`debug`(Session Info,默认关:会话的一个面板,带它 worker 的概览、它运行的追踪、生效中的提示词和上下文、它的活动任务,以及它存的每个文档和条目);`translations`(内置插件的其他语言的目录,每种语言一个文件夹)。
+- `test/`:基础和整体的测试(一个进程里的主机拓扑、对真进程的端到端、命令、发布、一份副本基础被编辑后的 apply)、它们的支撑(`topology.ts`、`support.ts`、`until.ts`、`copied.ts`、`mutate.ts`:变更检查的运行器)和测试的插件(`test/plugins/`);一个插件自己的测试在它的 `test/` 文件夹里。
+- `bench/`:基准(`skeleton.ts`、`runner.ts`、`route.ts`、`apply.ts`、`things.ts`、`lists.ts`、`archive.ts`、`environments.ts`、`providers.ts`、`harness.ts`、`codemode.ts`、`sessions.ts`、`session-lists.ts`、`transcript.ts`、`backup.ts`)、它们的结果格式和读数(`bench/support/`)、它们的插件(`bench/plugins/`),以及 `npm run bench:compare`,一个基础 ref 对本 checkout 的 A/B(`bench/compare/`);它们的测试在 `bench/test/`(`npm run test:bench`)。
 
-- `docs/`: start at `docs/README.md`; how we work, `docs/process.md`; developing Pi Roam from a Pi that runs from your
-  checkout and changes it, `docs/developing.md`.
-- `src/`: base code (a restart changes it), only what must exist before plugins load: the process entries (`bin.ts`,
-  `server.ts`, `worker.ts`, `supervisor.ts`), the Pis and their data directories (`files.ts`), the sockets that are the
-  locks and the command's channel (`local-socket.ts`), what Pi Roam is (`app.ts`: its API, kinds and principals), the
-  API (`src/api/v1/`), and the things layer (`src/things/`: kinds, workspaces, people and groups, ticks, the World,
-  the lists, and the page's registries, view host and view order, served by the core facets `pi.things`;
-  `docs/things.md`).
-- `plugins/`: everything else, one directory per plugin: `runner` (a process per session); `control` (the command's
-  `apply` and the owner's `ControlPlugins`); `things` (the things layer's pages and components: Settings, Share, the
-  add, invite, manage and move dialogs, the person and group pages); `sign-in` (sign-ins by token, never a
-  cookie, the owner link and the invite page); `auth` (external sign-in flows, attempts and their form, browser
-  returns caught on Pi's own callback); `harness` (the agent's runtime on a session's worker: Durable with the
-  kinds' parts and tools, `thingHarness` and `thingTools`, and the agents' things tools; the agent tools interface,
-  under whose heading a place's Settings groups every kind giving the agents tools, and code mode's kind);
-  `context` (the context tools: the agents' search and read of their conversation's earlier messages, and handoff);
-  `sessions` (the session workspace kind and its agent thing); `transcript` (a conversation, and on the page the
-  transcript and the composer, with its parts: buttons, completions and how files attach; the conversation's drop
-  zone for files); `mentions` (mention types: `@` in the composer,
-  mentions stored in an input and expanded for the agent at send, people and agents as the first type);
-  `markdown-documents` (Markdown documents the agents and people write and edit live at once, and a
-  person's comments on one sent to the session's agent); `canvas` (shared boards people and agents sketch on together:
-  items with a box, a rotation and a style, who has a board open through Chord's presence, cursors and what is being
-  drawn as events, snapshots its admins keep, a person's selection sent to the session's agent); `tools` (the coding tools: read, write, edit, bash, their output limits, and the file tools' cards); `model-tools` (the agents'
-  `classify` and `generate_images` over the image and classifier models their model providers offer, with `models`
-  listing them, by two switches; Pi ships none); `files` (a machine's
-  files from a session: `Files` on the server, the download, page and upload routes, the Files pane and the File pane,
-  the viewers any plugin adds, `FileViewers`; the composer's attachments, uploaded to the
-  session's uploads folder; on a new-session screen held until the first send, then uploaded into the session it
-  makes);
-  `html-widgets` (HTML widgets the agent writes, every version kept, each shown in a sandboxed frame of its own origin
-  through the widget route, the HTML itself the agents' only; the agents' `frames` (who has a widget open) and `run`
-  (code in an open frame); a widget's `pi.send` to the session's agent, drawn in the transcript; errors an open widget
-  hits reach the agents' next request, with who reported them);
-  `terminals` (a session's terminals, kept by the machine's pi-env daemon so programs outlive the page, an apply and a
-  restart: `Terminals` and the attach socket on the server, the agents' `terminal__*` tools, the Terminals pane below
-  the chat, the running terminals in a machine's Settings);
-  `vcs` (version control as a review: a session's repository stack from its base branch to the working copy, a range's
-  files and diffs in the Changes pane, colored with the page's Shiki, word changes marked, unified or split; the
-  session's review comments, a person's drafts sent to the agent as one message, the agents' `review__*` tools; the
-  backends' registry, `VcsBackends`); `git` (the git backend: hardened `git` runs on the session's machine);
-  `prompt` (instructions: a text people write that reaches the agents' prompt; AGENTS.md files: `AGENTS.md` files from
-  the server's and the session's machine in the agents' prompt, by three switches, one seeded in Pi; skills: the
-  skills on the session's machine listed in the agents' prompt and offered by `@`, by two switches, one seeded in Pi;
-  prompt templates: the templates on the session's machine a person picks, by two switches, one seeded in Pi; Settings
-  lists the files, the skills and the templates at the place);
-  `docs` (the agents' `identity` section, what Pi and Pi Roam are, and their `pi__docs__tools__list` and `pi__docs__tools__read` tools over
-  Pi Roam's shipped docs, `pi:<topic>`, and every plugin's README and `docs/`);
-  `environments` (the machine interface, This device, the machine rule, the keeper of machine connections, HTTP
-  requests sent from a machine); `ssh` (the SSH host machine kind: its connections, keys, the owners' ssh aliases);
-  `mcp` (the MCP server kind: a Model Context Protocol server Pi's server connects to over HTTP or as a program on This
-  device, its status and tools, its alias naming its tools, an HTTP server's OAuth sign-in kept in Secrets, its tools in
-  the agents' code mode; the MCP files kind ("mcp.json" in Settings): the servers of `mcp.json` files, the session's
-  machine's `~/.config/pi/mcp.json` and the project's `.pi/mcp.json`, run where the agents work (a program started there,
-  or an address reached from there, its sign-in the MCP files thing's, made from the session's Settings, an MCP server
-  added in Settings for the same server used instead), by two switches, one seeded in Pi; a session's Settings lists
-  them with their status, and the entries not loaded with why; for both, a server whose tools are still coming is
-  listed as connecting, and a script's call to one waits for it); `radius`
-  (the Pi's one sign-in to Radius by browser or device code, Global → Radius connection, `RadiusAccess`; separate switches
-  for Radius's models, a model provider kind of the plugin's own listing the gateway's models for the organization
-  (refreshed every four hours and by Refresh), and its MCP server, both using that sign-in;
-  Radius model providers with their own sign-in sign in independently; the Radius machines, synced from the owner's
-  machines at Radius; remote access, this Pi opened through Radius by its owner, once switched on; the forward
-  carriers of This device, its forwards kept in the plugin's store and carried on that link, and of the Radius
-  machines); `ports` (port forwards: a program on a port of a machine reached at an address of its own, private to the
-  owner or public; the carriers registry by machine kind, which knows no relay); `public-address` (the host names the
-  Pi answers on besides localhost, one Public address seeded in Pi, followed by the HTTP admission); `providers`
-  (the model provider interface and its kinds); `shell-env` (the login shell's environment on the server's machine,
-  followed as its startup files change, for owners' `$NAME` key and header values); `secrets` (encrypted and sealed
-  values, the default file vault and migration to macOS Keychain or a plugin vault); `backup` (backup targets, uploads,
-  restore, and what a restore carries over on top of
-  the restored Pi);
-  `search` (the derived transcript index in `server/search.sqlite` under the data directory, created or replaced only
-  at server startup and kept out of Radius backups; a person's session search and a worker's history search over it);
-  `layout` (the pane grid); `preferences` (versioned personal values, their controls and the sections plugins add to the person's settings); `chrome` (the page's
-  frame, the title bar and the app tiles, the person's settings, personal appearance and language); `home` (the home app: a
-  fresh Pi's home, the Pi Roam intro, the app tiles and the first-start cards); `host-bridge` (the page's side of the channel to the desktop
-  apps and the Radius shell, the script a page with no sign-in runs to tell its host, `signed-out.ts`, and the fixture
-  every host's tests load, `spec/fixture/`); `coding` (the coding app and its workspace kinds);
-  `debug` (Session Info, off by default: a session's pane with its worker's overview, a trace of its runs, the prompt
-  and context in effect, its live tasks and every document and entry it stores);
-  `translations` (the built-in plugins' catalogs in other languages, one folder per language).
-- `test/`: tests of the base and of the whole (the topology of hosts in one process, end to end against real
-  processes, the command, the release, an apply after an edit of a copy's base), their harness (`topology.ts`,
-  `support.ts`, `until.ts`, `copied.ts`, `mutate.ts`: the mutation check's runner) and the tests' plugins (`test/plugins/`); a plugin's own tests sit in its
-  `test/` folder.
-- `bench/`: the benches (`skeleton.ts`, `runner.ts`, `route.ts`, `apply.ts`, `things.ts`, `lists.ts`, `archive.ts`,
-  `environments.ts`, `providers.ts`, `harness.ts`, `codemode.ts`, `sessions.ts`, `session-lists.ts`, `transcript.ts`,
-  `backup.ts`), their result format and readings (`bench/support/`),
-  their plugins (`bench/plugins/`) and `npm run bench:compare`, the A/B of a base ref against this checkout
-  (`bench/compare/`); their tests in `bench/test/` (`npm run test:bench`).
+英语以外的语言由内置的 `translations` 插件在语言偏好里自动提供。它的 web facet 为其他插件向 `Translations` 贡献目录,不动它们的英文目录。`npm run check:translations` 列出内置目录里每种语言未翻译的键;`npm run translations:english` 打印英文文本(`-- --missing <locale>`:只列一种语言缺的那些)。
 
-The languages besides English are offered automatically in the language preference by the built-in `translations`
-plugin. Its web facet contributes catalogs for other plugins to `Translations`, leaving their English catalogs
-untouched. `npm run check:translations` lists each language's untranslated keys in the built-in catalogs; `npm run
-translations:english` prints the English texts (`-- --missing <locale>`: only those a language lacks).
-
-From this directory, with Node 26.15.1 or newer: `npm run check`, `npm test`, `npm run bench:compare`
-(`docs/testing.md`); `node --conditions=source --disable-warning=ExperimentalWarning src/bin.ts
-start --pi <name>` runs a Pi from source under its supervisor (`server` in the foreground), the loop of
-`docs/developing.md`. A local release
-(Pi Roam built, packed and installed outside the repository as it would ship, then tested): from the repository root,
-`npm run release:roam:local -- --out /tmp/pi-roam-release --force [--bench]`; the command is then
-`/tmp/pi-roam-release/pi-roam`.
+从本目录出发,Node 26.15.1 或更新:`npm run check`、`npm test`、`npm run bench:compare`(`docs/testing.md`);`node --conditions=source --disable-warning=ExperimentalWarning src/bin.ts start --pi <name>` 在其监督进程下从源码运行一个 Pi(前台的 `server`),即 `docs/developing.md` 的循环。本地发布(Pi Roam 在仓库外按将发布的样子的构建、打包和安装,然后测试):从仓库根目录,`npm run release:roam:local -- --out /tmp/pi-roam-release --force [--bench]`;命令随后是 `/tmp/pi-roam-release/pi-roam`。

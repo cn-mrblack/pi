@@ -1,70 +1,18 @@
-# Pi Roam for Windows
+# Windows 版 Pi Roam
 
-The Windows app of Pi Roam, named Pi Roam (its window's title, its package's display name; the program stays `Pi.exe`):
-a native window that shows a Pi's page, with the system's caption buttons floating over the page and the page told where
-they are (its safe areas). The plan and the decisions are in ERNDL-1085 ("Windows app: skeleton"); it parallels the
-macOS app (`apps/roam-mac`, ERNDL-1084). C# with WinUI 3 (Windows App SDK 2.7) and WebView2, unpackaged and
-self-contained, Windows 11 on x64 and ARM64, Release builds with Native AOT. Builds for people are packed as MSIX from
-the published app (below, "The package"; ERNDL-1387), and update themselves through Windows (below, "Updates";
-ERNDL-1388).
+[English](README.en.md) | [简体中文](README.md)
 
-**The Pi is the default Pi on this PC, else a stand-in.** Once Pi Roam made the default Pi's data directory
-(`%LOCALAPPDATA%\Pi\pis\default`: `pi-roam` started it once), the app shows that Pi: it asks the Pi's server for its
-origin and owner links over Pi Roam's command channel on Windows, the server's named pipe, and believes an answer only
-once the pipe's holder proved it holds the key the server wrote into its data directory (`Pi.Core/LocalPiChannel.cs`;
-Pi Roam's `apps/roam/src/local-pipe.ts`, ERNDL-1059); the app never starts or stops that Pi (`pi-roam start` does).
-Another Pi on this PC is chosen on the command line as `pi-roam` chooses it: `Pi.exe --pi dev` shows `pi-roam --pi
-dev`'s Pi, `Pi.exe --dir <path>` `pi-roam --dir <path>`'s (for a command line `pi-roam` refuses, the window says why in
-a dialog and closes; `Pi.Core/PiChoice.cs`), never the stand-in: the window waits for one that isn't running. The
-packaged app gets no command line from Start; its app execution alias gives it one: `pi-app --pi dev`. Restart to Update
-starts the new version on the same Pi. Without the default Pi, the app shows the host bridge's shared stand-in pages
-(`stand-in.html` with `stand-in.js`, and the page with no sign-in, `stand-in-signed-out.html` with
-`stand-in-signed-out.js`, from `apps/roam/plugins/host-bridge/spec/fixture/`, ERNDL-1474, section 8, copied into the app's
-`StandIn` folder by the build), answered by `Pi/StandInChannel.cs`. The page is Pi Roam's real page bridge in a small
-page (the page with no sign-in: Pi Roam's signed-out script): a top bar marked for dragging with a control in it, and
-the values it applied. Remote Pis come first (owner, 2026-12-01): the channel to a remote Pi comes beside them as a
-window's channel (ERNDL-1088, its Windows part ERNDL-1227; `IPiChannel`: the model of the page knows no other).
+Pi Roam 的 Windows 应用,名为 Pi Roam(它窗口的标题、它包的显示名;程序仍是 `Pi.exe`):一个原生窗口,显示某个 Pi 的页面,系统的 caption 按钮浮在页面上方,页面知道它们在哪里(它的安全区)。计划与决定在 ERNDL-1085("Windows app: skeleton")里;它与 macOS 应用(`apps/roam-mac`,ERNDL-1084)平行。C# 加 WinUI 3(Windows App SDK 2.7)和 WebView2,免打包、自包含,Windows 11 x64 与 ARM64,Release 构建带 Native AOT。面向人的构建从已发布的应用打成 MSIX(下面,"包";ERNDL-1387),并经 Windows 自我更新(下面,"更新";ERNDL-1388)。
 
-**Signing in** is Pi Roam's own (`Pi.Core/PageSignIn.cs`; the window's states in `Pi.Core/WindowState.cs`, shared with
-the macOS app on ERNDL-1474): the web view keeps one sign-in per Pi in the origin's storage, as a browser does.
-The window opens the Pi's `/_pi-roam/signed-in` under the cover, checks the sign-in kept there, redeems an owner link
-from the channel only when none is kept or the Pi refused it, then loads the page's last known route (the Pi's root at
-first). A page with no sign-in says so (the host bridge's `signedOut`, capability `signIn`, ERNDL-1474, section 6),
-numbered as the app's `hello` it answers and told by number as `ready` is (one answering an older `hello` is a document
-before's): Pi Roam's base runs the bridge's signed-out script in every page whose head reads no sign-in, and reloads a
-page whose sign-in the server refuses into such a document; the window covers it, signed out, with Sign in, which signs
-in as above. The stand-in serves its page with no sign-in whenever no sign-in it gave is on: once a sign out (Pi Roam's
-`POST /_pi-roam/sign-out`, which ends the sign-in it names as `Bearer`) ended the last.
-The window asks under Pi Roam's prefix (`/_pi-roam/signed-in`); Pi Roam serves its routes under the old prefix `/_p4/`
-too (`apps/roam/docs/install.md`, "Open"), so the window takes an owner link under either prefix, posts its token to
-the link's own address, and keeps no route under either (`PageSignIn.OwnPrefixes`). The stand-in serves its routes
-under `/_pi-roam/` only.
+**Pi 是这台 PC 上的默认 Pi,否则是一个替身。**Pi Roam 建好默认 Pi 的数据目录(`%LOCALAPPDATA%\Pi\pis\default`:`pi-roam` 启动过一次)之后,应用就显示那个 Pi:它经 Pi Roam 在 Windows 上的命令通道——服务器的命名管道——问 Pi 的服务器要它的源和所有者链接,并且只有当管道的持有者证明它握着服务器写进其数据目录的那把 key 时才相信应答(`Pi.Core/LocalPiChannel.cs`;Pi Roam 的 `apps/roam/src/local-pipe.ts`,ERNDL-1059);应用从不启动或停止那个 Pi(`pi-roam start` 来做)。这台 PC 上的另一个 Pi 在命令行上选,像 `pi-roam` 选它一样:`Pi.exe --pi dev` 显示 `pi-roam --pi dev` 的 Pi,`Pi.exe --dir <path>` 是 `pi-roam --dir <path>` 的(对一条 `pi-roam` 拒绝的命令行,窗口在对话框里说明原因并关闭;`Pi.Core/PiChoice.cs`),从不是替身:窗口等一个没在运行的。打包后的应用从"开始"拿不到命令行;它的应用执行别名给它一条:`pi-app --pi dev`。Restart to Update 用同一个 Pi 启动新版本。没有默认 Pi 时,应用显示 host bridge 共享的替身页面(`stand-in.html` 和 `stand-in.js`,以及无登录的页面 `stand-in-signed-out.html` 和 `stand-in-signed-out.js`,来自 `apps/roam/plugins/host-bridge/spec/fixture/`,ERNDL-1474 第 8 节,由构建复制进应用的 `StandIn` 文件夹),由 `Pi/StandInChannel.cs` 应答。页面是 Pi Roam 真实的页面桥接放进一个小页面里(无登录的页面:Pi Roam 的登出脚本):一条标记为可拖动的顶栏、里面一个控件,以及它应用的值。远程 Pi 排在前面(owner, 2026-12-01):到远程 Pi 的通道与窗口的通道并排出现(ERNDL-1088,它的 Windows 部分是 ERNDL-1227;`IPiChannel`:页面模型不认识别的)。
 
-**Recovery** is ERNDL-1185's, in the same table as the macOS app's: the app never ends for a failure of the page or the
-Pi. The page's process ended reloads the page in place (never a sign-in); WebView2's browser process ended while the
-window can still recover a page or a sign-in under way makes a new web view at once, which goes on where the window's
-table left it (`WindowStart`): it loads the page's last route, or signs in again; anywhere else (the fallback, a second
-end, signed out, measuring) the web view is noted gone, and the next need makes the new one: the person's Reload or Sign
-in, the load once measured; the Pi lost (a load that could not reach it, a document cut off) waits a second and signs in
-with the kept sign-in, then loads that route. One recovery between two pages shown: a second failure, a sign-in refused
-twice, or a covered page whose fresh `hello` after a failed script failed too shows the fallback, which says what
-happened ("The page stopped working.", "Pi isn't reachable.", "Couldn't sign in.", "The page isn't responding.") with
-Reload (a sign-in with the kept sign-in, then the route) and, where a document of the Pi is there, Show anyway. A page
-that has not said `ready` 8 s after the window began loading (or after a new web view started in it, unless it was slow
-already) offers Reload over the cover, and Show anyway where a document of the Pi is there. Show anyway shows the page
-as it is, the bridge silent until the page's next `hello` or a new document (ERNDL-1474, section 5). The app has one
-window, so no other window shares its sign-in (the macOS app's windows take turns redeeming a link). The page under the
-cover is out of a screen reader's reach: the app makes the document `inert` while it is covered, and each new document
-starts so (`PageInert.cs`); the element that had the focus when the cover rose gets it back once the page is shown, and
-the web view gets the keyboard back (and is in the tab order again) only once the page is inert no more, so a page that
-takes the focus at the window's `focus` (Pi Roam's main area) can; a click on the page in the few calls between gives
-the web view the focus before the window puts it back in the tab order.
+**登录**是 Pi Roam 自己的(`Pi.Core/PageSignIn.cs`;窗口的状态在 `Pi.Core/WindowState.cs`,与 macOS 应用在 ERNDL-1474 上共享):web view 像浏览器一样,按源为每个 Pi 保留一份登录。窗口在遮罩下打开 Pi 的 `/_pi-roam/signed-in`,检查那里保留的登录,只在没有保留或 Pi 拒绝过时才从通道兑换一个所有者链接,然后加载页面最后已知的路由(先是 Pi 的根)。无登录的页面会说出来(host bridge 的 `signedOut`,capability `signIn`,ERNDL-1474 第 6 节),按它应答的应用 `hello` 编号,并像 `ready` 一样按编号告知(应答一个更旧 `hello` 的是更早文档的):Pi Roam 的 base 在每个头部读不到登录的页面里运行桥接的登出脚本,并把服务器拒绝其登录的页面重载成这样的文档;窗口把它遮住、标为登出,给出 Sign in,按上面的方式登录。只要它给出的登录没有一个还开着,替身就用无登录提供它的页面:一次登出(Pi Roam 的 `POST /_pi-roam/sign-out`,结束它以 `Bearer` 点名的那份登录)结束了上一份之后即是如此。窗口在 Pi Roam 的前缀下询问(`/_pi-roam/signed-in`);Pi Roam 也在旧前缀 `/_p4/` 下提供它的路由(`apps/roam/docs/install.md`, "Open"),所以窗口在任一个前缀下都接受所有者链接,把它的 token 发到该链接自己的地址,并且不在任一个前缀下保留路由(`PageSignIn.OwnPrefixes`)。替身只在 `/_pi-roam/` 下提供它的路由。
 
-## Build, run and test from a Mac
+**恢复**是 ERNDL-1185 的,与 macOS 应用的在同一张状态表里:页面或 Pi 失败时应用从不结束。页面进程 ended 就地重载页面(从不是登录);WebView2 的浏览器进程在窗口还能恢复一个进行中的页面或登录时 ended,就立刻新建一个 web view,它从窗口的状态表停下的地方继续(`WindowStart`):加载页面最后的路由,或重新登录;别处(后备界面、第二次 ended、登出、测量中)则把 web view 记为没了,下一次需要时才建新的:人的 Reload 或 Sign in,负载只测过一次;Pi 丢了(一次够不到它的加载、一个被切断的文档)等一秒,用保留的登录签入,然后加载那条路由。两次显示页面之间只恢复一次:第二次失败、登录被拒两次,或被遮住的页面在脚本失败后的新 `hello` 也失败了,就显示后备界面,它说明发生了什么("The page stopped working."、"Pi isn't reachable."、"Couldn't sign in."、"The page isn't responding."),带 Reload(用保留的登录签入,然后是那条路由),并在有 Pi 文档的地方给 Show anyway。窗口开始加载后 8 秒还没说 `ready` 的页面(或新 web view 在其中启动后 8 秒,除非它本来就慢)在遮罩上给出 Reload,并在有 Pi 文档的地方给 Show anyway。Show anyway 按原样显示页面,桥接安静到页面的下一个 `hello` 或新文档为止(ERNDL-1474 第 5 节)。应用只有一个窗口,所以没有别的窗口共享它的登录(macOS 应用的窗口轮流兑换一个链接)。遮罩下的页面在屏幕阅读器的触及范围之外:应用在被遮住时把文档设为 `inert`,每个新文档也如此开始(`PageInert.cs`);遮罩升起时有焦点的元素在页面显示后拿回焦点,web view 只有在页面不再 inert 后才拿回键盘(并重新进入 tab 顺序),所以页面在窗口的 `focus` 时取焦点(Pi Roam 的主区域)也行;在这之间少数几次调用里对页面的一次点击会在窗口把它放回 tab 顺序之前把焦点给 web view。
 
-WinUI 3 builds only on Windows, so you edit on the Mac and the app builds and runs in a Windows 11 VM on the same Mac,
-QEMU or Parallels, over SSH (what each VM must provide: the header of `tools/vm`). Windows must be signed in: the app
-runs on its desktop.
+## 从 Mac 构建、运行和测试
+
+WinUI 3 只能在 Windows 上构建,所以你在 Mac 上编辑,应用在同一台 Mac 上的 Windows 11 虚拟机(QEMU 或 Parallels)里经 SSH 构建和运行(每种 VM 必须提供什么:`tools/vm` 的头部)。Windows 必须已登录:应用跑在它的桌面上。
 
 ```sh
 tools/vm setup             # once per VM: SSH, .NET 10 and the helpers in C:\Tools (--native-aot: and MSVC)
@@ -83,293 +31,83 @@ tools/vm page-shot         # the page's pixels, over WebView2's DevTools
 tools/vm input hittest 400,24 70,24   # by hand: what Windows answers there (caption, client, minimize, ...)
 ```
 
-`tools/vm sync` also copies the fixture's files the projects take (the stand-in, `conformance.json`) to
-`C:\dev\roam\plugins\host-bridge\spec\fixture`, beside the app's folder as in the repo. `tools/vm` with no arguments
-lists everything; it uses whichever VM runs (`PI_WIN_TARGET=qemu` or `parallels` when both do). SSH commands run in
-Windows' service session, where windows are invisible, so the app and the UI tests start in the signed-in user's session
-through a one-off scheduled task (`C:\Tools\desktop-run.ps1`). The page's DevTools are opened by WebView2's own
-environment variable (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`, set by `tools/vm run`), never by the app, and reached
-through an SSH tunnel; any process in the VM can reach that port, which is harmless with the stand-in but gives it the
-owner's page, and the sign-in the web view keeps for the Pi (which lasts across runs), once the window shows a real Pi
-(ERNDL-1227). Under QEMU, WebView2 renders on the CPU, so numbers need Parallels (with its GPU) or a PC; the flash test,
-though, catches more without a GPU (QEMU), where the window's first frames come late.
+`tools/vm sync` 还把项目要的夹具文件(替身、`conformance.json`)复制到 `C:\dev\roam\plugins\host-bridge\spec\fixture`,像在仓库里一样放在应用的文件夹旁边。不带参数的 `tools/vm` 列出所有东西;它用正在运行的那个 VM(两个都在运行时由 `PI_WIN_TARGET=qemu` 或 `parallels` 决定)。SSH 命令在 Windows 的服务会话里运行,那里窗口不可见,所以应用和 UI 测试经一次性的计划任务(`C:\Tools\desktop-run.ps1`)在已登录用户的会话里启动。页面的 DevTools 由 WebView2 自己的环境变量打开(`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`,`tools/vm run` 设置),从不由应用打开,并经 SSH 隧道到达;VM 里任何进程都够得着那个端口,配替身时无害,但窗口显示真实 Pi 后,它就得到所有者的页面、以及 web view 为 Pi 保留的登录(跨运行持续)(ERNDL-1227)。在 QEMU 下 WebView2 用 CPU 渲染,所以数字需要 Parallels(带它的 GPU)或一台 PC;不过闪烁测试在没有 GPU(QEMU)时抓得更多,那里窗口的头几帧来得晚。
 
-On a Windows PC, the same from the folder: `dotnet build Pi\Pi.csproj -r win-x64 -p:Platform=x64`, `dotnet test
-Pi.Core.Tests`, and with `PI_APP` naming the built `Pi.exe`, `dotnet test Pi.UITests --filter TestCategory!=Package`
-on the desktop (the package's tests install and remove packages: `tools/vm package-test`; `tools/vm` passes
-`-p:Platform` only to keep the VM's builds apart);
-`dotnet publish Pi\Pi.csproj -c Release -r win-x64 -p:Platform=x64` for the Native AOT build (with the MSVC Build
-Tools). `Pi.Core` has no Windows dependency, so its tests should run with any .NET 10 SDK (`dotnet test
-Pi.Core.Tests`); only Windows ran them so far: the Macs this was built on have no .NET SDK. `global.json` keeps every
-command on .NET 10 (the newest 10.0 feature band installed): GitHub's Windows images also carry .NET 11, which `dotnet`
-would pick otherwise.
+在 Windows PC 上,从该文件夹做同样的事:`dotnet build Pi\Pi.csproj -r win-x64 -p:Platform=x64`、`dotnet test Pi.Core.Tests`,以及用 `PI_APP` 点名构建出的 `Pi.exe` 后,在桌面上 `dotnet test Pi.UITests --filter TestCategory!=Package`(包的测试会安装和卸载包:`tools/vm package-test`;`tools/vm` 传 `-p:Platform` 只为把 VM 的构建分开);Native AOT 构建用 `dotnet publish Pi\Pi.csproj -c Release -r win-x64 -p:Platform=x64`(带 MSVC Build Tools)。`Pi.Core` 没有 Windows 依赖,所以它的测试用任何 .NET 10 SDK 都应能跑(`dotnet test Pi.Core.Tests`);到目前为止只有 Windows 跑过它们:构建所依的这几台 Mac 没有 .NET SDK。`global.json` 让每条命令都用 .NET 10(已安装的最新 10.0 feature band):GitHub 的 Windows 镜像也带 .NET 11,否则 `dotnet` 会选它。
 
-**Formatting:** `dotnet format` (part of the .NET SDK, no other tool) formats the C# by `.editorconfig`: tabs three
-columns wide, LF line ends, lines up to 120 columns, as the repo's Biome configuration; it also applies code style and
-analyzer fixes of warning severity. Run `tools/vm format` before
-committing C# changes (on a Windows PC: `dotnet format Pi.slnx`). It formats in the VM and copies back the files it
-changed, except one edited here since it started, which it names. `tools/vm format --check` exits 2 when it would change
-something, also for an analyzer warning. dotnet format neither wraps long lines nor comments: wrap them at 120 columns
-by hand (no C# file has a longer line; the page, the scripts and the project files still have some). The root `npm run
-check` does not cover C#.
+**格式化:**`dotnet format`(.NET SDK 的一部分,没有别的工具)按 `.editorconfig` 格式化 C#:三列宽的 tab、LF 行尾、每行至多 120 列,与仓库的 Biome 配置一致;它还应用代码风格和警告级别的 analyzer 修复。提交 C# 改动前运行 `tools/vm format`(在 Windows PC 上:`dotnet format Pi.slnx`)。它在 VM 里格式化并把改过的文件复制回来,除了它启动之后在这里被编辑过的那个,它会点名。`tools/vm format --check` 在它会有所改变时以 2 退出,analyzer 警告也算。dotnet format 既不折行长行也不折注释:手工在 120 列处折行(没有一个 C# 文件有更长的行;页面、脚本和项目文件还有一些)。根目录的 `npm run check` 不覆盖 C#。
 
-## Tests
+## 测试
 
-How the tests are written (owner, 2026-11-27 and 2026-11-28; the macOS app follows the same rules):
+测试怎么写(owner, 2026-11-27 和 2026-11-28;macOS 应用遵循同样的规则):
 
-- A behaviour is tested in the lowest layer that can show it: the page's side in Pi Roam's browser tests, the app's
-  logic in `Pi.Core.Tests` without a screen, the rest in the UI tests.
-- No test modes: tests use only what a person or the platform has (WebView2's own environment variables, Windows
-  settings, put back afterwards).
-- Tests read what the page shows through its DevTools (opened by WebView2's own variable, never by the app) and the
-  window, its cover and its buttons through UI Automation; input is real (`SendInput`), and where the window drags comes
-  from Windows' own hit test (`WM_NCHITTEST`).
-- A stand-in Pi acts as a Pi from outside: it answers the channel and serves the host bridge's shared stand-in pages
-  (`Pi/StandInChannel.cs`). The channel to a remote Pi takes its place (ERNDL-1088, ERNDL-1227).
-- The flash test reads the window from the screen from the moment it appears, light and dark, every 25 to 40 ms; it
-  catches more under QEMU than with a GPU.
-- Numbers count only with a GPU: Parallels or a PC.
-- Every rule is mutation-checked: undo it, and a test must fail (`apps/roam/docs/testing.md`, rule 9). Since round 7 of
-  the migration's review each new or changed rule was, by hand; a systematic run over the two state machines is open
-  (ERNDL-1085).
+- 一个行为在能展示它的最低层测:页面一侧在 Pi Roam 的浏览器测试里,应用的逻辑在 `Pi.Core.Tests` 里不用屏幕测,其余在 UI 测试里。
+- 没有测试专用模式:测试只用人或平台本来就有的东西(WebView2 自己的环境变量、Windows 设置,用完放回去)。
+- 测试经页面的 DevTools(由 WebView2 自己的变量打开,从不由应用)读页面显示的内容,经 UI Automation 读窗口、它的遮罩和它的按钮;输入是真实的(`SendInput`),窗口在哪里可拖来自 Windows 自己的命中测试(`WM_NCHITTEST`)。
+- 替身 Pi 从外面扮演一个 Pi:它应答通道并提供 host bridge 共享的替身页面(`Pi/StandInChannel.cs`)。到远程 Pi 的通道取代它的位置(ERNDL-1088、ERNDL-1227)。
+- 闪烁测试从窗口出现的那一刻起每 25 到 40 ms 从屏幕读它,亮色和暗色都测;它在 QEMU 下比有 GPU 时抓得更多。
+- 数字只在有 GPU 时作数:Parallels 或一台 PC。
+- 每条规则都做变异检查:把它撤销,必须有测试失败(`apps/roam/docs/testing.md`,规则 9)。自迁移评审第 7 轮以来每条新增或改动的规则都手工做过;对两台状态机的系统性一轮还开着(ERNDL-1085)。
 
-- **`Pi.Core.Tests`** (MSTest): the host bridge's shared conformance cases (`ConformanceTests.cs`: every page message
-  read as `conformance.json` expects, and every trace for any host and for the apps run through the model of the page,
-  its state machine and the bridge's numbers and scripts), the safe areas and their JSON, the host bridge's messages and
-  scripts and from which origin a message is taken, its calls into a web view (`WebViewBridgeTests.cs`: the scripts in
-  order, a failure holding up nothing after it, the pointer's latest, the numbers), the Pi the command line chooses
-  (`PiChoice`), the Pi's origin, the pointer the
-  page hears of and where the window may drag, the window's caption and what a resize makes anew, when the page is shown
-  (the cover: a `ready` to the latest `hello`), where a link goes (only a person opens another app), the window's table
-  with its recovery rows (`WindowStateTests.cs`, every row as the shared traces have it), the crash log's line, the
-  sign-in's scripts and how DevTools runs them (`PageSignIn.cs`, `PageScript.cs`), and the model of the page driven with
-  WebView2's events in their orders (the sign-in: its channel, the sign-in kept checked and reused, an owner link
-  redeemed when none is kept or it is refused, a page's `signedOut` from a document of the Pi there, told by number; the
-  page's messages, a document a replaced navigation left, a Pi lost and waited for once, a failed script (a fresh
-  `hello`, never a sign-in; only a script sent since the latest `hello` counts, and only that `hello` delivered ends its
-  retry), a refused load as a lost Pi, the page's process ended (reloaded in place, the route loaded while the sign-in's
-  document is still there), the browser gone before or after a failure (the table handed to the next web view, or the
-  web view noted gone until the next need), each recovery once until a page is shown, across web views, then the
-  fallback; the 8 s and Show anyway, the bridge silent). The model's later work runs on the test's own thread
-  (`TestThread.cs`), and its waits (1 s, 5 s, 8 s) on the test's clock (`TestClock.cs`), never waited for with a sleep.
-- **`Pi.UITests`** (MSTest with FlaUI and Windows' hit test, on the app `PI_APP` names):
-  - the page loads and shows the values the app measured; its top bar stays clear of the caption buttons;
-  - Windows answers caption only at the pixel the pointer rests on in the page's drag region, once the page answered it
-    free; client on the page's control, elsewhere on the bar and below it; minimize, maximize (Snap Layouts) and close
-    on the caption buttons; while the cover is up, caption on the whole titlebar area; a click on the control reaches
-    the page, a drag on the empty bar moves the window, one from the control does not;
-  - the values and the caption follow a resize (also of the height alone), a maximize, a minimize and full screen (F11,
-    also with the page focused), and a larger text size (the page's CSS pixels are then not DIPs); none of these changes
-    is a `hello`;
-  - a frame inside the page gets none of the app's messages and what it posts changes nothing;
-  - a reloaded document stays covered until it said ready to its own `hello` (its answers held back and given through
-    DevTools, also with the number before and 0); a reload on a route of the page's own shows the page there again (the
-    stand-in serves its page for any path, as a Pi does); a covered page gets no key, and gets the keyboard back once
-    shown; a page shown at launch hears its window `focus` only once it is inert no more (`FocusTests.cs`); the window
-    and its cover follow the page's appearance; after the page's process ended the window reloads the page in place on
-    its route (no sign-in, its numbers going on); after WebView2's browser process ended a new web view loads the route
-    (no sign-in); a page whose process ends again before it was shown is the fallback ("The page stopped working.", no
-    Show anyway), whose Reload signs in and loads the route; a page that does not say ready offers Show anyway after 8
-    s, which shows it with the bridge silent until its next `hello`;
-  - a launch redeems an owner link and keeps the sign-in; Back from the root to the sign-in's document is cancelled; a
-    sign-in the Pi refuses is forgotten at the person's next sign-in and a fresh one redeemed; a page with no sign-in
-    (the stand-in's) is covered, signed out of Pi, before it renders and after its `ready`, with Sign in, which signs in
-    anew and shows the page again;
-  - each Pi has its own WebView2 profile: two stand-in Pis on 127.0.0.1 on two ports never get each other's cookies,
-    either way, and a key finds its cookie again in a later run; the key is the data directory's real path in upper
-    case (a junction, another case, a directory made later, a `..` taken by its spelling); the app opens the
-    stand-in's profile (in a user data folder of the test's own);
-  - nothing flashes in another colour while the page loads, light and dark: points of the window read from the screen
-    from the moment it is on screen.
-  Each launch has a WebView2 user data folder of its own, removed afterwards. The tests change Windows settings for
-  their run (light or dark, animation effects, text size) and put them back, also when they fail; a run killed at
-  `tools/vm`'s timeout leaves them changed.
-- **The package** (`PackageTests.cs`, category Package, `tools/vm package-test` on the bundle `PI_BUNDLE` names,
-  packed with the feed `PI_FEED`, or without one when it is unset (`package-test --no-feed`); the other commands leave
-  them out): the bundle holds x64 and ARM64 and installs this PC's, for the person with the desktop session's limited
-  token, as "Pi Roam" by Earendil Inc (the signer's CN, which App Installer shows, and the manifest's publisher name,
-  which Start and Settings show: one spelling); the package carries its channel's `Pi.appinstaller`, naming the feed
-  and this very bundle, and packed without a feed neither architecture's package carries one (mutation-checked: a
-  `pack.ps1` that puts the template into a package without a feed fails it); launched from its AUMID on a
-  PC where Pi Roam never ran, it shows its page and writes its data to `%LocalAppData%\Earendil.PiDev`, nothing to the
-  package's `LocalCache` (mutation-checked: `packagedClassicApp` fails it); started through its alias `pi-app` with
-  `--dir` naming a directory where no Pi runs, it waits for that Pi instead of showing the stand-in's page. The tests
-  touch only packages of the bundle's family (its name and signer: a release-signed `Earendil.PiDev` stays), remove
-  those installed before and the bundle's at their end. The person's data folder waits at `%LocalAppData%\Earendil.PiDev.package-test` while the data test runs; a run killed
-  meanwhile leaves it there, and the next run puts it back; a data folder found in its place is kept as
-  `Earendil.PiDev.package-test-<time>` (named in the test's output), never deleted.
-- **The updates** (`UpdateTests.cs`, category Update, `tools/vm update-test` on the packages `PI_UPDATE` names, made
-  for the VM's architecture with the feed `https://localhost:8765/Pi.appinstaller`; `FeedServer.cs` serves them over
-  HTTPS with a certificate the VM trusts, ranges as dl.earendil.com answers them, and counts what it sent), on a PC
-  where Pi has no data (the data folder moved aside and put back): N-1, installed as the person installs it and
-  launched from its AUMID, finds N and downloads it, under 3 MB (N's only changed file is `Pi.exe`), its page shown
-  and answering while the download is held open; Restart to Update, clicked with real input, ends on N, started by
-  Windows with `--updated`, its data kept (a line of `crash.log`, a file in its WebView2 profile); a failed Restart to
-  Update (the feed gone) says so and leaves N-1 running with Restart to Update offered again; quitting and launching
-  once no process of the package runs ends on N, and a launch right after quitting usually runs N-1, which offers
-  Restart to Update again; no network, a 404 and a bundle of another signer leave N-1, alone and without Restart to
-  Update; removing the package keeps the data. Mutation-checked: no deferred registration (no Restart to Update), no
-  `RegisterApplicationRestart` (the app is not started again), no check of the bundle's identity (another signer's
-  bundle staged); versions compared as text fail `Pi.Core.Tests`. Not caught end to end: forgetting the last check
-  once an update is staged (a fresh install has none to forget; the unit tests have it).
-- **By hand, at sign-off,** with a GPU: Snap Layouts on hover; F11 in and out; light and dark, the caption glyphs
-  included; no flash and no jump while loading; 100, 150 and 200 % scaling and moving between screens; the text size
-  changed while the app runs; copy and paste, F5, DevTools (F12) in a Release build; x64 on a PC.
-- **The page's side** of the bridge is Pi Roam's own, in the shared stand-in, exercised by the UI tests; Pi Roam's tests
-  (`apps/roam/plugins/host-bridge/test/`) cover it.
-- **Not tested:** which failed loads mean the Pi is gone (`PageHost.Unreachable`, over WebView2's own error status,
-  which Pi.Core cannot name): the stand-in is never unreachable. A real channel comes with ERNDL-1088.
+- **`Pi.Core.Tests`**(MSTest):host bridge 共享的一致性用例(`ConformanceTests.cs`:每条页面消息都按 `conformance.json` 的期望读取,任何宿主和两个应用的每条轨迹都跑过页面模型、它的状态机以及桥接的数字和脚本)、安全区及其 JSON、host bridge 的消息和脚本以及一条消息取自哪个源、它对 web view 的调用(`WebViewBridgeTests.cs`:脚本按顺序、一个失败不挡住它之后的东西、指针的最新值、那些数字)、命令行选中的 Pi(`PiChoice`)、Pi 的源、页面听说到的指针和窗口可拖的地方、窗口的 caption 以及一次缩放重新作出什么、页面何时显示(遮罩:对最新 `hello` 的一个 `ready`)、一个链接去哪里(只有人会打开另一个应用)、带恢复行的窗口状态表(`WindowStateTests.cs`,每一行都如共享轨迹所记)、崩溃日志的那一行、登录的脚本以及 DevTools 怎么运行它们(`PageSignIn.cs`、`PageScript.cs`),以及用 web view 的事件按其顺序驱动的页面模型(登录:它的通道、保留的登录被检查并复用、没有保留或被拒时兑换一个所有者链接、那里 Pi 文档里页面的 `signedOut`、按编号告知;页面的消息、一次被替换导航留下的文档、丢掉的 Pi 并被等一次、失败的脚本(一个新的 `hello`,从不是登录;只有自最新 `hello` 以来发出的脚本才算,且只有那个 `hello` 被送达才结束它的重试)、一次被拒的加载当作丢掉的 Pi、页面进程 ended(就地重载,登录文档还在时加载那条路由)、浏览器在失败之前或之后没了(状态表交给下一个 web view,或 web view 记为没了直到下一次需要)、每次恢复在页面显示前只一次、跨 web view、然后是后备界面;8 秒和 Show anyway、桥接安静))。模型的后续工作在测试自己的线程上跑(`TestThread.cs`),它的等待(1 s、5 s、8 s)在测试的时钟上(`TestClock.cs`),从不用 sleep 干等。
+- **`Pi.UITests`**(MSTest,带 FlaUI 和 Windows 的命中测试,跑在 `PI_APP` 点名的应用上):
+  - 页面加载并显示应用量出的值;它的顶栏避开 caption 按钮;
+  - Windows 只在指针停在页面拖拽区域内的某个像素上、且页面已答复它可拖时回答 caption;在页面的控件上回答 client,bar 上及其下方的别处也是;最小化、最大化(Snap Layouts)和关闭落在 caption 按钮上;遮罩升起时,caption 覆盖整个 titlebar 区域;对控件的一次点击到达页面,空白 bar 上的一次拖动移动窗口,从控件发起的不移;
+  - 这些值和 caption 跟随一次缩放(也包括只缩高度)、最大化、最小化和全屏(F11,页面有焦点时也算),以及更大的文本大小(此时页面的 CSS 像素不再是 DIP);这些变化都不是一个 `hello`;
+  - 页面里的 frame 拿不到应用的任何消息,它发布的东西什么都不改;
+  - 重载的文档保持被遮住,直到它对它自己的 `hello` 说了 ready(它的应答被扣住、经 DevTools 给出,连同更前的编号和 0);在页面自己的一条路由上重载会在那里再次显示页面(替身对任何路径都提供它的页面,像 Pi 一样);被遮住的页面拿不到键,显示后拿回键盘;启动时显示的页面只有在它不再 inert 之后才听说它窗口的 `focus`(`FocusTests.cs`);窗口和它的遮罩跟随页面的外观;页面进程 ended 后窗口就地按它的路由重载页面(不登录,它的数字继续);WebView2 的浏览器进程 ended 后新 web view 加载那条路由(不登录);一个在显示前进程又 ended 的页面是后备界面("The page stopped working.",无 Show anyway),它的 Reload 签入并加载那条路由;一个不说 ready 的页面在 8 秒后给出 Show anyway,它显示页面、桥接安静到页面的下一个 `hello`;
+  - 一次启动兑换一个所有者链接并保留登录;从根后退到登录前的文档被取消;Pi 拒绝的一次登录在人的下次登录时被忘掉,兑换一个新的;无登录的页面(替身的)在渲染之前和它的 `ready` 之后都被遮住、标为退出 Pi 的登录,给出 Sign in,它重新登录并再次显示页面;
+  - 每个 Pi 有自己的 WebView2 profile:127.0.0.1 上两个端口的两个替身 Pi 两个方向都拿不到对方的 cookie,之后的运行里 key 又能找到它的 cookie;key 是数据目录真实路径的大写(一个 junction、另一种大小写、后来才建的目录、拼写 taken 的 `..`);应用打开替身的 profile(在测试自己的 user data 文件夹里);
+  - 页面加载时亮色和暗色都没有别的颜色闪:窗口从它上屏的那一刻起,点都从屏幕读。每次启动有自己的 WebView2 user data 文件夹,之后删掉。测试为它们的运行改 Windows 设置(亮或暗、动画效果、文本大小)并放回去,失败时也如此;在 `tools/vm` 超时被杀的运行会把它们留在改动后的样子。
+- **包**(`PackageTests.cs`,类别 Package,`tools/vm package-test` 跑在 `PI_BUNDLE` 点名的 bundle 上,用 feed `PI_FEED` 打包,未设置时不用 feed(`package-test --no-feed`);其他命令把它们排除在外):bundle 装着 x64 和 ARM64 并安装这台 PC 的,给有桌面会话 limited token 的人,名为 "Pi Roam"、出自 Earendil Inc(签名者的 CN,App Installer 显示它;manifest 的 publisher 名,开始菜单和设置显示它:一种拼写);包带着它频道的 `Pi.appinstaller`,点名 feed 和这个 bundle 本身,无 feed 打包时两个架构的包都不带它(变异检查:一个把模板放进无 feed 包的 `pack.ps1` 会让它失败);在一台从没跑过 Pi Roam 的 PC 上从它的 AUMID 启动,它显示自己的页面、把数据写到 `%LocalAppData%\Earendil.PiDev`,包的 `LocalCache` 里什么都没有(变异检查:`packagedClassicApp` 让它失败);经它的别名 `pi-app` 带着点名一个没有 Pi 在跑的目录的 `--dir` 启动,它等那个 Pi 而不是显示替身的页面。测试只碰这个 bundle family(它的名字和签名者:发布签名的 `Earendil.PiDev` 保留)的包,移除之前安装的,结束时移除 bundle 的。人的数据文件夹在数据测试运行期间等着,位于 `%LocalAppData%\Earendil.PiDev.package-test`;中途被杀的运行把它留在那里,下一次运行把它放回去;在它位置发现的文件夹保留为 `Earendil.PiDev.package-test-<time>`(在测试输出里点名),从不删除。
+- **更新**(`UpdateTests.cs`,类别 Update,`tools/vm update-test` 跑在 `PI_UPDATE` 点名的包上,为 VM 的架构做成、feed 是 `https://localhost:8765/Pi.appinstaller`;`FeedServer.cs` 经 HTTPS 提供服务,用 VM 信任的证书,ranges 按 dl.earendil.com 应答它们的方式,并计数它发过的东西),在一台 Pi 没有数据的 PC 上(数据文件夹挪开放回):N-1,按人安装它的方式安装并从它的 AUMID 启动,找到 N 并下载它,3 MB 以下(N 唯一改动的文件是 `Pi.exe`),下载保持打开期间它的页面显示着、应答着;Restart to Update,用真实输入点击,结束于 N,由 Windows 以 `--updated` 启动,它的数据保留(`crash.log` 的一行、它 WebView2 profile 里的一个文件);失败的 Restart to Update(feed 没了)说出来,并让 N-1 继续运行、再次给出 Restart to Update;退出并在包的进程都不再运行后启动结束于 N,退出后立刻的一次启动通常跑 N-1,它再次给出 Restart to Update;没有网络、一个 404 和一个别的签名者的 bundle 都留下 N-1,独自且没有 Restart to Update;移除包保留数据。变异检查:没有延迟注册(没有 Restart to Update)、没有 `RegisterApplicationRestart`(应用不再被启动)、不检查 bundle 的身份(另一个签名者的 bundle 被 staged);按文本比较版本的会弄挂 `Pi.Core.Tests`。端到端没抓到:更新 staged 之后忘了最后一次检查(全新安装没有可忘的;单元测试有它)。
+- **手工,在验收时,**带着 GPU:悬停时的 Snap Layouts;F11 进出;亮色和暗色,caption 字形也算;加载时无闪无跳;100%、150% 和 200% 缩放及在屏幕间移动;应用运行时改文本大小;复制粘贴、F5、Release 构建里的 DevTools(F12);PC 上的 x64。
+- **页面的那一边**的桥接是 Pi Roam 自己的,在共享替身里,由 UI 测试演练;Pi Roam 的测试(`apps/roam/plugins/host-bridge/test/`)覆盖它。
+- **没测的:**哪些失败的加载意味着 Pi 没了(`PageHost.Unreachable`,经 WebView2 自己的错误状态,Pi.Core 说不出名字):替身从不 unreachable。真实通道随 ERNDL-1088 来。
 
-## The package
+## 包
 
-Builds for people are MSIX (ERNDL-1219, ERNDL-1387): one package per architecture, packed from its `dotnet publish`
-folder, in one `.msixbundle` that installs for the person without admin rights and that App Installer shows as "Pi Roam"
-by Earendil Inc (the manifest's `DisplayName` and the signer's CN; Start and Settings name the publisher by the
-manifest's `PublisherDisplayName`, spelled as the CN; its identity, `Earendil.PiDev`, stays, so an installed package updates
-in place and only its name in Start and Settings changes). Development builds stay unpackaged, with the same data
-folder.
+面向人的构建是 MSIX(ERNDL-1219、ERNDL-1387):每个架构一个包,从它的 `dotnet publish` 文件夹打成,装在一个 `.msixbundle` 里,人无需管理员权限即可安装,App Installer 把它显示为 Earendil Inc 的 "Pi Roam"(manifest 的 `DisplayName` 和签名者的 CN;开始菜单和设置按 manifest 的 `PublisherDisplayName` 称呼发布者,拼写与 CN 相同;它的身份 `Earendil.PiDev` 保留,所以已安装的包就地更新,只有它在开始菜单和设置里的名字变)。开发构建保持免打包,用同一个数据文件夹。
 
-- `Package/AppxManifest.xml`: the manifest. Name `Earendil.PiDev`; `uap10:RuntimeBehavior="win32App"` with `mediumIL`
-  and `runFullTrust`, so the app's writes to AppData and HKCU are real ones, its data in `%LocalAppData%\Earendil.PiDev`
-  and not in the package's private folder, which an uninstall deletes; no `uap17:UpdateWhileInUse` (Windows would
-  ignore the forced shutdown Restart to Update needs); the app execution alias `pi-app.exe`, so the packaged app can
-  be started with a command line (`--pi`, `--dir`; not `pi.exe`, the coding agent's command). `pack.ps1` sets
-  Publisher, Version and the architecture.
-- `Package/pack.ps1`: per publish folder (its architecture read from `Pi.exe`), the folder less its `.pdb` files, the
-  manifest, the logos and a `resources.pri` that indexes the logos and `Pi.pri` together, in `Pi.pri`'s place (a
-  `resources.pri` of the logos alone beside `Pi.pri` crashed the app at start: WinUI then read only that one); then
-  `makeappx pack` and `makeappx bundle`. Unsigned: it packs the folders as they are (each `Pi.exe` signed before),
-  and only the bundle is signed after it (measured: the packages in it need no signatures of their own). It refuses a
-  version that is not a UTC minute before any work, empties its output folder or fails (a file left from an earlier
-  run is never packed again), writes the channel's file beside the bundle only once the bundle is made, and leaves the
-  templates' comments out of what it writes.
-- `Package/sign.ps1`: signs files with signtool, timestamped by Microsoft's service
-  (`http://timestamp.acs.microsoft.com`, which takes a test certificate's signatures too): each `Pi.exe` before
-  packing, then the bundle (ERNDL-1327). With a certificate in the user's store (`-Thumbprint`: the test certificates)
-  or Earendil Inc.'s through Azure Artifact Signing (`-Metadata`, `-Dlib`: signtool's plugin from NuGet
-  `Microsoft.ArtifactSigning.Client`, which runs on .NET 10; CI's release job, below "CI").
-- `Package/code.ps1`: every program (PE file, `pe.ps1`) in a publish folder or package but `Pi.exe` is Microsoft's,
-  validly signed and timestamped (the Windows App SDK's and WebView2's: Microsoft Corporation and Microsoft Windows), so
-  Earendil Inc. signs only its own `Pi.exe` and nothing unsigned ships; a new dependency's program fails it until looked
-  at.
-- `Package/verify.ps1`: a signed bundle and its channel's file as CI checks them before installing or publishing: the
-  bundle's signature (signtool's default policy, timestamped, the publisher's), its identity and exactly x64 and ARM64,
-  each package's identity, `Pi.exe` (its architecture, its signature) and `code.ps1`, no `.pdb`, the merged
-  `resources.pri`, the channel's very file at each package's root; the channel's file as the app and dl read it; at most
-  30 MB per package (ERNDL-1219's target), 100 MB the bundle (dl's upload limit).
-- `Package/contents.ps1`: CI's contents report, every file of each package with its size, SHA-256 and, for a program,
-  its signer; with an earlier report, the diff (files added, removed, changed, signers changed, sizes).
-- The channel's App Installer file (template `Package/Pi.appinstaller`): given the channel's addresses (`-FeedUri`,
-  where the file is published; `-BundleUri`, where this bundle is), `pack.ps1` writes it beside the bundle, naming
-  this bundle, to publish after it (dl.earendil.com, ERNDL-1608), and puts the same file at each package's root,
-  where the app reads its channel's feed address (ERNDL-1388): the same package name serves nightly and stable, so
-  the channel comes with the build. Without them the package names no feed and never updates (a development
-  package). No update settings in it: the app drives its updates.
-- `Package/sdk.ps1`: makeappx, makepri and signtool come from the `Microsoft.Windows.SDK.BuildTools` package
-  `Pi.csproj` pins, found where Pi's last restore put it (`project.assets.json`), so every machine packs with the same
-  tools, Windows SDK installed or not; a tool's output, stderr included, is shown when it fails.
-- `Package/logos.sh` makes `Package/Assets` from the macOS app's logo: each logo at scale 100, 200 and 400, the app
-  list's at every target size, plated, unplated and light unplated, as Microsoft's app icon guide asks (without the
-  unplated ones the taskbar puts the icon on an accent-coloured plate).
-- The version is `YYYY.MMDD.HHMM.0`, the commit's UTC minute, its parts written as numbers (09:05 on 8 January 2027
-  is `2027.108.905.0`). CI takes it from GitHub's record of the commit (`ci/version.sh`); `tools/vm package` takes
-  HEAD's commit's minute, or now's when the app's files differ from HEAD's.
-- `tools/vm package` signs with the VM's test certificate (`CN=Earendil Inc, O=Earendil Inc (test signing), C=US`, the
-  subject of CI's throwaway certificate too), made at the first run and trusted by that VM only (Trusted People). Its CN
-  is the real one's (the release's subject is `CN=Earendil Inc, O=Earendil Inc, L=Wilmington, S=Delaware, C=US`),
-  because App Installer names the publisher by the signer's CN; its O keeps its packages a different identity from the
-  real ones. A test certificate of another subject (`tools/vm`'s, made before its subject changed) is retired at the
-  next `package`, `package-test` or `update-test`: its packages removed for every user, then the certificate.
-- Sizes (ARM64 VM, 2026-12-11, `Pi.exe` signed): 27.4 MB ARM64, 27.6 MB x64, 55.0 MB the bundle of both.
+- `Package/AppxManifest.xml`:manifest。名字 `Earendil.PiDev`;`uap10:RuntimeBehavior="win32App"` 带 `mediumIL` 和 `runFullTrust`,所以应用对 AppData 和 HKCU 的写入是真实的,它的数据在 `%LocalAppData%\Earendil.PiDev` 而不是包的私有文件夹(卸载会删掉);没有 `uap17:UpdateWhileInUse`(Windows 会忽略 Restart to Update 需要的强制关闭);应用执行别名 `pi-app.exe`,所以打包后的应用可以带命令行启动(`--pi`、`--dir`;不是 `pi.exe`,编码代理的命令)。`pack.ps1` 设置 Publisher、Version 和架构。
+- `Package/pack.ps1`:每个 publish 文件夹(它的架构从 `Pi.exe` 读出),文件夹去掉它的 `.pdb` 文件、manifest、logo 和一个把 logo 与 `Pi.pri` 一起索引的 `resources.pri`,放在 `Pi.pri` 的位置(只有 logo 的 `resources.pri` 放在 `Pi.pri` 旁边会让应用启动时崩溃:WinUI 那时只读那一个);然后 `makeappx pack` 和 `makeappx bundle`。不签名:它按原样打包这些文件夹(每个 `Pi.exe` 之前已签),只在之后签 bundle(量过:里面的包不需要自己的签名)。它在任何工作之前拒绝不是 UTC 分钟的值,清空它的输出文件夹或失败(上一次运行留下的文件绝不再次被打包),只在 bundle 做好后把频道的文件写在 bundle 旁边,并不把它写出的东西里模板的注释留下。
+- `Package/sign.ps1`:用 signtool 给文件签名,由 Microsoft 的服务打时间戳(`http://timestamp.acs.microsoft.com`,它也接受测试证书的签名):每个 `Pi.exe` 在打包前,然后 bundle(ERNDL-1327)。用户存储里的证书(`-Thumbprint`:测试证书)或经 Azure Artifact Signing 的 Earendil Inc. 证书(`-Metadata`、`-Dlib`:signtool 的插件,来自 NuGet `Microsoft.ArtifactSigning.Client`,跑在 .NET 10 上;CI 的发布 job,下面"CI")。
+- `Package/code.ps1`:publish 文件夹或包里除 `Pi.exe` 外的每个程序(PE 文件,`pe.ps1`)都是 Microsoft 的、有效签名且带时间戳(Windows App SDK 的和 WebView2 的:Microsoft Corporation 和 Microsoft Windows),所以 Earendil Inc. 只签它自己的 `Pi.exe`,没有未签名的东西发布;新依赖的程序在看过之前会让它失败。
+- `Package/verify.ps1`:CI 在安装或发布前检查的签名 bundle 和它的频道文件:bundle 的签名(signtool 的默认策略,带时间戳、发布者的)、它的身份恰好是 x64 和 ARM64、每个包的身份、`Pi.exe`(它的架构、它的签名)和 `code.ps1`、没有 `.pdb`、合并后的 `resources.pri`、每个包根部的频道文件本身;频道文件如应用和 dl 读它的那样;每包至多 30 MB(ERNDL-1219 的目标),bundle 100 MB(dl 的上传上限)。
+- `Package/contents.ps1`:CI 的内容报告,每个包的每个文件连同它的大小、SHA-256,程序的签名者;与更早的报告对比时的 diff(增加、移除、改动的文件,签名的变化,大小)。
+- 频道的 App Installer 文件(模板 `Package/Pi.appinstaller`):给出频道的地址(`-FeedUri`,文件发布在哪;`-BundleUri`,这个 bundle 在哪),`pack.ps1` 把它写在 bundle 旁边,点名这个 bundle,好在它之后发布(dl.earendil.com,ERNDL-1608),并把同一个文件放在每个包的根部,应用在那里读它频道的 feed 地址(ERNDL-1388):同一个包名服务 nightly 和 stable,所以频道随构建而来。没有它们时包不点名 feed、从不更新(一个开发包)。里面没有更新设置:应用驱动它的更新。
+- `Package/sdk.ps1`:makeappx、makepri 和 signtool 来自 `Pi.csproj` 锁定的 `Microsoft.Windows.SDK.BuildTools` 包,在 Pi 上次 restore 放它的位置找到(`project.assets.json`),所以每台机器用同样的工具打包,不管装没装 Windows SDK;工具的输出,含 stderr,在失败时显示。
+- `Package/logos.sh` 从 macOS 应用的 logo 做出 `Package/Assets`:每个 logo 在 scale 100、200 和 400,应用列表的在每个目标大小,带框、不带框和浅色不带框,按 Microsoft 的应用图标指南要求(没有不带框的,任务栏会把图标放在强调色的框上)。
+- 版本是 `YYYY.MMDD.HHMM.0`,提交的 UTC 分钟,各部分写成数字(2027 年 1 月 8 日 09:05 是 `2027.108.905.0`)。CI 从 GitHub 对提交的记录取它(`ci/version.sh`);`tools/vm package` 取 HEAD 提交的分钟,或应用的文件与 HEAD 不同则取现在。
+- `tools/vm package` 用 VM 的测试证书签名(`CN=Earendil Inc, O=Earendil Inc (test signing), C=US`,CI 一次性证书的 subject 也是它),首次运行时做成、只被那台 VM 信任(Trusted People)。它的 CN 是真的那个(发布的 subject 是 `CN=Earendil Inc, O=Earendil Inc, L=Wilmington, S=Delaware, C=US`),因为 App Installer 按签名者的 CN 称呼发布者;它的 O 让它的包与真的保持不同身份。另一个 subject 的测试证书(`tools/vm` 的,在它的 subject 改变之前做成)在下一次 `package`、`package-test` 或 `update-test` 时退役:先为每个用户移除它的包,然后移除证书。
+- 大小(ARM64 VM,2026-12-11,签过名的 `Pi.exe`):ARM64 27.4 MB,x64 27.6 MB,两者 bundle 55.0 MB。
 
-## Updates
+## 更新
 
-A packaged build updates itself through Windows (ERNDL-1219, ERNDL-1388): it reads its channel's feed, has Windows
-download the changed blocks in the background, and installs when the person quits or clicks **Restart to Update**. A
-development build (unpackaged) and a package made without a feed never update.
+打包的构建经 Windows 自我更新(ERNDL-1219、ERNDL-1388):它读它频道的 feed,让 Windows 在后台下载改动的块,并在人退出或点击 **Restart to Update** 时安装。开发构建(免打包)和不用 feed 做的包从不更新。
 
-- **The feed** is the address in the `Pi.appinstaller` at the package's root (`AppInstaller/@Uri`; each channel's
-  build carries its own). The app reads the file at that address itself, within 30 s (`Pi.Core/UpdateFeed.cs`, as
-  untrusted input: UTF-8, no DTD, at most 64 KB, App Installer's schema, its `MainBundle` this package's `Name` and
-  `Publisher`, its own `Uri` the channel's, every address HTTPS, its version newer as four numbers, one `MainBundle`
-  and nothing else): Windows' `CheckUpdateAvailabilityAsync` answers only for a package installed from an
-  `.appinstaller`, and people install the bundle.
-- **The bundle's own identity** (`Pi.Core/BundleManifest.cs`; owner, 2026-12-07): before the download, the app reads
-  the bundle's `AppxMetadata/AppxBundleManifest.xml` with three or four byte ranges (the file's last 64 KB, its
-  central directory when they did not hold it, the manifest's entry) and downloads only a bundle that names this
-  package's `Name` and `Publisher` at the feed's version: Windows installs any trusted bundle it is given, one of
-  another signer as a second app beside Pi (measured). Not caught: a host that answers the app's ranges with one
-  bundle and Windows' download with another; and a feed changed after the check, which App Installer reads again at
-  Restart to Update (Windows then still requires the bundle to match that feed's `MainBundle`: measured, 0x8008020C).
-  The app names itself to the host (`User-Agent: Pi/<version>`).
-- **When** (`Pi.Core/UpdateState.cs`): at launch when the last check is 4 h old or more, then every 4 h, one piece of
-  work at a time (a Restart to Update asked during a check or a download waits for its end). The last check's time is
-  `last-update-check` in the data folder, kept when a check ends with nothing to download; while an update is staged
-  there is none, so every launch checks at once.
-- **Download:** `PackageManager.AddPackageByUriAsync(bundle)` with `DeferRegistrationWhenPackagesAreInUse`: Windows
-  fetches the changed 64 KB blocks, checks the signature and stages the package, and registers it at the next launch
-  once no process of the package runs (the app's WebView2 processes carry its identity and end 0.2 to 0.3 s after it,
-  measured; a launch before that runs the old version again, which checks at once and offers Restart to Update
-  again).
-- **Restart to Update**, a button left of the caption buttons while an update is staged (`PiWindow`'s `UpdateBar`;
-  its width is part of the trailing caption buttons' the page is told of, so the page and the covered caption keep
-  clear of it): `RegisterApplicationRestart("--updated")`, with the Pi shown named again (`--pi` or `--dir`), then
-  `AddPackageByAppInstallerFileAsync(feed, ForceTargetAppShutdown)`: Windows ends the app, registers the new version
-  and starts it with `--updated` (measured: about 10 s in the VM; the reference's 60 s minimum running time does not
-  apply to an update). App Installer reads the feed again from its own `Uri`, so the file must be served there.
-- **Failures** keep the running version and try again at the next check; a failed Restart to Update keeps Restart to
-  Update offered. A failed Restart to Update says so in a dialog; a failed check or download is not shown in the
-  window (Settings will, ERNDL-1233).
-- References (learn.microsoft.com): `PackageManager.AddPackageByUriAsync(Uri, AddPackageOptions)`,
-  `AddPackageOptions.DeferRegistrationWhenPackagesAreInUse`, `PackageManager.AddPackageByAppInstallerFileAsync`,
-  `AddPackageByAppInstallerOptions`, `RegisterApplicationRestart`, `GetCurrentPackageFullName`.
+- **Feed** 是包根部 `Pi.appinstaller` 里的地址(`AppInstaller/@Uri`;每个频道的构建带着它自己的)。应用自己在该地址读这个文件,30 秒内(`Pi.Core/UpdateFeed.cs`,当作不受信任的输入:UTF-8、无 DTD、至多 64 KB、App Installer 的 schema、它的 `MainBundle` 是这个包的 `Name` 和 `Publisher`、它自己的 `Uri` 是频道的、每个地址都是 HTTPS、它的版本按四个数字更新、一个 `MainBundle`、没有别的):Windows 的 `CheckUpdateAvailabilityAsync` 只回答从 `.appinstaller` 安装的包,而人安装的是 bundle。
+- **Bundle 自己的身份**(`Pi.Core/BundleManifest.cs`;owner, 2026-12-07):下载之前,应用用三到四个字节范围读 bundle 的 `AppxMetadata/AppxBundleManifest.xml`(文件的最后 64 KB、它们没装下时的中央目录、manifest 的条目),只下载在 feed 的版本上点名这个包的 `Name` 和 `Publisher` 的 bundle:Windows 安装交给它的任何受信任 bundle,另一个签名者的会作为 Pi 旁边的第二个应用(量过)。没抓到:一个主机对应用的 ranges 答以一个 bundle、对 Windows 的下载答以另一个;以及检查之后被改的 feed,App Installer 在 Restart to Update 时重新读它(Windows 那时仍要求 bundle 匹配那个 feed 的 `MainBundle`:量过,0x8008020C)。应用向主机报出自己的名字(`User-Agent: Pi/<version>`)。
+- **何时**(`Pi.Core/UpdateState.cs`):启动时上次检查已有 4 小时或更久,之后每 4 小时,一次一件工作(检查或下载期间要的 Restart to Update 等它结束)。上次检查的时间是数据文件夹里的 `last-update-check`,一次没有东西可下载的检查结束时保留;有更新 staged 时没有检查,所以每次启动都立刻检查。
+- **下载:**带 `DeferRegistrationWhenPackagesAreInUse` 的 `PackageManager.AddPackageByUriAsync(bundle)`:Windows 取改动的 64 KB 块、检查签名并 stage 包,在包的进程都不再运行的下次启动时注册它(应用的 WebView2 进程带着它的身份,在它之后 0.2 到 0.3 秒结束,量过;那之前的一次启动又跑旧版本,它立刻检查并再次给出 Restart to Update)。
+- **Restart to Update**,更新 staged 时位于 caption 按钮左边的一个按钮(`PiWindow` 的 `UpdateBar`;它的宽度是页面被告知的尾部 caption 按钮宽度的一部分,所以页面和被遮住的 caption 都避开它):`RegisterApplicationRestart("--updated")`,带上点名的所显示的 Pi(`--pi` 或 `--dir`),然后 `AddPackageByAppInstallerFileAsync(feed, ForceTargetAppShutdown)`:Windows 结束应用、注册新版本并以 `--updated` 启动它(量过:VM 里约 10 秒;参考文档的 60 秒最短运行时间不适用于更新)。App Installer 从它自己的 `Uri` 重新读 feed,所以文件必须在那里被提供。
+- **失败**保留正在运行的版本,下次检查再试;失败的 Restart to Update 让 Restart to Update 继续给出。失败的 Restart to Update 在对话框里说明;失败的检查或下载不在窗口里显示(Settings 会,ERNDL-1233)。
+- 参考(learn.microsoft.com):`PackageManager.AddPackageByUriAsync(Uri, AddPackageOptions)`、`AddPackageOptions.DeferRegistrationWhenPackagesAreInUse`、`PackageManager.AddPackageByAppInstallerFileAsync`、`AddPackageByAppInstallerOptions`、`RegisterApplicationRestart`、`GetCurrentPackageFullName`。
 
 ## CI
 
-Four workflows (ERNDL-1710), each job on a fresh runner, as the macOS app's:
+四个 workflow(ERNDL-1710),每个 job 在一个新的 runner 上,像 macOS 应用的:
 
-- `.github/workflows/pi-roam-windows-ci.yml` checks its run's own commit, without any key, environment or secret: the
-  publishing scripts linted and tested (`ci/test.sh`), `Pi.Core.Tests` and `dotnet format --verify-no-changes`, the
-  build, the bundle signed with a throwaway certificate of the test subject made in the run, and verified. It publishes
-  nothing (owner, 2026-12-11: a test-signed package is another app to Windows, which never updates to a real one); its
-  channel is `https://feed.invalid/pi-windows-dev/unsigned/`, which never resolves. Pull requests run it (the dry run
-  of the release's steps); pushes to main are paused until the first runs are reliable, so for now a dispatch on main
-  makes its commit signable.
-- `.github/workflows/pi-roam-windows-build.yml` is the build both call (`workflow_call`) on a commit's SHA: win-x64 and
-  win-arm64 published with Native AOT on `windows-2025` (ARM64 cross-compiled), both folders as published, their debug
-  symbols (`.pdb`) among them, in one zip (`ci/publish-zip.ps1`). No key.
-- `.github/workflows/pi-roam-windows-verify.yml` is the check both call on a signed bundle: `verify.ps1`, the contents
-  report and its diff against the newest signed nightly (on x64), and the package's tests on `windows-2025` (x64) and
-  `windows-11-arm` (ARM64), less the one that asserts an install without admin rights (GitHub's runners run as
-  administrators, UAC off). A test-signed bundle's certificate is trusted on its runners first.
-- `.github/workflows/pi-roam-windows-release.yml` signs and publishes, on main only (the nightly schedule, paused for
-  now, or a dispatch): `pick`, the build, the bundle signed as Earendil Inc. through Artifact Signing in the environment
-  `pi-windows-release` (`ci/sign-pack.ps1`: each `Pi.exe`, `pack.ps1`, the bundle), verified, and published to
-  `https://dl.earendil.com/pi-windows-dev/nightly/` from `pi-windows-nightly-publish` (`ci/channel.sh`,
-  `ci/publish.sh`). Signing and publishing run the workflow revision's scripts, and sign a commit only when its
-  `Package`, `ci` and `global.json` are that revision's. It signs with Earendil Inc.'s certificate profile
-  `earendil-public` (PublicTrust, ERNDL-1353) in the account `earendilcodesigning`, as the profile's subject
-  `CN=Earendil Inc, O=Earendil Inc, L=Wilmington, S=Delaware, C=US`: the workflow's constants, which
-  `ci/release-setup.sh azure` and `status` check against Azure's.
+- `.github/workflows/pi-roam-windows-ci.yml` 检查它这次运行自己的提交,不用任何 key、环境或 secret:发布脚本 lint 和测试(`ci/test.sh`)、`Pi.Core.Tests` 和 `dotnet format --verify-no-changes`、构建、bundle 用运行里做的测试 subject 的一次性证书签名并验证。它什么都不发布(owner, 2026-12-11:测试签名的包对 Windows 是另一个应用,它从不更新到真的那个);它的频道是 `https://feed.invalid/pi-windows-dev/unsigned/`,永远解析不了。Pull request 运行它(发布步骤的彩排);到 main 的 push 暂停,直到头几次运行可靠,所以现在 main 上的一次 dispatch 让它的提交可签。
+- `.github/workflows/pi-roam-windows-build.yml` 是两者都在提交的 SHA 上调用的构建(`workflow_call`):win-x64 和 win-arm64 在 `windows-2025` 上用 Native AOT publish(ARM64 交叉编译),两个文件夹按发布的样子、带着它们的调试符号(`.pdb`),打成一个 zip(`ci/publish-zip.ps1`)。没有 key。
+- `.github/workflows/pi-roam-windows-verify.yml` 是两者都在签名 bundle 上调用的检查:`verify.ps1`、内容报告和它对最新签名 nightly(x64 上)的 diff,以及 `windows-2025`(x64)和 `windows-11-arm`(ARM64)上的包测试,除了断言无管理员权限安装的那个(GitHub 的 runner 以管理员运行,UAC 关)。测试签名 bundle 的证书先在其 runner 上被信任。
+- `.github/workflows/pi-roam-windows-release.yml` 只在 main 上签名并发布(nightly 计划暂时暂停,或一次 dispatch):`pick`、构建、bundle 经环境 `pi-windows-release` 里的 Artifact Signing 以 Earendil Inc. 签名(`ci/sign-pack.ps1`:每个 `Pi.exe`、`pack.ps1`、bundle)、验证,并从 `pi-windows-nightly-publish` 发布到 `https://dl.earendil.com/pi-windows-dev/nightly/`(`ci/channel.sh`、`ci/publish.sh`)。签名和发布运行 workflow 修订版的脚本,并且只在提交的 `Package`、`ci` 和 `global.json` 是那个修订版的时候签它。它用账号 `earendilcodesigning` 里 Earendil Inc. 的证书 profile `earendil-public`(PublicTrust,ERNDL-1353)签,按该 profile 的 subject `CN=Earendil Inc, O=Earendil Inc, L=Wilmington, S=Delaware, C=US`:workflow 的常量,`ci/release-setup.sh azure` 和 `status` 拿它们与 Azure 的比对。
 
-**Debug symbols** (owner, 2026-12-21) never go into the app, but every signed build's are kept: a tester's crash dump
-becomes a full stack only with that very build's `.pdb` files, and a Native AOT build can't be made again byte for
-byte. The release's job `symbols` takes every `.pdb` of the build's zip, under `win-arm64/` and `win-x64/`, into the
-run's artifact `Pi-symbols-<version>` (the bundle's version), kept 90 days. It runs beside the signing and holds no key;
-publishing waits for it, so no build is published without its symbols. CI's test-signed builds keep none.
+**调试符号**(owner, 2026-12-21)从不进应用,但每个签名构建的都保留:测试者的崩溃 dump 只有配上那个确切的构建的 `.pdb` 文件才成为完整堆栈,而 Native AOT 构建无法逐字节重做。发布的 job `symbols` 取构建 zip 里 `win-arm64/` 和 `win-x64/` 下的每个 `.pdb`,放进运行的 artifact `Pi-symbols-<version>`(bundle 的版本),保留 90 天。它在签名旁边运行、不带 key;发布等它,所以没有构建在没有符号的情况下发布。CI 的测试签名构建不保留。
 
-`pick` takes the newest commit that main holds (its tip or behind it), whose `ci.yml` run for a push to main succeeded
-and whose `pi-roam-windows-ci.yml` run for a push or a dispatch, from any branch, succeeded (a pull request's run does
-not count: it tests the merge commit); a dispatch's `sha` names the commit instead, which must meet the same. Each query
-reads at most 100 runs: with a `sha`, that commit's runs; without one, `ci.yml`'s newest 100 successful push runs on
-main, and `pi-roam-windows-ci.yml`'s newest 100 successful push runs and its newest 100 successful dispatch runs, asked
-for apart so its pull-request runs never fill the page. Then only a commit newer than the channel's, by git's history
-and its version (`ci/channel.sh`), goes on: a night with nothing newer builds nothing, a dispatch of a commit not newer
-fails at once. `publish` asks `channel.sh` again under the channel's lock.
+`pick` 取 main 持有的最新提交(它的顶端或它后面),它的 `ci.yml` 为一次到 main 的 push 成功运行过、且它的 `pi-roam-windows-ci.yml` 为一次 push 或 dispatch(任何分支)成功运行过(pull request 的运行不算:它测的是合并提交);dispatch 的 `sha` 改为点名提交,它必须满足同样的条件。每次查询至多读 100 次运行:带 `sha` 时,那个提交的运行;不带时,`ci.yml` 在 main 上最新的 100 次成功 push 运行,和 `pi-roam-windows-ci.yml` 最新的 100 次成功 push 运行加它最新的 100 次成功 dispatch 运行,分开问,这样它的 pull-request 运行永远填不满一页。然后只有比频道的更新、按 git 历史和它的版本(`ci/channel.sh`)的提交才继续:一个没有更新的夜晚什么都不构建,一次对不更新提交的 dispatch 立刻失败。`publish` 在频道的锁下再问一次 `channel.sh`。
 
-With pushes and the nightly paused, a signed build of one commit is two dispatches: the release signs the commit the
-`pi-roam-windows-ci.yml` run tested, which main may have moved past by then. The commit's `ci.yml` run for its push to
-main must have passed too:
+Push 和 nightly 都暂停时,一个提交的签名构建是两次 dispatch:发布签的是 `pi-roam-windows-ci.yml` 的运行测过的提交,main 那时可能已经走过它。提交的 `ci.yml` 为它到 main 的 push 的运行也必须通过过:
 
 ```sh
 url=$(gh workflow run pi-roam-windows-ci.yml --ref main) && run=${url##*/} && [ -n "$run" ] &&
@@ -378,25 +116,11 @@ url=$(gh workflow run pi-roam-windows-ci.yml --ref main) && run=${url##*/} && [ 
   gh workflow run pi-roam-windows-release.yml --ref main -f sha="$sha"
 ```
 
-Each step stops the chain when it fails or finds nothing: a release dispatched without `sha` would pick a commit on its
-own. `gh workflow run` prints the run's URL only when GitHub returns the run; if it prints none, find your run in the
-repository's Actions tab (or `gh run list -w pi-roam-windows-ci.yml -e workflow_dispatch`), set `run` to its id, and
-continue from `gh run watch`. The release publishes to the nightly channel: it is no dry run.
+每一步失败或什么都没找到时就停下这条链:不带 `sha` dispatch 的发布会自己挑一个提交。`gh workflow run` 只在 GitHub 返回该运行时打印它的 URL;如果没打印,在仓库的 Actions 标签里找你的运行(或 `gh run list -w pi-roam-windows-ci.yml -e workflow_dispatch`),把 `run` 设成它的 id,从 `gh run watch` 继续。发布发布到 nightly 频道:它不是彩排。
 
-**Signing's setup** is `ci/release-setup.sh` (its header says who runs which part). No secret is involved: azure/login
-trades the release job's GitHub OIDC token for the token of an Entra app registration through a federated credential
-for `repo:earendil-works/pi:environment:pi-windows-release`, so `pi-windows-release` holds three IDs. An admin of the
-repository runs `ci/release-setup.sh environments` (both environments, deploying from main only); someone with rights
-in the Azure tenant and subscription runs `ci/release-setup.sh azure` after `az login`: it checks that the certificate
-profile is Active, prints its subject and the account's URI and compares them, the account and the profile with the
-workflow's `RELEASE_PUBLISHER`, `ARTIFACT_SIGNING_ENDPOINT`, `ARTIFACT_SIGNING_ACCOUNT` and `ARTIFACT_SIGNING_PROFILE`,
-makes or reuses the app registration, its service principal, the federated credential and the role Artifact Signing
-Certificate Profile Signer on the profile, and prints the three `gh variable set` commands with the IDs, which the
-admin runs. `ci/release-setup.sh status` shows what is set up, and compares the workflow's constants as `azure` does;
-every part can run again and changes only what is missing.
+**签名的设置**是 `ci/release-setup.sh`(它的头部说明谁跑哪部分)。不涉及 secret:azure/login 用发布 job 的 GitHub OIDC token 经一个为 `repo:earendil-works/pi:environment:pi-windows-release` 的联合凭据换到一个 Entra 应用注册的 token,所以 `pi-windows-release` 持有三个 ID。仓库的管理员运行 `ci/release-setup.sh environments`(两个环境,只从 main 部署);有 Azure tenant 和 subscription 权限的人在 `az login` 之后运行 `ci/release-setup.sh azure`:它检查证书 profile 是 Active、打印它的 subject 和账号的 URI 并比对它们、把账号和 profile 与 workflow 的 `RELEASE_PUBLISHER`、`ARTIFACT_SIGNING_ENDPOINT`、`ARTIFACT_SIGNING_ACCOUNT` 和 `ARTIFACT_SIGNING_PROFILE` 比对、做成或复用应用注册、它的 service principal、联合凭据和 profile 上的 Artifact Signing Certificate Profile Signer 角色,并打印带 ID 的三条 `gh variable set` 命令,由管理员运行。`ci/release-setup.sh status` 显示设置了什么,并像 `azure` 一样比对 workflow 的常量;每个部分都能再跑一次,只改缺的东西。
 
-The Azure side is set up: the profile, the app registration, its federated credential and its role on the profile.
-What remains is the admin's part, the environments and the release environment's variables:
+Azure 一侧已设置好:profile、应用注册、它的联合凭据和它在 profile 上的角色。剩下的是管理员的部分,环境和发布环境的变量:
 
 ```sh
 ci/release-setup.sh environments
@@ -405,155 +129,41 @@ gh variable set AZURE_TENANT_ID --env pi-windows-release --repo earendil-works/p
 gh variable set AZURE_SUBSCRIPTION_ID --env pi-windows-release --repo earendil-works/pi --body f6e5abbb-4f4e-4c0b-865b-6c5a4ff0ada5
 ```
 
-- `ci/publish-zip.ps1`: the publish folders, debug symbols included, between the build job and the jobs that sign them
-  or keep their symbols, checked by SHA-256 and entry by entry before anything is written.
-- `ci/sign-pack.ps1`: the signing job's work, with either certificate: `code.ps1`, each `Pi.exe` signed, `pack.ps1`,
-  the bundle signed.
-- `ci/version.sh`: a commit's version, from the committer time GitHub records.
-- `ci/channel.sh`: how a commit stands to the channel (newer, published by this run, older), by git's history, the
-  version and dl's run order.
-- `ci/publish.sh`: the bundle, then the channel's file, each request with an OIDC token of its own; then the channel and
-  the served file checked.
-- `ci/previous-contents.sh`: the newest signed nightly's contents report (`pi-roam-windows-release.yml`'s), for the
-  diff.
-- `ci/release-setup.sh`: the release's GitHub environments and Azure signing identity (above).
-- `ci/test.sh`: the tests of `version.sh`, `channel.sh` and `publish.sh`, against a stand-in of dl
-  (`ci/test/stand-in-dl.py`), and of `release-setup.sh`, against stand-ins of `gh` and `az`; run by CI on Linux after
-  shellcheck and `shfmt -d ci` (`.shellcheckrc`, `.editorconfig`); on a Mac too.
+- `ci/publish-zip.ps1`:publish 文件夹,带调试符号,在构建 job 和签它们或存它们符号的 job 之间,写入任何东西之前按 SHA-256 并逐项检查。
+- `ci/sign-pack.ps1`:签名 job 的工作,两种证书都一样:`code.ps1`、每个 `Pi.exe` 签名、`pack.ps1`、bundle 签名。
+- `ci/version.sh`:一个提交的版本,从 GitHub 记录的 committer time。
+- `ci/channel.sh`:一个提交相对频道的位置(更新、被这次运行发布过、更旧),按 git 历史、版本和 dl 的运行顺序。
+- `ci/publish.sh`:bundle,然后频道的文件,每个请求带自己的 OIDC token;然后检查频道和被服务的文件。
+- `ci/previous-contents.sh`:最新签名 nightly 的内容报告(`pi-roam-windows-release.yml` 的),供 diff 用。
+- `ci/release-setup.sh`:发布的 GitHub 环境和 Azure 签名身份(上面)。
+- `ci/test.sh`:`version.sh`、`channel.sh` 和 `publish.sh` 的测试,对着 dl 的替身(`ci/test/stand-in-dl.py`),以及 `release-setup.sh` 的测试,对着 `gh` 和 `az` 的替身;CI 在 Linux 上于 shellcheck 和 `shfmt -d ci` 之后运行(`.shellcheckrc`、`.editorconfig`);Mac 上也跑。
 
-## Known limits
+## 已知限制
 
-- The cover stays until the page answers the app's latest `hello` (sent after its commit and to its own `hello`) with
-  `ready` and that number (or a later one), so the window shows no page when that never comes (a page without the host
-  bridge or with one of another version, an error page, a bridge that said `bye` and no `hello` since): after 8 s the
-  cover offers Reload, and Show anyway over a document of the Pi (ERNDL-1185).
-- WinUI 3 has no means to keep a WebView2 out of a screen reader's reach while it goes on painting: its page's UI
-  Automation tree is Edge's own, put under the window's by WinUI, where XAML's means do not reach it
-  (`AccessibilityView.Raw`, a panel whose automation peer has no children, a `ContentDialog` over it,
-  `EnableWindow(false)` on Chrome's windows, opacity 0 or moved off-screen: the page's elements still found), and a
-  collapsed web view (`CoreWebView2Controller.IsVisible` false) or hidden Chrome window stops painting, so the page
-  would never say `ready` under the cover (measured with FlaUI's UIA3; `aria-hidden` on the page's root or body is
-  ignored). So the app makes the document there `inert` itself (a function DevTools calls on the document there,
-  `Runtime.callFunctionOn`; a new document from its creation): out of UI Automation's reach, still painting. A modal
-  dialog escapes its root's `inert` (the top layer), so the app makes the open ones inert too, and those opened while
-  covered; one in a shadow root is not seen. An inert document cannot have the focus: the element that had it when the
-  cover rose gets it back once shown, but a focus the page gives while covered goes nowhere, so a page that focuses a
-  field as it loads (Pi Roam's composer) is shown without it (the person clicks or tabs into it); the macOS app's page
-  keeps it. Within a frame the frame gets the focus back, not its element. Not kept apart from the cover: the page's own
-  `inert` on its root (taken as the cover's: its modal dialogs stay reachable under the cover, it is cleared once shown,
-  and a page that clears it while covered is reachable) or on a modal dialog the cover made inert. Not covered: a root
-  the page puts in place of its own while covered, and a fullscreen element (`requestFullscreen`), which escapes its
-  root's `inert` as a modal dialog does (not measured).
-- The window learns where the pointer is by asking Windows (every frame while the cursor is in a shown page's
-  titlebar area, every 100 ms otherwise): WebView2 gives it no mouse message over the page (measured). With the
-  cursor resting over the page that costs the app 0.26 % of a core (measured in the VM; every frame over the whole
-  window cost 0.94 %). The window drags only from the pixel the pointer rests on once the page answered it free, so a
-  press while the pointer moves goes to the page (ERNDL-1474, section 6), as does one within 100 ms of the cursor
-  entering the bar.
-- The flash test reads the screen about every 25 to 40 ms, so a flash of a single frame can pass it; it catches the
-  flashes the window had before `FirstFrame.cs` (in the VM without a GPU, in most runs), and Chromium's empty canvas
-  that showed when the page said it was ready right after its paint, before WebView2 presented it (with a GPU, 2 of 20
-  starts; 0 of 40 once the page waits for its first contentful paint).
-- Alt+Left and the mouse's back button go back in the page's history (WebView2's browser keys are on), but never to
-  the sign-in's document before the Pi's root (the window cancels it, `PageNavigation.Decide`). Swipe navigation is
-  off.
-- WebView2 sets no time limit per navigation: the app stops the sign-in's document's load after 5 s (the macOS app's
-  request timeout); ended so without a document of the Pi, the Pi is unreachable. The sign-in's scripts' requests fail
-  after 5 s.
-- A web view that cannot start at all (no WebView2 runtime, an environment that fails) ends the app, as at launch. One
-  whose browser process ends at each start is made anew only when the window needs it (the person's Reload or Sign in,
-  the load once measured), so it waits for the person rather than looping (ERNDL-1185).
-- WebView2's browser writes the page's storage to disk on a delay: when it ends, a sign-in kept in the seconds before
-  may be lost with it (measured: 1 run of 2 right after launch). A Pi's page that checks its own sign-in then holds none
-  and says so (`signedOut`), and the person's Sign in redeems a new owner link (the stand-in, which serves its page by
-  the sign-ins it gave, shows its page all the same).
-- A script under way as the page's process ends ends after WebView2 said so (`ProcessFailed`), as one that ran
-  (`null`), never as a failure (measured, 2026-12-09, ARM64 VM: 16 ends with the app's `hello` held in the page, the
-  script's end 9 to 75 ms after `ProcessFailed`; `WindowTests`, the page holding the app's hello). So the end is the
-  crash it is: the page reloads in place, and the fallback for a crash at a second end. The macOS app's WebKit fails
-  such scripts before it says the process ended; its model takes them as the crash (`PiWindowModel.swift`). Not
-  measured: whether WebView2 can end a navigation under way before it says the page's process ended. If it can, a page
-  whose `ready` was kept during a navigation is shown at that navigation's end (the recovery given back), so the
-  process's end reloads it again instead of the fallback: a navigation's end does not tell a page's process gone.
-- Shown anyway the bridge is silent, so the page answers nothing about the pointer: the window cannot be dragged from
-  the page's top bar until the page's next `hello` (the caption buttons work). Nor is the page laid out as one without
-  safe areas (ERNDL-1474, section 5): it keeps the values of its last `hello`, and a resize meanwhile reaches it at its
-  next `hello` (as in the macOS app).
-- F11 is a hot key while the window is active: WebView2 keeps the keys the page does not handle away from XAML, so a
-  XAML keyboard accelerator never sees F11 once the page has the keyboard (`Pi/FullScreenKey.cs`).
-- The app's scripts in the page use the page's own `dispatchEvent` and `CustomEvent`: a page that replaces them can make
-  a script throw, which WebView2 reports as a script that ran (its result is `null`, as for a document on another
-  origin), so the app cannot tell. Such a page misses the values or the `hello` and stays covered, as one without the
-  bridge does. The cover's scripts (`PageInert.cs`) use the page's own `MutationObserver`, `matches` and `inert`: a page
-  that replaces them can stay inert once shown, or reachable under the cover.
-- Downloads, permission prompts and script dialogs (`alert`, `beforeunload`) are WebView2's own, also while the cover
-  is up: downloads are ERNDL-1233, the permissions ERNDL-1225.
-- A drag out of the page carries what WebView2 gives it, never the page's files themselves: the app does not offer the
-  host bridge's `fileDrag` (carrying them out to Explorer is a feature of its own), so the page sends no `drag`; one
-  that does is read as the shared cases say (`PageReading`) and dropped, as is a `download`.
-- A page's `requestFullscreen` is not handled: WebView2 fills the window with the element but the window stays as it
-  is (its caption buttons over the page, no full screen). Out of scope until a view asks for it (ERNDL-1211).
+- 遮罩一直留到页面对应用最新的 `hello`(它的 commit 之后发给它自己的 `hello`)以 `ready` 和那个编号(或更晚的)作答,所以那始终不来时窗口不显示页面(没有 host bridge 或带着另一个版本的页面、错误页、说过 `bye` 且此后没有 `hello` 的桥接):8 秒后遮罩给出 Reload,并在有 Pi 文档的地方给 Show anyway(ERNDL-1185)。
+- WinUI 3 没有在 WebView2 继续绘制时把它挡在屏幕阅读器触及之外的办法:它页面的 UI Automation 树是 Edge 自己的,被 WinUI 放在窗口的下面,XAML 的手段够不到它(`AccessibilityView.Raw`、automation peer 没有子元素的 panel、盖在它上面的 `ContentDialog`、Chrome 窗口上的 `EnableWindow(false)`、opacity 0 或移出屏幕:页面的元素仍被找到),而收起的 web view(`CoreWebView2Controller.IsVisible` false)或隐藏的 Chrome 窗口停止绘制,所以页面在遮罩下永远说不出 `ready`(用 FlaUI 的 UIA3 量过;页面 root 或 body 上的 `aria-hidden` 被忽略)。所以应用自己把那里的文档设为 `inert`(DevTools 对那里文档调用的一个函数,`Runtime.callFunctionOn`;从它创建起的新文档):在 UI Automation 的触及之外,仍在绘制。模态对话框逃得出它 root 的 `inert`(顶层),所以应用也把打开的那些设为 inert,以及被遮住时打开的那些;shadow root 里的看不到。inert 的文档不能有焦点:遮罩升起时有焦点的元素在显示后拿回它,但页面在被遮住时给的焦点无处可去,所以加载时聚焦一个输入框的页面(Pi Roam 的输入区)显示时没有它(人去点或 tab 进去)。一帧之内 frame 拿回焦点,不是它的元素。与遮罩不分开的:页面自己放在它 root 上的 `inert`(被当作遮罩的:它的模态对话框在遮罩下仍可达,显示后清除,被遮住时清除它的页面可达)或遮罩设为 inert 的模态对话框上。不覆盖:页面在被遮住时放到原处的 root,和 fullscreen 元素(`requestFullscreen`),它像模态对话框一样逃得出它 root 的 `inert`(没量过)。
+- 窗口经询问 Windows 得知指针在哪里(光标在已显示页面的 titlebar 区域里时每帧,否则每 100 ms):WebView2 不给它页面上的鼠标消息(量过)。光标停在页面上时这花掉应用一个核的 0.26 %(在 VM 里量;整个窗口每帧花 0.94 %)。窗口只在页面已答复某个像素可拖之后从那个像素拖动,所以指针移动中的一次按压归页面(ERNDL-1474 第 6 节),光标进入 bar 后 100 ms 内的也如此。
+- 闪烁测试约每 25 到 40 ms 读一次屏幕,所以单帧的闪可能漏过它;它抓到窗口在 `FirstFrame.cs` 之前有过的闪(VM 里无 GPU、多数运行),以及 Chromium 的空画布——页面在绘制后立刻说它 ready、WebView2 还没呈现它时显示的(有 GPU,20 次启动中 2 次;页面等它的第一次 contentful paint 之后,40 次中 0 次)。
+- Alt+Left 和鼠标的后退键在页面的历史里后退(WebView2 的浏览器按键开着),但从不到 Pi 根之前的登录文档(窗口取消它,`PageNavigation.Decide`)。滑动手势导航关着。
+- WebView2 不给每次导航设时限:应用在 5 秒后停掉登录文档的加载(macOS 应用的请求超时);这样结束而没有 Pi 的文档时,Pi 不可达。登录脚本的请求在 5 秒后失败。
+- 一个根本起不来的 web view(没有 WebView2 runtime、环境失败)结束应用,像启动时那样。一个浏览器进程每次启动都结束的只在窗口需要它时才新建(人的 Reload 或 Sign in,负载只测过一次),所以它等人而不是循环(ERNDL-1185)。
+- WebView2 的浏览器延迟把页面的存储写到磁盘:它结束时,几秒前保留的一份登录可能随它丢掉(量过:启动后紧跟着的 2 次运行中 1 次)。检查自己登录的 Pi 页面于是没有登录并说出来(`signedOut`),人的 Sign in 兑换一个新的所有者链接(替身按它给出的登录提供它的页面,照样显示它的页面)。
+- 页面进程结束时进行中的脚本在 WebView2 说了之后结束(`ProcessFailed`),像运行过的一个(`null`),从不是失败(量过,2026-12-09,ARM64 VM:16 次结束带着应用的 `hello` 扣在页面里,脚本的结束在 `ProcessFailed` 后 9 到 75 ms;`WindowTests`,页面扣着应用的 hello)。所以这个结束就是它是一次崩溃:页面就地重载,第二次结束时的崩溃给后备界面。macOS 应用的 WebKit 在它说进程 ended 之前就让这样的脚本失败;它的模型把它们当作崩溃接(`PiWindowModel.swift`)。没量过:WebView2 能不能在说页面进程 ended 之前结束一次进行中的导航。如果能,一个在导航期间保留了 `ready` 的页面在那次导航结束时显示(恢复被还回),于是进程的结束重载它而不是给后备界面:一次导航的结束不告诉页面的进程没了。
+- Show anyway 时桥接安静,所以页面对指针什么都不答:窗口在页面的下一个 `hello` 之前不能从它的顶栏拖动(caption 按钮管用)。页面也没有按无安全区的页面那样布局(ERNDL-1474 第 5 节):它保留它上次 `hello` 的值,期间的缩放到达它于它的下一个 `hello`(像 macOS 应用)。
+- F11 在窗口活跃时是一个热键:WebView2 把页面不处理的键从 XAML 手里隔开,所以页面拿着键盘时 XAML 键盘加速键永远看不到 F11(`Pi/FullScreenKey.cs`)。
+- 应用在页面里的脚本用页面自己的 `dispatchEvent` 和 `CustomEvent`:替换它们的页面能让一个脚本 throw,WebView2 把它报成运行过的脚本(它的结果是 `null`,像另一个源上的文档),所以应用分不出。这样的页面错过这些值或 `hello`、保持被遮住,像没有桥接的页面。遮罩的脚本(`PageInert.cs`)用页面自己的 `MutationObserver`、`matches` 和 `inert`:替换它们的页面能在显示后仍是 inert,或在遮罩下仍可达。
+- 下载、权限提示和脚本对话框(`alert`、`beforeunload`)是 WebView2 自己的,遮罩升起时也如此:下载是 ERNDL-1233,权限是 ERNDL-1225。
+- 拖出页面的带着 WebView2 给它的内容,从不是页面自己的文件:应用不提供 host bridge 的 `fileDrag`(把它们拖给 Explorer 是它自己的功能),所以页面不发 `drag`;发了的一个按共享用例读(`PageReading`)并丢掉,`download` 也一样。
+- 页面的 `requestFullscreen` 不被处理:WebView2 用该元素填满窗口,但窗口保持原样(它的 caption 按钮在页面上方,没有全屏)。超出范围,直到一个视图要它(ERNDL-1211)。
 
-## How it is built
+## 它是如何构成的
 
-- `Pi.Core/`: what the app decides without Windows (no Windows dependency): the safe areas (`SafeAreas.cs`), the host
-  bridge's app side (`HostBridge.cs`; the spec is ERNDL-1474, its wire format `apps/roam/plugins/host-bridge/spec/schemas.ts`),
-  its calls into one web view through the web view's script runner (`WebViewBridge.cs`: the numbers, the scripts in
-  order, the pointer's latest), the pointer as the page hears of it (`PagePointer.cs`), both wired as the model of the
-  page needs them (`PageLink.cs`, which the app's web view and the conformance tests share), the window's titlebar as
-  measured and its caption (`TitlebarLayout.cs`), what the window shows, as one state machine (`WindowState.cs`, with
-  `NavigationIds.cs`; the sign-in, the page's handshake, a failed script's fresh `hello` and the recovery all in its
-  table), the model of the page that drives it with the web view's events and runs its effects, the sign-in and the
-  failures of calls into the web view, and hands the table to the next web view when the table needs one after the
-  browser ended (`PageModel.cs`; where a model starts: `WindowStart.cs`), the sign-in's scripts in a document of the Pi
-  (`PageSignIn.cs`) and how they run through DevTools' `Runtime.evaluate` (`PageScript.cs`), the sign-in's calls into
-  the page's process, failed by its end (`RendererCalls.cs`), the document inert under the cover, its focus kept
-  (`PageInert.cs`), a press on the cover held while no web view takes it (`PressHold.cs`), a script's end heard on a
-  later turn (`ScriptEnd.cs`), work nobody awaits (`Unawaited.cs`), the crash log's line (the error's type, HRESULT and
-  place, never its message; `CrashLine.cs`), where a link goes (`PageNavigation.cs`), the channel to the Pi
-  (`PiChannel.cs`), its origin (`PiOrigin.cs`), its WebView2 profile's name (`PiProfile.cs`), the page's background
-  colour (`PageBackground.cs`), and the updater's state machine (`UpdateState.cs`), its feed (`UpdateFeed.cs`), a
-  bundle's own identity (`BundleManifest.cs`) and four-part versions (`PackageVersion.cs`).
-- `Pi/`: the app. `PiWindow.xaml.cs` is the window: its title bar, the measuring, the caption regions, the cover and the
-  keyboard while it is up, the theme it follows from the page, full screen; `CursorWatch.cs` where the cursor is.
-  `PageHost.cs` is one web view: it tells the model of the page WebView2's events and does what the model asks, and runs
-  the bridge's scripts with WebView2's `ExecuteScriptAsync`, and the sign-in's and the cover's (`PageInert`) with
-  `CallDevToolsProtocolMethodAsync`; `PiWebView.cs` the web view's options (the Pi's profile), `WindowSubclass.cs` the
-  app's hook into the window's procedure, `FirstFrame.cs` keeps the window cloaked until XAML drew its first frame,
-  `FullScreenKey.cs` is F11, `PageCoverView.cs` the cover UI Automation sees, `App.xaml.cs` ends the app with one line
-  logged (`App.End`, also for work nobody awaits: `Unawaited` in Pi.Core, and work queued on the dispatcher:
-  `Queued.cs`), `PiDataDirectory.cs` a Pi's data directory by its real path (the key of a Pi on this PC's profile, the
-  stand-in's for now), `StandInChannel.cs` the stand-in Pi (its pages: the shared stand-ins, the page and the page with
-  no sign-in, linked into `StandIn/` by `Pi.csproj`), `AppPackage.cs` the package the app runs from (none
-  unpackaged) and the data folder's name it gives, `Updater.cs` the updater's effects with Windows' package manager,
-  `Assets/Pi.ico` the icon. A crash leaves one line in `crash.log`
-  in the app's data folder. A message of the page's that does not fit the bridge is reported to the debug output
-  (`Trace`: a debugger or DebugView reads it), a fixed line naming its kind, never the page's text.
-- The icon is the macOS app's logo:
-  `magick -background none -density 300 ../roam-mac/App/AppIcon.icon/Assets/pi-logo-on-light.svg -resize 232x232
-  -gravity center -extent 256x256 -define icon:auto-resize=256,64,48,40,32,24,20,16 Pi/Assets/Pi.ico`.
-- `Pi.UITests/`: the UI tests, their driver (`PiApp.cs`), their DevTools client (`DevTools.cs`), the stand-in page
-  as they read it (`StandIn.cs`) and the update tests' channel host (`FeedServer.cs`).
-- `tools/`: the dev loop (`vm`), what `setup` installs in Windows (`guest/`), the UI tests' run in the desktop session
-  (`ui-test.ps1`) and the install of a test package (`install-package.ps1`), each holding the VM's lock while it runs
-  (`lock.ps1`), Windows input by hand (`input.ps1`; the UI tests do the same in C#), the DevTools client (`cdp.mjs`)
-  and the measurements (`measure.ps1`: the time to the page shown through UI Automation, the memory once settled, as
-  the macOS app's; and `blank.html`, the blank page `measure` puts in place of the stand-in's page in the published
-  folder).
-- `Package/`: the MSIX package (above, "The package").
-- `ci/`: what CI runs besides `Package/` (above, "CI"); `global.json` pins .NET 10.
-- The app's data, WebView2's user data folder among it, is under `%LocalAppData%\<name>\`, the name the package's
-  (`AppPackage.cs`), `Earendil.PiDev` for every build today (local builds unpackaged, CI nightly and stable); the later
-  production app's package is `Earendil.Pi` (ERNDL-1085, ERNDL-1219). In it each Pi has a WebView2 profile of its own
-  (owner, 2026-11-28), named from SHA-256 of `pi-roam:<key>`, the key a remote Pi's id (ERNDL-1088), a Pi on this PC's
-  data directory's real path in upper case until its id is readable (the stand-in's folder for now, which is in the
-  installed package's versioned folder: each packaged version opens a new profile for it), so no Pi receives another's
-  cookies or reads another's kept sign-in (two Pis on one `127.0.0.1` port at different times share an origin); as the
-  macOS app's website data store per Pi. A directory moved, or first seen through a link or a short name before it
-  existed, gets a new profile (the page's local storage starts empty, the old profile stays on disk); so does every Pi
-  once, when the key becomes its id, and the stand-in once, after a build from before the key was upper case or had
-  the prefix `p4`. Two Pis in a case-sensitive directory (as WSL marks them) whose names differ only in case share a
-  profile. A build from before this kept the stand-in's browser data in WebView2's default profile, which stays on disk
-  unused.
-- Building needs two project settings found in the spike: `EnableMsixTooling` (without it a published app lacks its
-  resources and crashes at start) and `WindowsSdkPackageVersion` 10.0.26100.87 (the default gives trimming warnings).
+- `Pi.Core/`:应用不靠 Windows 作出的决定(无 Windows 依赖):安全区(`SafeAreas.cs`)、host bridge 的应用一侧(`HostBridge.cs`;规格是 ERNDL-1474,它的 wire format 是 `apps/roam/plugins/host-bridge/spec/schemas.ts`)、经 web view 的脚本运行器对它一个 web view 的调用(`WebViewBridge.cs`:那些数字、按顺序的脚本、指针的最新值)、页面听说到的指针(`PagePointer.cs`)、两者按页面模型需要接好(`PageLink.cs`,应用的 web view 和一致性测试共享)、量出的窗口 titlebar 和它的 caption(`TitlebarLayout.cs`)、窗口显示什么,作为一个状态机(`WindowState.cs`,带 `NavigationIds.cs`;登录、页面的握手、失败脚本的新 `hello` 和恢复都在它的表里)、用 web view 的事件驱动它并运行其效果的页面模型、登录和对 web view 调用的失败,以及状态表在浏览器 ended 后需要下一个 web view 时把它交给它(`PageModel.cs`;模型从哪里开始:`WindowStart.cs`)、Pi 文档里登录的脚本(`PageSignIn.cs`)和它们怎么经 DevTools 的 `Runtime.evaluate` 运行(`PageScript.cs`)、登录对页面进程的调用、以它的 ended 为失败(`RendererCalls.cs`)、遮罩下 inert 的文档、它的焦点被保留(`PageInert.cs`)、没有 web view 接时按住遮罩上的一次按压(`PressHold.cs`)、在后面的 turn 上听到的脚本结束(`ScriptEnd.cs`)、没人等的活(`Unawaited.cs`)、崩溃日志的那一行(错误的类型、HRESULT 和位置,从不是它的消息;`CrashLine.cs`)、一个链接去哪里(`PageNavigation.cs`)、到 Pi 的通道(`PiChannel.cs`)、它的源(`PiOrigin.cs`)、它 WebView2 profile 的名字(`PiProfile.cs`)、页面的背景色(`PageBackground.cs`),以及更新器的状态机(`UpdateState.cs`)、它的 feed(`UpdateFeed.cs`)、bundle 自己的身份(`BundleManifest.cs`)和四段版本(`PackageVersion.cs`)。
+- `Pi/`:应用。`PiWindow.xaml.cs` 是窗口:它的标题栏、测量、caption 区域、遮罩和它升起时的键盘、它从页面跟随的主题、全屏;`CursorWatch.cs` 光标在哪里。`PageHost.cs` 是一个 web view:它把 WebView2 的事件告诉页面模型并做模型要求的事,用 WebView2 的 `ExecuteScriptAsync` 运行桥接的脚本,登录的和遮罩的(`PageInert`)用 `CallDevToolsProtocolMethodAsync`;`PiWebView.cs` web view 的选项(Pi 的 profile)、`WindowSubclass.cs` 应用对窗口过程的钩子、`FirstFrame.cs` 让窗口保持 cloaked 直到 XAML 画出它的第一帧、`FullScreenKey.cs` 是 F11、`PageCoverView.cs` 遮罩的 UI Automation 所见、`App.xaml.cs` 以一行日志结束应用(`App.End`,也对没人等的活:Pi.Core 里的 `Unawaited`,以及排在 dispatcher 上的活:`Queued.cs`)、`PiDataDirectory.cs` 按真实路径的 Pi 数据目录(这台 PC 上一个 Pi 的 profile 的 key,现在是替身的)、`StandInChannel.cs` 替身 Pi(它的页面:共享的替身、页面和无登录的页面,由 `Pi.csproj` 链接进 `StandIn/`)、`AppPackage.cs` 应用运行于其中的包(免打包时没有)和它给的数据文件夹名、`Updater.cs` 更新器对 Windows 包管理器的效果、`Assets/Pi.ico` 图标。崩溃在应用数据文件夹的 `crash.log` 里留一行。页面的一条不符合桥接的消息报给调试输出(`Trace`:调试器或 DebugView 读它),固定的一行点名它的种类,从不是页面的文本。
+- 图标是 macOS 应用的 logo:`magick -background none -density 300 ../roam-mac/App/AppIcon.icon/Assets/pi-logo-on-light.svg -resize 232x232 -gravity center -extent 256x256 -define icon:auto-resize=256,64,48,40,32,24,20,16 Pi/Assets/Pi.ico`。
+- `Pi.UITests/`:UI 测试、它们的驱动(`PiApp.cs`)、它们的 DevTools client(`DevTools.cs`)、它们读的替身页面(`StandIn.cs`)和更新测试的频道主机(`FeedServer.cs`)。
+- `tools/`:开发循环(`vm`)、`setup` 在 Windows 里装的东西(`guest/`)、桌面会话里的 UI 测试运行(`ui-test.ps1`)和测试包的安装(`install-package.ps1`),每个运行时拿着 VM 的锁(`lock.ps1`)、手动的 Windows 输入(`input.ps1`;UI 测试用 C# 做同样的事)、DevTools client(`cdp.mjs`)和测量(`measure.ps1`:经 UI Automation 到页面显示的时间、稳定后的内存,像 macOS 应用的;还有 `blank.html`,`measure` 在发布文件夹里用来顶替替身页面的空白页)。
+- `Package/`:MSIX 包(上面,"包")。
+- `ci/`:CI 除 `Package/`(上面,"CI")外运行的东西;`global.json` 锁定 .NET 10。
+- 应用的数据,WebView2 的 user data 文件夹在其中,在 `%LocalAppData%\<name>\` 下,name 是包的(`AppPackage.cs`),今天每个构建都是 `Earendil.PiDev`(本地构建免打包,CI 的 nightly 和 stable);之后的正式应用的包是 `Earendil.Pi`(ERNDL-1085、ERNDL-1219)。其中每个 Pi 有自己的 WebView2 profile(owner, 2026-11-28),名字从 `pi-roam:<key>` 的 SHA-256 来,key 是远程 Pi 的 id(ERNDL-1088)、这台 PC 上一个 Pi 的数据目录真实路径的大写,直到它的 id 可读(现在是替身的文件夹,它在已安装包带版本的文件夹里:每个打包版本为它开一个新 profile),所以没有 Pi 收到别人的 cookie 或读到别人保留的登录(两个 Pi 在不同时间共用一个 `127.0.0.1` 端口共享一个源);像 macOS 应用的按 Pi 的网站数据存储。一个被挪动的目录,或在它存在之前经链接或短名首次看到的,得到一个新 profile(页面的 local storage 从空开始,旧 profile 留在磁盘上);每个 Pi 在 key 变成它的 id 时一次如此,替身在 key 是大写或带前缀 `p4` 之前的构建之后一次如此。大小写敏感的目录里(如 WSL 标记的)两个名字只有大小写不同的 Pi 共享一个 profile。这之前的一个构建把替身的浏览器数据放在 WebView2 的默认 profile 里,它留在磁盘上,没人用。
+- 构建需要两个在原型验证里发现的项目设置:`EnableMsixTooling`(没有它,publish 出的应用缺它的资源、启动时崩溃)和 `WindowsSdkPackageVersion` 10.0.26100.87(默认值会给 trimming 警告)。

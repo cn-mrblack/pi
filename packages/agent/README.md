@@ -1,14 +1,16 @@
 # @earendil-works/pi-agent-core
 
-Stateful agent with tool execution and event streaming. Built on `@earendil-works/pi-ai`.
+[English](README.en.md) | [简体中文](README.md)
 
-## Installation
+有状态的代理,带工具执行和事件流。构建于 `@earendil-works/pi-ai` 之上。
+
+## 安装
 
 ```bash
 npm install @earendil-works/pi-agent-core
 ```
 
-## Quick Start
+## 快速开始
 
 ```typescript
 import { Agent } from "@earendil-works/pi-agent-core";
@@ -38,33 +40,33 @@ agent.subscribe((event) => {
 await agent.prompt("Hello!");
 ```
 
-## Core Concepts
+## 核心概念
 
-### AgentMessage vs LLM Message
+### `AgentMessage` 与 LLM 消息
 
-The agent works with `AgentMessage`, a flexible type that can include:
-- Standard LLM messages (`user`, `assistant`, `toolResult`)
-- Custom app-specific message types via declaration merging
+代理使用 `AgentMessage`,一个灵活的类型,可以包含:
+- 标准 LLM 消息(`user`、`assistant`、`toolResult`)
+- 通过声明合并(declaration merging)定义的应用专属消息类型
 
-LLMs only understand `user`, `assistant`, and `toolResult`. The `convertToLlm` function bridges this gap by filtering and transforming messages before each LLM call.
+LLM 只理解 `user`、`assistant` 和 `toolResult`。`convertToLlm` 函数在每次 LLM 调用前过滤并转换消息,弥合这个差距。
 
-### Message Flow
+### 消息流
 
 ```
 AgentMessage[] → transformContext() → AgentMessage[] → convertToLlm() → Message[] → LLM
                     (optional)                           (required)
 ```
 
-1. **transformContext**: Prune old messages, inject external context
-2. **convertToLlm**: Filter out UI-only messages, convert custom types to LLM format
+1. **transformContext**:裁剪旧消息,注入外部上下文
+2. **convertToLlm**:过滤掉仅 UI 的消息,把自定义类型转成 LLM 格式
 
-## Event Flow
+## 事件流
 
-The agent emits events for UI updates. Understanding the event sequence helps build responsive interfaces.
+代理发出事件供 UI 更新。理解事件顺序有助于构建响应式界面。
 
-### prompt() Event Sequence
+### `prompt()` 事件序列
 
-When you call `prompt("Hello")`:
+调用 `prompt("Hello")` 时:
 
 ```
 prompt("Hello")
@@ -80,9 +82,9 @@ prompt("Hello")
 └─ agent_end       { messages: [...] }
 ```
 
-### With Tool Calls
+### 带工具调用
 
-If the assistant calls tools, the loop continues:
+如果助手调用了工具,循环继续:
 
 ```
 prompt("Read config.json")
@@ -106,24 +108,24 @@ prompt("Read config.json")
 └─ agent_end
 ```
 
-Tool execution mode is configurable:
+工具执行模式可配置:
 
-- `parallel` (default): preflight tool calls sequentially, execute allowed tools concurrently, emit `tool_execution_end` as soon as each tool is finalized, then emit toolResult messages and `turn_end.toolResults` in assistant source order
-- `sequential`: execute tool calls one by one, matching the historical behavior
+- `parallel`(默认):按顺序预检工具调用,并发执行允许的工具,每个工具完成后立即发出 `tool_execution_end`,然后按助手消息中的源顺序发出 toolResult 消息和 `turn_end.toolResults`
+- `sequential`:逐个执行工具调用,与历史行为一致
 
-In parallel mode, tool completion events follow tool completion order, but persisted toolResult messages still follow assistant source order.
+在并行模式下,工具完成事件遵循工具完成的先后顺序,但持久化的 toolResult 消息仍遵循助手消息中的源顺序。
 
-The mode can be set globally via `toolExecution` in the agent config, or per-tool via `executionMode` on `AgentTool`. If any tool call in a batch targets a tool with `executionMode: "sequential"`, the entire batch executes sequentially regardless of the global setting.
+模式可以通过代理配置里的 `toolExecution` 全局设置,也可以通过 `AgentTool` 上的 `executionMode` 按工具设置。如果一批工具调用中任何一个的目标工具设置了 `executionMode: "sequential"`,整批都按顺序执行,不管全局设置是什么。
 
-The `beforeToolCall` hook runs after `tool_execution_start` and validated argument parsing. It can block execution and attach `terminate: true` to the blocked result. The `afterToolCall` hook runs after tool execution finishes and before `tool_execution_end` and final tool result message events are emitted.
+`beforeToolCall` 钩子在 `tool_execution_start` 和参数校验解析之后运行。它可以阻止执行,并在被阻止的结果上附加 `terminate: true`。`afterToolCall` 钩子在工具执行完成之后、发出 `tool_execution_end` 和最终工具结果消息事件之前运行。
 
-Tools, blocked `beforeToolCall` results, and `afterToolCall` overrides can return `terminate: true` to hint that the automatic follow-up LLM call should be skipped. The loop only stops early when every finalized tool result in that batch sets `terminate: true`. Mixed batches continue normally.
+工具、被阻止的 `beforeToolCall` 结果和 `afterToolCall` 覆盖都可以返回 `terminate: true`,提示应跳过后续的自动 LLM 调用。只有当一批中每个已完成的工具结果都设置了 `terminate: true` 时,循环才会提前停止。混合的批次正常继续。
 
-When you use the `Agent` class, assistant `message_end` processing is treated as a barrier before tool preflight begins. That means `beforeToolCall` sees agent state that already includes the assistant message that requested the tool call.
+使用 `Agent` 类时,助手消息的 `message_end` 处理被视为工具预检开始前的屏障。这意味着 `beforeToolCall` 看到的代理状态已经包含请求该工具调用的助手消息。
 
-### Request preparation and turn finalization
+### 请求准备与回合收尾
 
-`prepareRequest` runs immediately before every conversational provider request, including the first. Use it to install canonical persisted context after pending input has been emitted:
+`prepareRequest` 在每次对话式提供商请求之前立即运行,包括第一次。用它在外发待处理输入之后装入规范化的持久上下文:
 
 ```typescript
 agent.prepareRequest = async ({ context }) => ({
@@ -131,9 +133,9 @@ agent.prepareRequest = async ({ context }) => ({
 });
 ```
 
-`prepareRequest` does not poll queues. Steering queued while it runs waits for the next normal steering poll.
+`prepareRequest` 不轮询队列。它运行期间排入的引导消息等待下一次正常的引导轮询。
 
-`finishTurn` runs after the assistant and all tool results are finalized, but before `turn_end`. It runs for normal, error, and aborted responses:
+`finishTurn` 在助手消息和所有工具结果都完成之后、`turn_end` 之前运行。它对正常、错误和中止的响应都运行:
 
 ```typescript
 agent.finishTurn = async ({ message }) => {
@@ -143,9 +145,9 @@ agent.finishTurn = async ({ message }) => {
 };
 ```
 
-Returning `undefined` preserves normal scheduling. `{ action: "end" }` stops immediately after `turn_end`, before polling steering or follow-up queues or preparing another request. On a normal response, `{ action: "continue" }` ensures one next provider request. If tool results, steering, or a follow-up already cause that request, they satisfy the decision and no additional request is made; otherwise the loop makes one context-only request. Error and aborted responses remain hard exits, so their decisions are ignored. `finishTurn` runs again after the next request, so returning `{ action: "continue" }` unconditionally creates an endless loop.
+返回 `undefined` 保持正常调度。`{ action: "end" }` 在 `turn_end` 之后立即停止,不轮询引导或跟进队列,也不准备下一次请求。对正常响应,`{ action: "continue" }` 保证一次下一次提供商请求。如果工具结果、引导消息或跟进工作已经导致了那次请求,它们就满足这个决定,不再额外发请求;否则循环发起一次只带上下文的请求。错误和中止的响应仍是硬性退出,它们的决定被忽略。下一次请求之后 `finishTurn` 会再次运行,所以无条件返回 `{ action: "continue" }` 会造成死循环。
 
-To migrate from the removed `shouldStopAfterTurn`, return `{ action: "end" }`. Guard error and aborted responses to preserve the old hook's normal-response-only invocation, especially when the predicate has side effects or assumes a successful response:
+从已移除的 `shouldStopAfterTurn` 迁移时,返回 `{ action: "end" }`。给错误和中止的响应加守卫,以保持旧钩子只对正常响应调用的语义——尤其是当判定函数有副作用或假设响应成功时:
 
 ```typescript
 finishTurn: async (turn, signal) => {
@@ -154,7 +156,7 @@ finishTurn: async (turn, signal) => {
 },
 ```
 
-Each provider turn follows this lifecycle:
+每个提供商回合遵循这个生命周期:
 
 ```text
 selected input events
@@ -166,40 +168,40 @@ selected input events
 → existing continuation scheduling or agent_end
 ```
 
-### continue() and queued input
+### `continue()` 与排队的输入
 
-`continue()` retains its existing queue behavior. Empty and system-only transcripts reject without consuming queues. A non-assistant tail continues from existing context: steering is polled at startup, while follow-up input waits until the response naturally stops.
+`continue()` 保留其现有的队列行为。空转录和只有系统消息的转录在消费队列之前就被拒绝。非助手结尾从现有上下文继续:启动时轮询引导消息,而跟进输入等到响应自然停止后才处理。
 
 ```typescript
 agent.followUp({ role: "user", content: "After the retry", timestamp: Date.now() });
 await agent.continue(); // The first request retries the existing user/toolResult tail.
 ```
 
-An assistant tail cannot be sent directly, so `continue()` falls back to one queued steering batch, then one queued follow-up batch. Queue mode still controls whether that selected batch contains one message or all messages:
+助手结尾不能直接发送,所以 `continue()` 先回退到一批排队的引导消息,再回退到一批排队的跟进消息。队列模式仍然决定选中的那批是一条消息还是全部消息:
 
 ```typescript
 agent.steer({ role: "user", content: "Continue from here", timestamp: Date.now() });
 await agent.continue(); // Uses the queued message only because the tail is assistant.
 ```
 
-### Event Types
+### 事件类型
 
-| Event | Description |
+| 事件 | 描述 |
 |-------|-------------|
-| `agent_start` | Agent begins processing |
-| `agent_end` | Final event for the run. Awaited subscribers for this event still count toward settlement |
-| `turn_start` | New turn begins (one LLM call + tool executions) |
-| `turn_end` | Turn completes with assistant message and tool results |
-| `message_start` | Any message begins (user, assistant, toolResult) |
-| `message_update` | **Assistant only.** Includes `assistantMessageEvent` with delta |
-| `message_end` | Message completes |
-| `tool_execution_start` | Tool begins |
-| `tool_execution_update` | Tool streams progress |
-| `tool_execution_end` | Tool completes |
+| `agent_start` | 代理开始处理 |
+| `agent_end` | 本次运行的最终事件。该事件被 await 的订阅者仍计入结算 |
+| `turn_start` | 新回合开始(一次 LLM 调用加工具执行) |
+| `turn_end` | 回合完成,带助手消息和工具结果 |
+| `message_start` | 任意消息开始(user、assistant、toolResult) |
+| `message_update` | **仅助手。**包含带增量的 `assistantMessageEvent` |
+| `message_end` | 消息完成 |
+| `tool_execution_start` | 工具开始 |
+| `tool_execution_update` | 工具流式报告进度 |
+| `tool_execution_end` | 工具完成 |
 
-`Agent.subscribe()` listeners are awaited in registration order. `agent_end` means no more loop events will be emitted, but `await agent.waitForIdle()` and `await agent.prompt(...)` only settle after awaited `agent_end` listeners finish.
+`Agent.subscribe()` 的监听器按注册顺序被 await。`agent_end` 意味着不会再发出更多循环事件,但 `await agent.waitForIdle()` 和 `await agent.prompt(...)` 要等被 await 的 `agent_end` 监听器结束后才结算。
 
-## Agent Options
+## 代理选项
 
 ```typescript
 const agent = new Agent({
@@ -286,7 +288,7 @@ const agent = new Agent({
 });
 ```
 
-## Agent State
+## 代理状态
 
 ```typescript
 interface AgentState {
@@ -301,13 +303,13 @@ interface AgentState {
 }
 ```
 
-Access state via `agent.state`.
+通过 `agent.state` 访问状态。
 
-Assigning `agent.state.tools = [...]` or `agent.state.messages = [...]` copies the top-level array before storing it. Mutating the returned array mutates the current agent state.
+赋值 `agent.state.tools = [...]` 或 `agent.state.messages = [...]` 会在存储前复制顶层数组。修改返回的数组会改动当前代理状态。
 
-The transcript owns the system prompt and tool declarations: the leading system message is the prompt, later system messages patch it (see `SystemMessage` in pi-ai). `agent.state.systemPrompt` is read-only and replays the transcript. `agent.state.tools` is the executable loadout; before every request the loop diffs it against the tools the transcript declares and, if they differ, announces the change in a system message (merged into a pending system message when one exists). pi-ai's `getCurrentSystemMessage(messages)` returns the replayed head, including declared tools, for any message array, including agent transcripts with custom message roles.
+转录拥有系统提示词和工具声明:开头的系统消息就是提示词,后面的系统消息对它做补丁(见 pi-ai 的 `SystemMessage`)。`agent.state.systemPrompt` 是只读的,重放转录的内容。`agent.state.tools` 是可执行的工具清单;每次请求前,循环把它与转录声明的工具做对比,不同的话就在一条系统消息里宣布变化(已有待处理系统消息时并入其中)。pi-ai 的 `getCurrentSystemMessage(messages)` 对任意消息数组返回重放的头部(含声明的工具),包括带自定义消息角色的代理转录。
 
-To change the prompt mid-conversation, append a system message with `content` (added instructions) or `sections` (named replacements):
+要在对话中途改提示词,追加一条带 `content`(附加说明)或 `sections`(具名替换)的系统消息:
 
 ```typescript
 await agent.prompt([
@@ -316,13 +318,13 @@ await agent.prompt([
 ]);
 ```
 
-During streaming, `agent.state.streamingMessage` contains the current partial assistant message.
+流式输出期间,`agent.state.streamingMessage` 包含当前的部分助手消息。
 
-`agent.state.isStreaming` remains `true` until the run fully settles, including awaited `agent_end` subscribers.
+`agent.state.isStreaming` 保持 `true`,直到整个运行完全结束,包括被 await 的 `agent_end` 订阅者。
 
-## Methods
+## 方法
 
-### Prompting
+### 提示词
 
 ```typescript
 // Text prompt
@@ -340,7 +342,7 @@ await agent.prompt({ role: "user", content: "Hello", timestamp: Date.now() });
 await agent.continue();
 ```
 
-### State Management
+### 状态管理
 
 ```typescript
 agent.state.model = getModel("openai", "gpt-4o");
@@ -359,7 +361,7 @@ const nextQueuedMessages = agent.peekQueuedMessages(); // respects queue modes; 
 agent.reset();
 ```
 
-### Session and Thinking Budgets
+### 会话与思考预算
 
 ```typescript
 agent.sessionId = "session-123";
@@ -372,14 +374,14 @@ agent.thinkingBudgets = {
 };
 ```
 
-### Control
+### 控制
 
 ```typescript
 agent.abort();           // Cancel current operation
 await agent.waitForIdle(); // Wait for completion
 ```
 
-### Events
+### 事件
 
 ```typescript
 const unsubscribe = agent.subscribe(async (event, signal) => {
@@ -391,9 +393,9 @@ const unsubscribe = agent.subscribe(async (event, signal) => {
 unsubscribe();
 ```
 
-## Steering and Follow-up
+## 引导与跟进
 
-Steering messages let you interrupt the agent while tools are running. Follow-up messages let you queue work after the agent would otherwise stop.
+引导消息让代理在运行工具时可以被你打断。跟进消息让你在代理本来要停下之后继续排队工作。
 
 ```typescript
 agent.steeringMode = "one-at-a-time";
@@ -421,18 +423,18 @@ agent.clearFollowUpQueue();
 agent.clearAllQueues();
 ```
 
-Use clearSteeringQueue, clearFollowUpQueue, or clearAllQueues to drop queued messages.
+用 clearSteeringQueue、clearFollowUpQueue 或 clearAllQueues 丢弃排队的消息。
 
-When steering messages are detected after a turn completes:
-1. All tool calls from the current assistant message have already finished
-2. Steering messages are injected
-3. The LLM responds on the next turn
+回合完成后检测到引导消息时:
+1. 当前助手消息里的所有工具调用都已结束
+2. 注入引导消息
+3. LLM 在下一个回合响应
 
-Follow-up messages are checked only when there are no more tool calls and no steering messages. If any are queued, they are injected and another turn runs.
+跟进消息只在没有更多工具调用且没有引导消息时才检查。如果有排队的,就注入它们并再跑一个回合。
 
-## Custom Message Types
+## 自定义消息类型
 
-Extend `AgentMessage` via declaration merging:
+通过声明合并扩展 `AgentMessage`:
 
 ```typescript
 declare module "@earendil-works/pi-agent-core" {
@@ -445,7 +447,7 @@ declare module "@earendil-works/pi-agent-core" {
 const msg: AgentMessage = { role: "notification", text: "Info", timestamp: Date.now() };
 ```
 
-Handle custom types in `convertToLlm`:
+在 `convertToLlm` 里处理自定义类型:
 
 ```typescript
 const agent = new Agent({
@@ -457,9 +459,9 @@ const agent = new Agent({
 });
 ```
 
-## Tools
+## 工具
 
-Define tools using `AgentTool`. `parameters` is any JSON Schema object; built with `@earendil-works/pi-schema`'s builders, it also types `params` (other schemas give `unknown`, `AgentTool<any>` gives `any`):
+用 `AgentTool` 定义工具。`parameters` 是任意 JSON Schema 对象;用 `@earendil-works/pi-schema` 的构建器构造时,它还会给 `params` 定类型(其它 schema 给 `unknown`,`AgentTool<any>` 给 `any`):
 
 ```typescript
 import { obj, str } from "@earendil-works/pi-schema";
@@ -496,9 +498,9 @@ const readFileTool: AgentTool<typeof readFileParameters> = {
 agent.state.tools = [readFileTool];
 ```
 
-### Error Handling
+### 错误处理
 
-**Throw an error** when a tool fails. Do not return error messages as content.
+工具失败时**抛出错误**。不要把错误消息当作内容返回。
 
 ```typescript
 execute: async (toolCallId, params, signal, onUpdate) => {
@@ -510,17 +512,17 @@ execute: async (toolCallId, params, signal, onUpdate) => {
 }
 ```
 
-Thrown errors are caught by the agent and reported to the LLM as tool errors with `isError: true`.
+抛出的错误由代理捕获,并以 `isError: true` 的工具错误报告给 LLM。
 
-Return `terminate: true` from `execute()`, a blocked `beforeToolCall`, or `afterToolCall` to hint that the agent should stop after the current tool batch. This only takes effect when every finalized tool result in the batch is terminating. The hint is runtime-only; emitted `toolResult` transcript messages remain standard LLM tool results.
+从 `execute()`、被阻止的 `beforeToolCall` 或 `afterToolCall` 返回 `terminate: true`,提示代理应在当前工具批次后停止。只有当一批中每个已完成的工具结果都在终止时才生效。这个提示只在运行时有效;发出的 `toolResult` 转录消息仍是标准的 LLM 工具结果。
 
-### MCP and Codemode
+### MCP 与 Codemode
 
-`@earendil-works/pi-mcp` connects to MCP servers and `@earendil-works/pi-codemode` runs model-written JavaScript that calls tools. [examples/mcp-codemode](examples/mcp-codemode) wraps both as `AgentTool`s: one tool per MCP tool, and a `codemode` tool whose scripts call the agent's tools through `runToolCall()`, so `beforeToolCall` and `afterToolCall` apply to those calls too.
+`@earendil-works/pi-mcp` 连接 MCP 服务器,`@earendil-works/pi-codemode` 运行模型编写的、会调用工具的 JavaScript。[examples/mcp-codemode](examples/mcp-codemode) 把两者包装成 `AgentTool`:每个 MCP 工具对应一个工具,还有一个 `codemode` 工具,它的脚本通过 `runToolCall()` 调用代理的工具,因此 `beforeToolCall` 和 `afterToolCall` 对这些调用同样生效。
 
-## Proxy Usage
+## 代理用法(Proxy)
 
-For browser apps that proxy through a backend:
+适用于经后端代理的浏览器应用:
 
 ```typescript
 import { Agent, streamProxy } from "@earendil-works/pi-agent-core";
@@ -535,9 +537,9 @@ const agent = new Agent({
 });
 ```
 
-## Low-Level API
+## 底层 API
 
-For direct control without the Agent class:
+不用 `Agent` 类直接控制:
 
 ```typescript
 import { agentLoop, agentLoopContinue } from "@earendil-works/pi-agent-core";
@@ -568,8 +570,8 @@ for await (const event of agentLoopContinue(context, config, undefined, streamFn
 }
 ```
 
-These low-level streams are observational. They preserve event order, but they do not wait for your async event handling to settle before later producer phases continue. If you need message processing to act as a barrier before tool preflight, use the `Agent` class instead of raw `agentLoop()` or `agentLoopContinue()`.
+这些底层流是观察性的。它们保留事件顺序,但不会等你异步的事件处理结束就继续后续的生产者阶段。如果需要消息处理充当工具预检前的屏障,用 `Agent` 类而不是裸的 `agentLoop()` 或 `agentLoopContinue()`。
 
-## License
+## 许可
 
 MIT

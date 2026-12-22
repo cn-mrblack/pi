@@ -1,13 +1,11 @@
 # @earendil-works/pi-env
 
-Remote execution environments for [Pi Durable](../durable): an agent's tools run on another machine, usually over SSH,
-while the Durable worker, its storage and credentials stay local.
+[English](README.en.md) | [简体中文](README.md)
 
-- `pi-env` (`daemon/`): a small Rust program that runs on the remote machine. It speaks a framed protocol on stdin and
-  stdout ([docs/protocol.md](docs/protocol.md)) and performs file operations and commands there.
-- `RemoteExecutionEnv`: a Durable `ExecutionEnv` that talks to the daemon through a `Connection`. Its results match
-  `NodeExecutionEnv` running on the remote machine; only error messages may differ
-  ([docs/semantics.md](docs/semantics.md)).
+[Pi Durable](../durable) 的远程执行环境:agent 的工具在另一台机器上运行(通常经 SSH),而 Durable worker、它的存储和凭据留在本地。
+
+- `pi-env`(`daemon/`):在远程机器上运行的小 Rust 程序。它在 stdin 和 stdout 上说一种带帧的协议([docs/protocol.md](docs/protocol.md)),并在那里执行文件操作和命令。
+- `RemoteExecutionEnv`:一个 Durable `ExecutionEnv`,通过 `Connection` 和 daemon 通话。它的结果与在远程机器上运行的 `NodeExecutionEnv` 一致;只有错误信息可能不同([docs/semantics.md](docs/semantics.md))。
 
 ```ts
 import { acceptHostKey, connectSsh, RemoteExecutionEnv, scanHostKey, sshConnection } from "@earendil-works/pi-env";
@@ -28,20 +26,9 @@ const lazy = sshConnection(target);
 const lazyEnv = new RemoteExecutionEnv({ connection: lazy.connection, id: "pi-env:gpu", cwd: "/home/me/project" });
 ```
 
-The package ships the daemon for every supported remote system in `bin/`. `ssh` runs with `BatchMode`, strict host-key
-checking against the application's own known-hosts file under a fixed alias, no forwarding of any kind, no shared
-connections (but an application's own master, `controlPath`) or configured commands, and without forwarding the local locale. On Windows, detection and deployment go
-through PowerShell, and the daemon starts through the server's default shell (cmd.exe or PowerShell).
+本包在 `bin/` 里为每个支持的远程系统附带 daemon。`ssh` 运行时带 `BatchMode`,对着应用自己的 known-hosts 文件按固定别名做严格主机密钥检查,任何形式都不转发,不用共享连接(但应用自己的 master(`controlPath`)或配置好的命令可以),也不转发本地 locale。在 Windows 上,检测和部署走 PowerShell,daemon 经服务器的默认 shell(cmd.exe 或 PowerShell)启动。
 
-`env.listFiles(path, options, context)` lists the tree below a directory in the daemon, as `fd --hidden --exclude .git`
-does without following symbolic links: files, directories and links as relative `/` paths, skipping what git ignores
-inside work trees, bounded by `maxEntries`, `maxBytes` and `timeoutMs` with a `truncated` flag, and stopped by aborting
-the context. It is Durable's optional `ExecutionEnv.listFiles`. A daemon released before it reports `not_supported`
-(`hello.features` lacks `listFiles`), and callers fall back to their own walk. For local sessions,
-`LocalExecutionEnv` is `NodeExecutionEnv` plus `listFiles` and `openFileSearch` through a daemon on the same machine.
-`DaemonCommandsExecutionEnv`, with the same options, runs its `exec` in the daemon too, which ends everything a command
-started on a timeout, an abort or `cleanup()` also on Windows (a job object per command), where Node's `taskkill /T`
-misses processes whose parent exited; its files stay Node's:
+`env.listFiles(path, options, context)` 列出 daemon 里某目录之下的树,像 `fd --hidden --exclude .git` 那样但不跟随符号链接:文件、目录和链接以相对 `/` 路径给出,跳过 work tree 里 git 忽略的东西,受 `maxEntries`、`maxBytes` 和 `timeoutMs` 限制并带一个 `truncated` 标志,中止 context 即停止。它是 Durable 可选的 `ExecutionEnv.listFiles`。早于它发布的 daemon 报告 `not_supported`(`hello.features` 缺 `listFiles`),调用方退回自己的遍历。对本地会话,`LocalExecutionEnv` 是 `NodeExecutionEnv` 加上经同一台机器上的 daemon 实现的 `listFiles` 和 `openFileSearch`。`DaemonCommandsExecutionEnv` 带同样的选项,它的 `exec` 也在 daemon 里运行;这在超时、中止或 `cleanup()` 时结束命令启动的一切(Windows 上同样如此,每条命令一个 job 对象),而 Node 的 `taskkill /T` 会漏掉父进程已退出的进程;它的文件仍归 Node:
 
 ```ts
 const local = new Connection({ command: [localDaemon()] }); // owned by the caller; close() it at shutdown
@@ -50,32 +37,13 @@ const listing = await env.listFiles(".", { exclude: ["node_modules"] }, context)
 // { ok: true, value: { entries: [{ path: "src", kind: "directory" }, { path: "src/a.ts", kind: "file" }], truncated } }
 ```
 
-The deployed daemon goes to the remote's Tools folder, where its system keeps such files
-([docs/paths.md](docs/paths.md)): `~/Library/Application Support/Pi/tools` on macOS, `~/.local/share/pi/tools` on Linux and Android (pi-env
-follows no `XDG_*` variable), `%LOCALAPPDATA%\Pi\tools` on Windows. `remoteToolsDir(remote)` names
-it for a detected system; `envPathsOn(platform, env, home)` gives pi-env's folders (data, state, Tools) on any
-platform, and `pi-env paths` prints them on a machine.
+部署的 daemon 放在远程系统的 Tools 文件夹,它的系统把这类文件存在那里([docs/paths.md](docs/paths.md)):macOS 上是 `~/Library/Application Support/Pi/tools`,Linux 和 Android 上是 `~/.local/share/pi/tools`(pi-env 不跟随任何 `XDG_*` 变量),Windows 上是 `%LOCALAPPDATA%\Pi\tools`。`remoteToolsDir(remote)` 为检测到的系统给出它;`envPathsOn(platform, env, home)` 给出任意平台上 pi-env 的文件夹(data、state、Tools),`pi-env paths` 在机器上打印它们。
 
-`nodePlatform(await connection.info())` gives the remote system in Node's names (`win32`, `darwin`, `x64`, `arm64`),
-as `process.platform` and `process.arch` spell them.
+`nodePlatform(await connection.info())` 用 Node 的名字给出远程系统(`win32`、`darwin`、`x64`、`arm64`),拼写同 `process.platform` 和 `process.arch`。
 
-`openTerminal(connection, options)` runs a program, by default the user's login shell, in a pseudo-terminal of the
-daemon: raw output, input, resizing and its exit code, for interactive terminals. `localDaemon()` is the daemon for this
-machine, for terminals without SSH (`new Connection({ command: [localDaemon()] })`). On Windows the terminal is a
-pseudo-console of Microsoft's console host, which the daemon bundles (docs/protocol.md), and the default shell is
-OpenSSH's `DefaultShell` if set, else PowerShell. `terminal.foreground()` answers what is in front: the program (a
-shell at its prompt), a job it started, or, on Windows, which has no process groups, `unknown`: a program may be
-running there, so ask before killing it. A Windows daemon released before it fails the open with `not_supported` (`hello.features` lacks `pty`).
+`openTerminal(connection, options)` 在 daemon 的伪终端里运行一个程序,默认是用户的登录 shell:原始输出、输入、调整大小和它的退出码,供交互式终端用。`localDaemon()` 是本机的 daemon,用于不经 SSH 的终端(`new Connection({ command: [localDaemon()] })`)。在 Windows 上,终端是 Microsoft console host 的伪控制台,daemon 自带它(docs/protocol.md),默认 shell 是 OpenSSH 的 `DefaultShell`(若设置),否则 PowerShell。`terminal.foreground()` 回答前面是什么:程序(停在提示符上的 shell)、它启动的作业,或者在 Windows 上没有进程组、回答 `unknown`:那里可能有程序在跑,杀之前先问。早于它发布的 Windows daemon 让打开以 `not_supported` 失败(`hello.features` 缺 `pty`)。
 
-With `keep: { scope, tag? }`, the program outlives the connection, as under `dtach`: a holder process on the machine
-keeps it and the last 4 MiB of its output. `listTerminals(connection, scope)` lists a scope's kept terminals,
-`attachTerminal(connection, { scope, id, from, onData })` reattaches and replays the output from an offset (`onData`
-gets each chunk's offset), `terminal.detach()` ends an attachment and `closeTerminal` (or `terminal.close()`) kills the
-program. When discarding a scope, stop opening terminals in it, then use `await closeTerminal(connection, scope, id)`
-for each listed terminal, including ended ones. Closing the connection only detaches. A daemon released before kept
-terminals (on Windows, before Windows' kept terminals) reports `not_supported` (`hello.features` lacks `keptPty`). On
-Windows the holder is reached through a named pipe; a daemon started in a job that forbids leaving it (an SSH server's,
-say) keeps its holders in that job, which may end them with the connection.
+带 `keep: { scope, tag? }` 时,程序比连接活得久,像 `dtach` 之下:机器上的一个持有进程保住它和它输出的最后 4 MiB。`listTerminals(connection, scope)` 列出一个 scope 里保住的终端,`attachTerminal(connection, { scope, id, from, onData })` 重新接上并从某个偏移重放输出(`onData` 收到每块的偏移),`terminal.detach()` 结束一次附着,`closeTerminal`(或 `terminal.close()`)杀掉程序。丢弃一个 scope 时,先停止在里面打开终端,然后对列出的每个终端(包括已结束的)用 `await closeTerminal(connection, scope, id)`。关闭连接只是解除附着。早于保住终端发布的 daemon(Windows 上是早于 Windows 的保住终端)报告 `not_supported`(`hello.features` 缺 `keptPty`)。在 Windows 上,持有者经命名管道到达;在一个禁止离开它的 job 里启动的 daemon(比如 SSH 服务器的)把持有者留在那个 job 里,job 可能随连接结束它们。
 
 ```ts
 const terminal = await openTerminal(connection, { cwd, cols: 80, rows: 24, keep: { scope: "pi-roam" }, onData });
@@ -84,13 +52,7 @@ const [kept] = await listTerminals(connection, "pi-roam");
 const again = await attachTerminal(connection, { scope: "pi-roam", id: kept.id, from: seen, onData });
 ```
 
-`openProcess(connection, options)` runs a program with plain pipes, for programs that speak a protocol on stdin and
-stdout, such as an MCP server: `write()` and `closeStdin()` for its input, raw stdout and stderr bytes through
-`onStdout` and `onStderr`, `close()` to kill its process group, and `exited` for its exit code. When the program exits,
-what it started in its process group is killed too, so a wrapper such as `npx` leaves nothing running. Nothing is
-echoed, translated or merged, unlike a terminal; it works on every supported system. A daemon released before it fails
-the open with `not_supported`. `argv` runs as an `exec` argv command does: on Windows, batch files such as `npx.cmd` are
-refused, as Node refuses them without a shell, so callers start them through `cmd.exe`.
+`openProcess(connection, options)` 用普通管道运行一个程序,供在 stdin 和 stdout 上说协议的程序(比如 MCP 服务器)使用:`write()` 和 `closeStdin()` 管输入,原始 stdout 和 stderr 字节经 `onStdout` 和 `onStderr`,`close()` 杀掉它的进程组,`exited` 给出退出码。程序退出时,它在进程组里启动的东西也被杀,所以像 `npx` 这样的包装器不留任何在跑的东西。不像终端,没有东西被回显、翻译或合并;它在每个支持的系统上都能用。早于它发布的 daemon 让打开以 `not_supported` 失败。`argv` 按 `exec` argv 命令的方式运行:在 Windows 上,批处理文件如 `npx.cmd` 被拒绝,像 Node 没有 shell 时拒绝它们一样,调用方经 `cmd.exe` 启动它们。
 
 ```ts
 const server = await openProcess(connection, {
@@ -101,28 +63,14 @@ const server = await openProcess(connection, {
 server.write(`${JSON.stringify(initialize)}\n`);
 ```
 
-`connectionFetch(connection, options)` returns a standard `fetch` whose requests leave from the connection's machine,
-so servers only it reaches (its `localhost`, a VPN it is in) answer ([docs/http.md](docs/http.md)): the operating
-system's trust store, its proxy variables (loopback always direct), streamed response bodies that wait on the machine
-while unread, `signal` and `redirect` as `fetch` has them. It starts `pi-env http` there at the first request and
-again after the program ended or a request failed as lost; a failed request is never resent. `close()` ends it.
-`openHttp(connection, options)` is the level below: one program, whose requests fail as lost once it ended. A daemon
-released before them fails with `not_supported`.
+`connectionFetch(connection, options)` 返回一个标准 `fetch`,它的请求从连接的那台机器发出,于是只有那台机器能到的服务器(它的 `localhost`、它所在的 VPN)也能应答([docs/http.md](docs/http.md)):操作系统信任库、它的代理变量(回环总是直连)、未读时在机器上等待的流式响应体、`signal` 和 `redirect`,与 `fetch` 相同。它在第一个请求时在那台机器上启动 `pi-env http`,程序结束或请求按丢失失败后再次启动;失败的请求从不重发。`close()` 结束它。`openHttp(connection, options)` 是低一层:一个程序,它结束后请求按丢失失败。早于它们发布的 daemon 以 `not_supported` 失败。
 
 ```ts
 const machine = connectionFetch(connection);
 const response = await machine.fetch("https://mcp.corp.internal/mcp", { method: "POST", headers, body });
 ```
 
-A `Connection` starts its daemon with a command (`command`, which gets `serve --token <hex>` appended) or opens a byte
-stream to one some other way (`transport`): a function of the token that resolves to `{ write, close }` and reports the
-daemon's bytes, diagnostic text and the stream's end through the events it is given. The stream is what the daemon's
-stdout is: its sync line `PI-ENV <token>\n`, then frames, chunked anyhow; closing it ends the daemon's work except
-kept terminals, as stdin EOF does; a `close` returning a promise tells when the stream is gone. Both get a signal that aborts
-when the connection closes, so a start in flight (a detection, an upload) stops, and `await connection.close()`
-resolves once the start and the connection's transports have stopped. Framing, keepalive and lost-connection handling are the same for
-both. p2 uses it for a
-machine running `pi-env agent`, reached through a relayed channel:
+`Connection` 用命令启动它的 daemon(`command`,后面追加 `serve --token <hex>`),或以别的方式打开到一个 daemon 的字节流(`transport`):一个以 token 为参数的函数,解析为 `{ write, close }`,并经收到的事件报告 daemon 的字节、诊断文本和流的结束。这个流就是 daemon 的 stdout:同步行 `PI-ENV <token>\n`,然后是帧,任意分块;关闭它结束 daemon 的工作(保住的终端除外),如同 stdin EOF;返回 promise 的 `close` 告诉流何时消失。两者都拿到一个信号,连接关闭时中止,于是一个进行中的启动(一次检测、一次上传)会停下,且 `await connection.close()` 在启动和连接的各 transport 都停止后解析。帧、keepalive 和断连处理对两者相同。p2 用它连接一台运行 `pi-env agent` 的机器,经中继通道到达:
 
 ```ts
 const connection = new Connection({
@@ -136,19 +84,10 @@ const connection = new Connection({
 });
 ```
 
-Supported remote systems: Linux, macOS, Android (Termux) and Windows, on x86-64 and arm64. On Windows, string commands
-run through Git Bash as `NodeExecutionEnv` runs them there; argv commands run directly.
+支持的远程系统:Linux、macOS、Android(Termux)和 Windows,x86-64 和 arm64。在 Windows 上,字符串命令经 Git Bash 运行,像 `NodeExecutionEnv` 在那里运行它们一样;argv 命令直接运行。
 
-## Development
+## 开发
 
-`npm run build:daemon` builds the daemon with Cargo. Build it before running apps from a source checkout: `bin/` holds
-the released daemons only in the published package, so `localDaemon()` falls back to the newest build in
-`daemon/target` (p2's `@` file completion needs it). The tests talk to `daemon/target/debug/pi-env` over a pipe, or to
-the binary named by `PI_ENV_DAEMON` (CI tests the release builds this way). They run Durable's env conformance suite
-against `RemoteExecutionEnv` and compare random operation sequences and Durable's tools against `NodeExecutionEnv` on
-the same machine. `test/ssh-external.test.ts` runs the suite over a real SSH server when `PI_ENV_SSH_HOST` is set.
+`npm run build:daemon` 用 Cargo 构建 daemon。从源码 checkout 运行应用之前先构建它:`bin/` 只在发布的包里放已发布的 daemon,所以 `localDaemon()` 退回 `daemon/target` 里最新的构建(p2 的 `@` 文件补全需要它)。测试经管道对 `daemon/target/debug/pi-env` 说话,或对 `PI_ENV_DAEMON` 指名的二进制说话(CI 用这种方式测发布构建)。它们对 `RemoteExecutionEnv` 跑 Durable 的 env 一致性套件,并把随机操作序列和 Durable 的工具与同一台机器上的 `NodeExecutionEnv` 对比。设置 `PI_ENV_SSH_HOST` 时,`test/ssh-external.test.ts` 经真实 SSH 服务器跑该套件。
 
-A Windows build of the daemon downloads Microsoft's console host (the NuGet package
-`Microsoft.Windows.Console.ConPTY`, pinned by version and SHA-256 in `daemon/build.rs`) with `curl` and embeds it.
-Without network access, set `PI_ENV_CONPTY_PACKAGE` to a copy of the `.nupkg`; it is checked all the same. Its license
-is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Windows 的 daemon 构建用 `curl` 下载 Microsoft console host(NuGet 包 `Microsoft.Windows.Console.ConPTY`,在 `daemon/build.rs` 里按版本和 SHA-256 固定)并嵌入它。没有网络访问时,把 `PI_ENV_CONPTY_PACKAGE` 设为 `.nupkg` 的一份副本;它照样被校验。它的许可证在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
