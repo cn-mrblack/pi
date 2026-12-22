@@ -7,6 +7,7 @@ export const SECRET_NAME = /^[A-Z_][A-Z0-9_]{0,63}$/;
 /** What helps tools in the VM pick a secret up: aliases (more variable names) and git's credential helper. */
 export type SecretPreset = {
 	readonly id: string;
+	/** Shown in the picker: an English key of messages/zh.ts, translated where the sheet renders it. */
 	readonly label: string;
 	readonly name: string;
 	readonly hosts: readonly string[];
@@ -14,6 +15,7 @@ export type SecretPreset = {
 	readonly aliases?: readonly string[];
 	/** Hosts git authenticates to with this secret (a credential helper set through `GIT_CONFIG_*`). */
 	readonly gitHosts?: readonly string[];
+	/** Shown under the form: a key of messages/zh.ts too, with its commands and variable names left as written. */
 	readonly hint: string;
 };
 

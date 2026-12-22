@@ -117,7 +117,7 @@ function ShareSheet({ session, onClose }: { session: string; onClose: () => void
 	};
 	const cancel = (
 		<button type="button" className="text-action" onClick={() => setConfirming(undefined)}>
-			Cancel
+			{t("Cancel")}
 		</button>
 	);
 	/** Remove, confirmed in place: for a link guest (blocked from the session) or a person (shared no more). */
@@ -125,41 +125,45 @@ function ShareSheet({ session, onClose }: { session: string; onClose: () => void
 		confirming?.kind === "remove" && confirming.remove === id ? (
 			<span className="inline-form">
 				<button type="button" className="text-action danger" onClick={confirm}>
-					Remove
+					{t("Remove")}
 				</button>
 				{cancel}
 			</span>
 		) : (
 			<button type="button" className="text-action" onClick={() => setConfirming({ kind: "remove", remove: id })}>
-				Remove
+				{t("Remove")}
 			</button>
 		);
 	return (
-		<Sheet title="Share" onClose={onClose}>
+		<Sheet title={t("Share")} onClose={onClose}>
 			<p className="muted small">
-				Anyone with a link can join this session and its subagents under a name they choose. Read/write lets them
-				make the agent run commands and change files on{" "}
-				{remoteEnv ? `the remote environment "${remoteEnv}"` : "this host"}.
+				{t(
+					"Anyone with a link can join this session and its subagents under a name they choose. Read/write lets them make the agent run commands and change files on {where}.",
+					{
+						where: remoteEnv ? t('the remote environment "{name}"', { name: remoteEnv }) : t("this host"),
+					},
+				)}
 			</p>
 			{invitesOn && (
 				<p className="muted small">
-					Through Radius every copied link is a new invite: anyone with it can join until it expires. Guests stay
-					while their page is open; Reset ends the link and all its invites.
+					{t(
+						"Through Radius every copied link is a new invite: anyone with it can join until it expires. Guests stay while their page is open; Reset ends the link and all its invites.",
+					)}
 				</p>
 			)}
 			<div className="list">
 				{invitesOn && (
 					<div className="share-row">
-						<span>Valid for</span>
+						<span>{t("Valid for")}</span>
 						<select
 							className="input"
-							aria-label="Valid for"
+							aria-label={t("Valid for")}
 							value={validFor}
 							onChange={(event) => setValidFor(Number(event.target.value))}
 						>
 							{INVITE_DURATIONS.map(({ seconds, label }) => (
 								<option key={seconds} value={seconds}>
-									{label}
+									{t(label)}
 								</option>
 							))}
 						</select>
@@ -171,18 +175,20 @@ function ShareSheet({ session, onClose }: { session: string; onClose: () => void
 					return (
 						<div className="share-row" key={mode}>
 							<span>
-								{LINK_LABEL[mode]}
+								{t(LINK_LABEL[mode])}
 								{expiresAt !== undefined && (
-									<small className="muted"> · copied, valid until {validUntil(expiresAt)}</small>
+									<small className="muted">
+										{t(" · copied, valid until {when}", { when: validUntil(expiresAt) })}
+									</small>
 								)}
 							</span>
 							{mode === "full" && confirming?.kind === "remote" ? (
 								<>
 									<span className="muted small">
-										Guests can run commands on "{remoteEnv}". Create the link?
+										{t('Guests can run commands on "{name}". Create the link?', { name: remoteEnv ?? "" })}
 									</span>
 									<button type="button" className="text-action danger" onClick={confirm}>
-										Create
+										{t("Create")}
 									</button>
 									{cancel}
 								</>
@@ -190,7 +196,7 @@ function ShareSheet({ session, onClose }: { session: string; onClose: () => void
 								<>
 									<span className="muted small">{t("New link, disconnect its guests?")}</span>
 									<button type="button" className="text-action danger" onClick={confirm}>
-										Reset
+										{t("Reset")}
 									</button>
 									{cancel}
 								</>
@@ -202,7 +208,7 @@ function ShareSheet({ session, onClose }: { session: string; onClose: () => void
 											className="text-action"
 											onClick={() => setConfirming({ kind: "reset", reset: mode })}
 										>
-											Reset
+											{t("Reset")}
 										</button>
 									)}
 									<button
@@ -211,7 +217,7 @@ function ShareSheet({ session, onClose }: { session: string; onClose: () => void
 										disabled={links === undefined || !invites}
 										onClick={() => void copy(mode)}
 									>
-										{copied === mode ? "Copied" : "Copy link"}
+										{copied === mode ? t("Copied") : t("Copy link")}
 									</button>
 								</>
 							)}
@@ -221,9 +227,9 @@ function ShareSheet({ session, onClose }: { session: string; onClose: () => void
 			</div>
 			{peopleUrl && (
 				<div className="list">
-					<span className="label">People</span>
+					<span className="label">{t("People")}</span>
 					<p className="muted small">
-						Share with someone's email; they open this session in Radius, signed in with that address.
+						{t("Share with someone's email; they open this session in Radius, signed in with that address.")}
 					</p>
 					<form
 						className="inline-form"
@@ -235,32 +241,35 @@ function ShareSheet({ session, onClose }: { session: string; onClose: () => void
 						<input
 							className="input"
 							type="email"
-							aria-label="Email"
-							placeholder="Email"
+							aria-label={t("Email")}
+							placeholder={t("Email")}
 							autoComplete="off"
 							value={email}
 							onChange={(event) => setEmail(event.target.value)}
 						/>
 						<select
 							className="input"
-							aria-label="Access"
+							aria-label={t("Access")}
 							value={personMode}
 							onChange={(event) => setPersonMode(event.target.value as ShareMode)}
 						>
-							<option value="view">{LINK_LABEL.view}</option>
-							<option value="full">{LINK_LABEL.full}</option>
+							<option value="view">{t(LINK_LABEL.view)}</option>
+							<option value="full">{t(LINK_LABEL.full)}</option>
 						</select>
 						<button type="submit" className="button" disabled={!email.trim()}>
-							Share
+							{t("Share")}
 						</button>
 					</form>
 					{confirming?.kind === "share" && (
 						<div className="share-row">
 							<span className="muted small">
-								{confirming.share} can run commands on "{remoteEnv}". Share read/write?
+								{t('{name} can run commands on "{where}". Share read/write?', {
+									name: confirming.share,
+									where: remoteEnv ?? "",
+								})}
 							</span>
 							<button type="button" className="text-action danger" onClick={confirm}>
-								Share
+								{t("Share")}
 							</button>
 							{cancel}
 						</div>
@@ -269,33 +278,39 @@ function ShareSheet({ session, onClose }: { session: string; onClose: () => void
 						<div className="guest-row" key={person.id}>
 							<span>
 								{person.name}{" "}
-								<small className="muted">· {person.mode === "full" ? "read/write" : "read-only"}</small>
+								<small className="muted">
+									{"· "}
+									{person.mode === "full" ? t("read/write") : t("read-only")}
+								</small>
 							</span>
 							{removal(person.id)}
 						</div>
 					))}
 					{people && people.length > 0 && (
 						<div className="share-row">
-							<span className="muted small">Send them this session's address in Radius.</span>
+							<span className="muted small">{t("Send them this session's address in Radius.")}</span>
 							<button
 								type="button"
 								className={`button ${copied === "address" ? "done" : ""}`}
 								onClick={() => void copyAddress()}
 							>
-								{copied === "address" ? "Copied" : "Copy address"}
+								{copied === "address" ? t("Copied") : t("Copy address")}
 							</button>
 						</div>
 					)}
 				</div>
 			)}
 			<div className="list">
-				<span className="label">Connected</span>
-				{guests && !guests.length && <p className="empty-note">No guests connected.</p>}
+				<span className="label">{t("Connected")}</span>
+				{guests && !guests.length && <p className="empty-note">{t("No guests connected.")}</p>}
 				{guests?.map((guest) => (
 					<div className="guest-row" key={guest.id}>
 						<span>
 							{guest.name}{" "}
-							<small className="muted">· {guest.mode === "full" ? "read/write" : "read-only"}</small>
+							<small className="muted">
+								{"· "}
+								{guest.mode === "full" ? t("read/write") : t("read-only")}
+							</small>
 						</span>
 						{removal(guest.id)}
 					</div>

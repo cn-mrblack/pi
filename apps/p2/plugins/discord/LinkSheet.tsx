@@ -13,6 +13,7 @@ import { useDiscord } from "./held.ts";
 
 const NO_AUTOCORRECT = { autoCapitalize: "off", autoCorrect: "off", spellCheck: false } as const;
 
+// Each name is a key of messages/zh.ts; they are translated where the list shows them, not here at module load.
 const CAPABILITY_LABELS: Record<LockCapability, string> = {
 	ports: "Forward ports",
 	conversations: "Message other sessions",
@@ -86,9 +87,9 @@ export function LinkSheet({ session }: { session: string }) {
 	const bindings = useReadable(discord?.bindings);
 	const linked = bindings?.find((binding) => binding.session === session);
 	return (
-		<Sheet title="Discord" onClose={closeLayers} onBack={back} className="discord-sheet">
+		<Sheet title={t("Discord")} onClose={closeLayers} onBack={back} className="discord-sheet">
 			{!bindings ? (
-				<p className="empty-note">Loading…</p>
+				<p className="empty-note">{t("Loading…")}</p>
 			) : linked ? (
 				<Linked binding={linked} />
 			) : (
@@ -148,21 +149,24 @@ function WakeFields({
 	const unknown = access.roles.filter((role) => !server?.roles.some((each) => each.id === role));
 	return (
 		<>
-			<span className="label">Who may wake Pi</span>
+			<span className="label">{t("Who may wake Pi")}</span>
 			<label className="check">
 				<input type="radio" checked={access.who === "anyone"} onChange={() => update({ who: "anyone" })} />
-				Anyone in the channel
+				{t("Anyone in the channel")}
 			</label>
 			<label className="check">
 				<input type="radio" checked={access.who === "roles"} onChange={() => update({ who: "roles" })} />
-				Members with these roles, or these users
+				{t("Members with these roles, or these users")}
 			</label>
 			{access.who === "roles" && (
 				<div className="discord-indent stack">
 					{!server && <span className="muted small">{hint}</span>}
 					{[
 						...(server?.roles ?? []),
-						...unknown.map((id) => ({ id, name: server ? `role ${id} (gone)` : `role ${id}` })),
+						...unknown.map((id) => ({
+							id,
+							name: server ? t("role {id} (gone)", { id }) : t("role {id}", { id }),
+						})),
 					].map((role) => (
 						<label key={role.id} className="check">
 							<input
@@ -173,19 +177,19 @@ function WakeFields({
 							@{role.name}
 						</label>
 					))}
-					{server && !server.roles.length && <span className="muted small">The server has no roles.</span>}
+					{server && !server.roles.length && <span className="muted small">{t("The server has no roles.")}</span>}
 					<label className="field">
-						<span className="label">User IDs (optional)</span>
+						<span className="label">{t("User IDs (optional)")}</span>
 						<textarea
 							className="input mono"
 							rows={2}
-							placeholder="One per line"
+							placeholder={t("One per line")}
 							value={access.users}
 							onChange={(event) => update({ users: event.target.value })}
 							{...NO_AUTOCORRECT}
 						/>
 						<span className="muted small">
-							Turn on Developer Mode in Discord, then right-click a member and Copy User ID.
+							{t("Turn on Developer Mode in Discord, then right-click a member and Copy User ID.")}
 						</span>
 					</label>
 				</div>
@@ -207,7 +211,7 @@ function ResourceFields({
 }) {
 	return (
 		<>
-			<span className="label">What the session may use</span>
+			<span className="label">{t("What the session may use")}</span>
 			{servers.map((name) => (
 				<label key={name} className="check">
 					<input
@@ -215,7 +219,7 @@ function ResourceFields({
 						checked={access.mcp.includes(name)}
 						onChange={(event) => update({ mcp: toggle(access.mcp, name, event.target.checked) })}
 					/>
-					MCP server <span className="mono">{name}</span>
+					{t("MCP server")} <span className="mono">{name}</span>
 				</label>
 			))}
 			<label className="check">
@@ -224,7 +228,7 @@ function ResourceFields({
 					checked={access.projectMcp}
 					onChange={(event) => update({ projectMcp: event.target.checked })}
 				/>
-				The project's MCP servers (.pi/mcp.json)
+				{t("The project's MCP servers (.pi/mcp.json)")}
 			</label>
 			<label className="check">
 				<input
@@ -232,7 +236,7 @@ function ResourceFields({
 					checked={access.instructions}
 					onChange={(event) => update({ instructions: event.target.checked })}
 				/>
-				Your global AGENTS.md, skills and prompts
+				{t("Your global AGENTS.md, skills and prompts")}
 			</label>
 			{LOCK_CAPABILITIES.map((capability) => (
 				<label key={capability} className="check">
@@ -243,7 +247,7 @@ function ResourceFields({
 							update({ capabilities: toggle(access.capabilities, capability, event.target.checked) })
 						}
 					/>
-					{CAPABILITY_LABELS[capability]}
+					{t(CAPABILITY_LABELS[capability])}
 				</label>
 			))}
 		</>
@@ -264,7 +268,7 @@ function Linked({ binding }: { binding: Binding }) {
 	return (
 		<LinkedView
 			binding={binding}
-			botName={bot ? botName(bot) : "Removed"}
+			botName={bot ? botName(bot) : t("Removed")}
 			connected={connected}
 			sandbox={row?.env ?? undefined}
 			lock={locks === undefined ? undefined : (locks[binding.session] ?? null)}
@@ -332,28 +336,29 @@ export function LinkedView({
 					() => onSave(wakeOf(access), lockOf(access)),
 					() => {
 						setEdited(undefined);
-						setNote("Saved: in effect now.");
+						setNote(t("Saved: in effect now."));
 					},
 				);
 			}}
 		>
 			<p className="muted small">
-				Mentioning the bot in the channel wakes this session. It works in its sandbox, with only what is picked
-				here.
+				{t(
+					"Mentioning the bot in the channel wakes this session. It works in its sandbox, with only what is picked here.",
+				)}
 			</p>
 			<div className="list">
 				<div className="discord-row">
-					<span>Bot</span>
+					<span>{t("Bot")}</span>
 					<small className="row-value">{name}</small>
 				</div>
 				<div className="discord-row">
-					<span>Channel</span>
+					<span>{t("Channel")}</span>
 					<small className="row-value">
 						{binding.guildName} › #{binding.channelName}
 					</small>
 				</div>
 				<div className="discord-row">
-					<span>Sandbox</span>
+					<span>{t("Sandbox")}</span>
 					<small className="row-value">{sandbox ?? "–"}</small>
 				</div>
 			</div>
@@ -361,7 +366,7 @@ export function LinkedView({
 				access={access}
 				update={update}
 				server={server}
-				hint={connected ? "Loading roles…" : "The bot is not connected: roles show by ID."}
+				hint={connected ? t("Loading roles…") : t("The bot is not connected: roles show by ID.")}
 			/>
 			<ResourceFields access={access} update={update} servers={servers} />
 			{error && <output className="notice error">{error}</output>}
@@ -372,15 +377,15 @@ export function LinkedView({
 					className="button primary"
 					disabled={busy !== undefined || !changed || nobody(access) || !onSave}
 				>
-					{busy === "saving" ? "Saving…" : "Save"}
+					{busy === "saving" ? t("Saving…") : t("Save")}
 				</button>
 				{changed && (
 					<button type="button" className="text-action" onClick={() => setEdited(undefined)}>
-						Undo changes
+						{t("Undo changes")}
 					</button>
 				)}
 			</div>
-			{changed && nobody(access) && <p className="muted small">Pick who may wake Pi.</p>}
+			{changed && nobody(access) && <p className="muted small">{t("Pick who may wake Pi.")}</p>}
 			<div className="list">
 				<button
 					type="button"
@@ -388,7 +393,7 @@ export function LinkedView({
 					disabled={busy !== undefined || !onUnlink}
 					onClick={() => onUnlink && run("unlinking", onUnlink)}
 				>
-					<span>{busy === "unlinking" ? "Unlinking…" : "Unlink"}</span>
+					<span>{busy === "unlinking" ? t("Unlinking…") : t("Unlink")}</span>
 				</button>
 			</div>
 		</form>
@@ -420,14 +425,14 @@ function LinkForm({ session, bindings }: { session: string; bindings: readonly B
 	const error = linkError ?? serverError;
 	const takenBy = (channel: string) => {
 		const owner = bindings.find((binding) => binding.channelId === channel);
-		return owner && (sessions.find((each) => each.id === owner.session)?.title ?? "another session");
+		return owner && (sessions.find((each) => each.id === owner.session)?.title ?? t("another session"));
 	};
 	const missing = [
-		!bot && "a bot",
-		bot && !guild && "a server",
-		guild && (!choice.channel || takenBy(choice.channel)) && "a channel",
-		nobody(access) && "who may wake Pi",
-		!sandbox && "a sandbox",
+		!bot && t("a bot"),
+		bot && !guild && t("a server"),
+		guild && (!choice.channel || takenBy(choice.channel)) && t("a channel"),
+		nobody(access) && t("who may wake Pi"),
+		!sandbox && t("a sandbox"),
 	].filter((entry): entry is string => Boolean(entry));
 	return (
 		<form
@@ -455,22 +460,23 @@ function LinkForm({ session, bindings }: { session: string; bindings: readonly B
 			}}
 		>
 			<p className="muted small">
-				Link this session to a Discord channel: mentioning the bot there wakes it. It moves into a sandbox and can
-				use only what you pick here, for everyone who may wake it.
+				{t(
+					"Link this session to a Discord channel: mentioning the bot there wakes it. It moves into a sandbox and can use only what you pick here, for everyone who may wake it.",
+				)}
 			</p>
 			<div className="field">
-				<span className="label">Bot</span>
+				<span className="label">{t("Bot")}</span>
 				{bots.length ? (
 					<select
 						className="input"
-						aria-label="Bot"
+						aria-label={t("Bot")}
 						value={bot?.id ?? ""}
 						onChange={(event) => {
 							choose({ bot: event.target.value, guild: "", channel: "" });
 							update({ roles: [] });
 						}}
 					>
-						{!onlyBot && <option value="">Pick a bot</option>}
+						{!onlyBot && <option value="">{t("Pick a bot")}</option>}
 						{bots.map((each) => (
 							<option key={each.id} value={each.id}>
 								{botName(each)}
@@ -479,31 +485,31 @@ function LinkForm({ session, bindings }: { session: string; bindings: readonly B
 					</select>
 				) : (
 					<span className="muted small">
-						No connected bot.{" "}
+						{t("No connected bot.")}{" "}
 						<button
 							type="button"
 							className="text-action"
 							onClick={() => openLayer({ kind: "sheet", name: "discord" }, { fromDrawer: true })}
 						>
-							Add one under Discord
+							{t("Add one under Discord")}
 						</button>
 					</span>
 				)}
 			</div>
 			{bot && (
 				<div className="field">
-					<span className="label">Server</span>
+					<span className="label">{t("Server")}</span>
 					{guilds.length ? (
 						<select
 							className="input"
-							aria-label="Server"
+							aria-label={t("Server")}
 							value={guild?.id ?? ""}
 							onChange={(event) => {
 								choose({ guild: event.target.value, channel: "" });
 								update({ roles: [] });
 							}}
 						>
-							{guilds.length > 1 && <option value="">Pick a server</option>}
+							{guilds.length > 1 && <option value="">{t("Pick a server")}</option>}
 							{guilds.map((each) => (
 								<option key={each.id} value={each.id}>
 									{each.name}
@@ -512,26 +518,26 @@ function LinkForm({ session, bindings }: { session: string; bindings: readonly B
 						</select>
 					) : (
 						<span className="muted small">
-							The bot is in no server yet: invite it from its sheet under Discord.
+							{t("The bot is in no server yet: invite it from its sheet under Discord.")}
 						</span>
 					)}
 				</div>
 			)}
 			{guild && (
 				<label className="field">
-					<span className="label">Channel</span>
+					<span className="label">{t("Channel")}</span>
 					<select
 						className="input"
 						value={choice.channel}
 						onChange={(event) => choose({ channel: event.target.value })}
 					>
-						<option value="">{server ? "Pick a channel" : "Loading channels…"}</option>
+						<option value="">{server ? t("Pick a channel") : t("Loading channels…")}</option>
 						{server?.channels.map((channel) => {
 							const taken = takenBy(channel.id);
 							return (
 								<option key={channel.id} value={channel.id} disabled={Boolean(taken)}>
 									#{channel.name}
-									{taken ? ` (taken: ${taken})` : ""}
+									{taken ? t(" (taken: {name})", { name: taken }) : ""}
 								</option>
 							);
 						})}
@@ -542,18 +548,18 @@ function LinkForm({ session, bindings }: { session: string; bindings: readonly B
 				access={access}
 				update={update}
 				server={server}
-				hint={guild ? "Loading roles…" : "Pick a server to see its roles."}
+				hint={guild ? t("Loading roles…") : t("Pick a server to see its roles.")}
 			/>
 			<div className="field">
-				<span className="label">Sandbox</span>
+				<span className="label">{t("Sandbox")}</span>
 				{sandboxes.length ? (
 					<select
 						className="input"
-						aria-label="Sandbox"
+						aria-label={t("Sandbox")}
 						value={sandbox}
 						onChange={(event) => choose({ sandbox: event.target.value })}
 					>
-						{!onlySandbox && <option value="">Pick a sandbox</option>}
+						{!onlySandbox && <option value="">{t("Pick a sandbox")}</option>}
 						{sandboxes.map((env) => (
 							<option key={env.name} value={env.name}>
 								{env.name}
@@ -567,9 +573,11 @@ function LinkForm({ session, bindings }: { session: string; bindings: readonly B
 			<ResourceFields access={access} update={update} servers={servers} />
 			{error && <output className="notice error">{error}</output>}
 			<button type="submit" className="button primary" disabled={busy || missing.length > 0 || !discord}>
-				{busy ? "Moving into the sandbox and linking…" : "Link"}
+				{busy ? t("Moving into the sandbox and linking…") : t("Link")}
 			</button>
-			{missing.length > 0 && <p className="muted small">Still to pick: {missing.join(", ")}.</p>}
+			{missing.length > 0 && (
+				<p className="muted small">{t("Still to pick: {list}.", { list: missing.join(", ") })}</p>
+			)}
 		</form>
 	);
 }

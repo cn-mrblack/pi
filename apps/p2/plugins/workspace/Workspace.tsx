@@ -1,5 +1,5 @@
 import type { Location, Ref } from "@p2/app/v1";
-import { BACKGROUND_CONTEXT, filePreview, follow } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, filePreview, follow, t } from "@p2/app/v1";
 import {
 	ChevronIcon,
 	CloseIcon,
@@ -103,11 +103,19 @@ function size(bytes: number): string {
 
 /** What a status letter pair means, for the change list's tooltip. */
 function describe(status: string): string {
-	if (status === "??") return "untracked";
-	if (status.includes("U") || status === "AA" || status === "DD") return "conflict";
+	if (status === "??") return t("untracked");
+	if (status.includes("U") || status === "AA" || status === "DD") return t("conflict");
 	const letter = status[1] !== "." ? status[1] : status[0];
-	const staged = status[0] !== "." ? "staged " : "";
-	return `${staged}${{ M: "modified", A: "added", D: "deleted", R: "renamed", C: "copied", T: "type changed" }[letter ?? ""] ?? "changed"}`;
+	const staged = status[0] !== "." ? t("staged ") : "";
+	const words: Record<string, string> = {
+		M: "modified",
+		A: "added",
+		D: "deleted",
+		R: "renamed",
+		C: "copied",
+		T: "type changed",
+	};
+	return `${staged}${t(words[letter ?? ""] ?? "changed")}`;
 }
 
 function letter(status: string): string {
@@ -469,9 +477,14 @@ export function WorkspacePanel({
 	const opened = place.value?.location;
 	const shownWhere = opened && label ? label(opened) : where;
 	const moveNote = place.value?.failed
-		? `Moving the session to ${label ? label(place.value.failed.to) : place.value.failed.to.cwd} failed: ${place.value.failed.error}`
+		? t("Moving the session to {where} failed: {error}", {
+				where: label ? label(place.value.failed.to) : place.value.failed.to.cwd,
+				error: place.value.failed.error,
+			})
 		: place.value?.pending
-			? `The session moves to ${label ? label(place.value.pending) : place.value.pending.cwd} when its turn ends.`
+			? t("The session moves to {where} when its turn ends.", {
+					where: label ? label(place.value.pending) : place.value.pending.cwd,
+				})
 			: undefined;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: version triggers refetches.
 	useEffect(() => {
@@ -528,9 +541,10 @@ export function WorkspacePanel({
 					credentials: "same-origin",
 				});
 				const result = (await response.json().catch(() => ({}))) as { error?: string };
-				if (!response.ok) throw new Error(result.error ?? `Upload failed (${response.status})`);
+				if (!response.ok)
+					throw new Error(result.error ?? t("Upload failed ({status})", { status: response.status }));
 			} catch (error) {
-				setUploadError(`${entry.name}: ${error instanceof Error ? error.message : "upload failed"}`);
+				setUploadError(`${entry.name}: ${error instanceof Error ? error.message : t("upload failed")}`);
 				break;
 			}
 		}
@@ -771,21 +785,21 @@ export function WorkspacePanel({
 						>
 							<FileIcon />
 							<span className="workspace-name">{entry.name}</span>
-							<small>{entry.kind === "symlink" ? "link" : size(entry.size)}</small>
+							<small>{entry.kind === "symlink" ? t("link") : size(entry.size)}</small>
 						</button>,
 					];
 				}),
 				...(!entries.length
 					? [
 							<p key={`${folder}\0empty`} className="notice workspace-note" style={indent(depth)}>
-								{folder ? "Empty folder." : "Empty directory."}
+								{folder ? t("Empty folder.") : t("Empty directory.")}
 							</p>,
 						]
 					: []),
 				...(loaded.value.truncated
 					? [
 							<p key={`${folder}\0truncated`} className="notice workspace-note" style={indent(depth)}>
-								Showing the first 2,000 entries.
+								{t("Showing the first 2,000 entries.")}
 							</p>,
 						]
 					: []),
@@ -814,20 +828,22 @@ export function WorkspacePanel({
 									setFileFilter("");
 								}
 							}}
-							placeholder="Go to file"
-							aria-label="Go to file by name"
+							placeholder={t("Go to file")}
+							aria-label={t("Go to file by name")}
 						/>
 						{fileFilter && (
 							<button type="button" className="text-action" onClick={() => setFileFilter("")}>
-								Clear
+								{t("Clear")}
 							</button>
 						)}
 					</div>
 					<label
 						className="text-action workspace-upload"
-						title={`Upload into ${directory ? `${rootName}/${directory}` : rootName}`}
+						title={t("Upload into {where}", { where: directory ? `${rootName}/${directory}` : rootName })}
 					>
-						{uploading ? `Uploading ${uploading}…` : `Upload to ${directory.split("/").pop() || rootName}`}
+						{uploading
+							? t("Uploading {name}…", { name: uploading })
+							: t("Upload to {name}", { name: directory.split("/").pop() || rootName })}
 						<input
 							type="file"
 							multiple
@@ -871,9 +887,9 @@ export function WorkspacePanel({
 									</button>
 								);
 							})}
-							{!ranked.length && <p className="notice workspace-note">No matching files.</p>}
+							{!ranked.length && <p className="notice workspace-note">{t("No matching files.")}</p>}
 							{fileIndex.value?.truncated && (
-								<p className="notice workspace-note">Only the first 50,000 files are searched.</p>
+								<p className="notice workspace-note">{t("Only the first 50,000 files are searched.")}</p>
 							)}
 						</div>
 					)
@@ -924,13 +940,13 @@ export function WorkspacePanel({
 									disabled={sending}
 									onClick={() => send([comment])}
 								>
-									Send
+									{t("Send")}
 								</button>
 							)}
 							<button
 								type="button"
 								className="icon-button"
-								aria-label="Delete comment"
+								aria-label={t("Delete comment")}
 								onClick={() => setComments(comments.filter((entry) => entry.id !== comment.id))}
 							>
 								<CloseIcon />
@@ -941,7 +957,9 @@ export function WorkspacePanel({
 			</div>
 		) : (
 			<p className="notice workspace-note">
-				No unsent comments. {upperFirst(pressVerb(pointer))} a line number in a file or diff to comment.
+				{t("No unsent comments. {press} a line number in a file or diff to comment.", {
+					press: upperFirst(pressVerb(pointer)),
+				})}
 			</p>
 		);
 	} else if (tab === "search") {
@@ -958,7 +976,7 @@ export function WorkspacePanel({
 					spellCheck={false}
 					onChange={(event) => set(event.target.value)}
 					placeholder={example}
-					aria-label={`Files to ${label}`}
+					aria-label={t("Files to {name}", { name: label })}
 				/>
 			</label>
 		);
@@ -977,8 +995,8 @@ export function WorkspacePanel({
 							value={searchText}
 							maxLength={200}
 							onChange={(event) => setSearchText(event.target.value)}
-							placeholder="Search text in files"
-							aria-label="Search text in files"
+							placeholder={t("Search text in files")}
+							aria-label={t("Search text in files")}
 						/>
 						<button
 							type="button"
@@ -986,13 +1004,13 @@ export function WorkspacePanel({
 							aria-expanded={filters}
 							onClick={() => setFilters(!filters)}
 						>
-							{filters || !filtered ? "Filters" : "Filters on"}
+							{filters || !filtered ? t("Filters") : t("Filters on")}
 						</button>
 					</div>
 					{filters && (
 						<>
-							{glob("include", include, setInclude, "*.ts, src/")}
-							{glob("exclude", exclude, setExclude, "*.test.ts, dist")}
+							{glob(t("include"), include, setInclude, "*.ts, src/")}
+							{glob(t("exclude"), exclude, setExclude, "*.test.ts, dist")}
 						</>
 					)}
 					{/* Enter in any field submits the form. */}
@@ -1002,9 +1020,11 @@ export function WorkspacePanel({
 					<p className="notice error workspace-note">{search.error}</p>
 				) : !submitted ? (
 					<p className="notice workspace-note">
-						Literal text; case-insensitive unless it has capitals. Ignored files are skipped.
+						{t("Literal text; case-insensitive unless it has capitals. Ignored files are skipped.")}
 						{filters &&
-							" Filters take comma-separated globs such as *.ts, *.{ts,tsx} or src/, matching at any depth unless they start with ./."}
+							t(
+								" Filters take comma-separated globs such as *.ts, *.{ts,tsx} or src/, matching at any depth unless they start with ./.",
+							)}
 					</p>
 				) : !value || search.key !== searchKey ? (
 					<div className="spinner large" />
@@ -1029,8 +1049,8 @@ export function WorkspacePanel({
 								</span>
 							</button>
 						))}
-						{!value.matches.length && <p className="notice workspace-note">No matches.</p>}
-						{value.truncated && <p className="notice workspace-note">Showing the first matches.</p>}
+						{!value.matches.length && <p className="notice workspace-note">{t("No matches.")}</p>}
+						{value.truncated && <p className="notice workspace-note">{t("Showing the first matches.")}</p>}
 					</div>
 				)}
 			</>
@@ -1048,7 +1068,11 @@ export function WorkspacePanel({
 							key={node.path}
 							className="workspace-row"
 							style={indent}
-							title={`${describe(change.status)}${change.from ? ` from ${change.from}` : ""}`}
+							title={
+								change.from
+									? t("{status}, from {path}", { status: describe(change.status), path: change.from })
+									: describe(change.status)
+							}
 							aria-current={
 								split && selection?.path === change.path && selection.commit === commit ? "true" : undefined
 							}
@@ -1061,8 +1085,8 @@ export function WorkspacePanel({
 									(comment) => comment.path === change.path && comment.commit === commit,
 								).length;
 								return count ? (
-									<small className="comment-count" title="Has review comments">
-										{count} comment{count === 1 ? "" : "s"}
+									<small className="comment-count" title={t("Has review comments")}>
+										{t("{count} {unit}", { count, unit: count === 1 ? t("comment") : t("comments") })}
 									</small>
 								) : null;
 							})()}
@@ -1104,7 +1128,7 @@ export function WorkspacePanel({
 							type="button"
 							className="icon-button back"
 							onClick={() => setOpenCommit(undefined)}
-							aria-label="Back"
+							aria-label={t("Back")}
 						>
 							<ChevronIcon size={18} />
 						</button>
@@ -1121,7 +1145,7 @@ export function WorkspacePanel({
 						<div className="commit-meta">
 							<span className="muted">
 								{detail.value.author} · {new Date(detail.value.time).toLocaleString()}
-								{summary?.unpushed ? " · not pushed" : ""}
+								{summary?.unpushed ? t(" · not pushed") : ""}
 							</span>
 							{detail.value.message.includes("\n") && (
 								<pre className="commit-message">
@@ -1131,8 +1155,8 @@ export function WorkspacePanel({
 						</div>
 						<div className="workspace-list">
 							{render(changeTree(detail.value.changes), 0, openCommit)}
-							{!detail.value.changes.length && <p className="notice workspace-note">No file changes.</p>}
-							{detail.value.truncated && <p className="notice workspace-note">Change list truncated.</p>}
+							{!detail.value.changes.length && <p className="notice workspace-note">{t("No file changes.")}</p>}
+							{detail.value.truncated && <p className="notice workspace-note">{t("Change list truncated.")}</p>}
 						</div>
 					</>
 				)}
@@ -1142,30 +1166,30 @@ export function WorkspacePanel({
 		) : !value ? (
 			<div className="spinner large" />
 		) : !value.repo ? (
-			<p className="notice workspace-note">Not a git repository.</p>
+			<p className="notice workspace-note">{t("Not a git repository.")}</p>
 		) : (
 			<>
 				<p className="workspace-crumbs mono muted">
-					{value.branch ?? "detached"}
+					{value.branch ?? t("detached")}
 					{log.upstream ? ` → ${log.upstream}` : ""}
 				</p>
 				{value.changes.length > 0 && (
 					<>
-						<h3 className="workspace-section">Uncommitted</h3>
+						<h3 className="workspace-section">{t("Uncommitted")}</h3>
 						<div className="workspace-list">
 							{render(changeTree(value.changes), 0)}
-							{value.truncated && <p className="notice workspace-note">Change list truncated.</p>}
+							{value.truncated && <p className="notice workspace-note">{t("Change list truncated.")}</p>}
 						</div>
 					</>
 				)}
-				<h3 className="workspace-section">Commits</h3>
+				<h3 className="workspace-section">{t("Commits")}</h3>
 				<div className="workspace-list">
 					{log.commits.map((entry) => (
 						<button
 							type="button"
 							key={entry.hash}
 							className={`workspace-row commit-row ${entry.unpushed ? "unpushed" : ""}`}
-							title={entry.unpushed ? "Not pushed" : undefined}
+							title={entry.unpushed ? t("Not pushed") : undefined}
 							onClick={() => setOpenCommit(entry.hash)}
 						>
 							<span className="commit-dot" />
@@ -1179,10 +1203,10 @@ export function WorkspacePanel({
 						</button>
 					))}
 					{log.error && <p className="notice error workspace-note">{log.error}</p>}
-					{!log.commits.length && !log.error && <p className="notice workspace-note">No commits.</p>}
+					{!log.commits.length && !log.error && <p className="notice workspace-note">{t("No commits.")}</p>}
 					{log.more && (
 						<button type="button" className="text-action workspace-note" onClick={loadMore}>
-							Load more commits
+							{t("Load more commits")}
 						</button>
 					)}
 				</div>
@@ -1191,10 +1215,15 @@ export function WorkspacePanel({
 	}
 
 	return (
-		<aside className={`workspace ${split ? "split" : ""}`} aria-label="Workspace" ref={panel} style={width.style}>
+		<aside
+			className={`workspace ${split ? "split" : ""}`}
+			aria-label={t("Workspace")}
+			ref={panel}
+			style={width.style}
+		>
 			{/* The column stays the second child either way, so toggling the split never remounts the list. */}
 			{split && (
-				<section className="workspace-preview" aria-label="Open file">
+				<section className="workspace-preview" aria-label={t("Open file")}>
 					<div className="workspace-preview-body" ref={previewScroller}>
 						{fileBody}
 					</div>
@@ -1204,7 +1233,7 @@ export function WorkspacePanel({
 				<button
 					type="button"
 					className="workspace-resize"
-					aria-label="Drag to resize workspace"
+					aria-label={t("Drag to resize workspace")}
 					tabIndex={-1}
 					onPointerDown={startResize}
 				/>
@@ -1212,18 +1241,20 @@ export function WorkspacePanel({
 					<div className="workspace-tabs">
 						{(
 							[
-								["files", "Files", <FolderIcon key="icon" size={20} />, 0],
-								["changes", "Changes", <DiffIcon key="icon" />, changes.length],
-								["search", "Search", <SearchIcon key="icon" size={20} />, 0],
-								["comments", "Comments", <CommentIcon key="icon" />, comments.length],
-								...(owner ? [["terminal", "Terminal", <TerminalIcon key="icon" size={20} />, 0] as const] : []),
+								["files", t("Files"), <FolderIcon key="icon" size={20} />, 0],
+								["changes", t("Changes"), <DiffIcon key="icon" />, changes.length],
+								["search", t("Search"), <SearchIcon key="icon" size={20} />, 0],
+								["comments", t("Comments"), <CommentIcon key="icon" />, comments.length],
+								...(owner
+									? [["terminal", t("Terminal"), <TerminalIcon key="icon" size={20} />, 0] as const]
+									: []),
 							] as const
 						).map(([id, label, icon, count]) => (
 							<button
 								key={id}
 								type="button"
 								aria-pressed={tab === id}
-								aria-label={count ? `${label} (${count})` : label}
+								aria-label={count ? t("{name} ({count})", { name: label, count }) : label}
 								title={label}
 								onClick={() => setTab(id)}
 							>
@@ -1240,8 +1271,8 @@ export function WorkspacePanel({
 							type="button"
 							className="icon-button"
 							onClick={() => setVersion((current) => current + 1)}
-							aria-label="Refresh"
-							title="Refresh"
+							aria-label={t("Refresh")}
+							title={t("Refresh")}
 						>
 							<RefreshIcon />
 						</button>
@@ -1250,7 +1281,7 @@ export function WorkspacePanel({
 						type="button"
 						className="icon-button"
 						onClick={() => void nav.close((current) => ({ ...current, workspace: undefined }))}
-						aria-label="Close workspace"
+						aria-label={t("Close workspace")}
 					>
 						<CloseIcon />
 					</button>
@@ -1262,8 +1293,11 @@ export function WorkspacePanel({
 				{comments.length > 0 && (
 					<div className="review-bar">
 						<span>
-							{comments.length} comment{comments.length === 1 ? "" : "s"}
-							{commented.size > 1 ? ` in ${commented.size} files` : ""}
+							{t("{count} {unit}", {
+								count: comments.length,
+								unit: comments.length === 1 ? t("comment") : t("comments"),
+							})}
+							{commented.size > 1 && t(" in {count} files", { count: commented.size })}
 						</span>
 						<button
 							type="button"
@@ -1273,7 +1307,7 @@ export function WorkspacePanel({
 								setEditor(undefined);
 							}}
 						>
-							Discard
+							{t("Discard")}
 						</button>
 						<button
 							type="button"
@@ -1281,7 +1315,7 @@ export function WorkspacePanel({
 							disabled={!onSend || sending}
 							onClick={() => send(comments)}
 						>
-							Send all
+							{t("Send all")}
 						</button>
 					</div>
 				)}

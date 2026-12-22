@@ -2,6 +2,7 @@
 // window after the others and dimmed but still openable (as a to-do app's logbook), in groups for a rollup of groups;
 // or the archive: the archived projects (their ⋯ restores or deletes one) and the archived sessions, each restored on a
 // click. Its search finds sessions and messages within the list only.
+import { t } from "@p2/app/v1";
 import {
 	ErrorToast,
 	inPage,
@@ -31,11 +32,14 @@ import { ago, pageRoute, type RowActions, SessionItem } from "./Row.tsx";
 /** What the page says under its title: the window, or what the archive holds. */
 function subtitle(data: ListPageData | undefined): string {
 	if (!data) return "";
-	if (data.archived) return "Archived projects and sessions. Open a session to restore it.";
+	if (data.archived) return t("Archived projects and sessions. Open a session to restore it.");
 	if (!data.window || data.window === "forever" || data.window === "none")
-		return "Every session shows in the sidebar.";
-	const label = WINDOWS.find((each) => each.window === data.window)?.label.toLowerCase();
-	return `Sessions without activity in the last ${label} are dimmed; the sidebar shows the others.`;
+		return t("Every session shows in the sidebar.");
+	// The window's own name, which the catalog knows; no list page shows a window without an entry here.
+	const label = WINDOWS.find((each) => each.window === data.window)?.label ?? "";
+	return t("Sessions without activity in the last {window} are dimmed; the sidebar shows the others.", {
+		window: t(label),
+	});
 }
 
 const QUERIES_KEY = "p2-list-queries";
@@ -198,7 +202,7 @@ export function ListPage({
 					)}
 					{archived && !results && archivedProjects.length > 0 && (
 						<section className="list-group">
-							<h2 className="list-group-label">Projects</h2>
+							<h2 className="list-group-label">{t("Projects")}</h2>
 							<SideNavigation.List>
 								{archivedProjects.map((project) => (
 									<SideNavigation.Item key={project.name}>
@@ -223,7 +227,7 @@ export function ListPage({
 									</SideNavigation.Item>
 								))}
 							</SideNavigation.List>
-							<h2 className="list-group-label">Sessions</h2>
+							<h2 className="list-group-label">{t("Sessions")}</h2>
 						</section>
 					)}
 					{content?.layout === "sessions" && rows(content.entries)}
@@ -242,13 +246,17 @@ export function ListPage({
 										</a>
 										<NewIn name={group.name} target={group.target} onNewIn={onNewIn} />
 									</h2>
-									{group.entries.length > 0 ? rows(group.entries) : <p className="empty-note">No sessions</p>}
+									{group.entries.length > 0 ? (
+										rows(group.entries)
+									) : (
+										<p className="empty-note">{t("No sessions")}</p>
+									)}
 								</section>
 							),
 						)}
 					{messages.length > 0 && (
 						<section className="list-group">
-							<h2 className="list-group-label">Messages</h2>
+							<h2 className="list-group-label">{t("Messages")}</h2>
 							{messages.slice(0, 40).map((hit) => (
 								<button
 									type="button"
@@ -268,10 +276,10 @@ export function ListPage({
 						</section>
 					)}
 					{data && listed.length === 0 && content?.layout === "sessions" && (
-						<p className="empty-note">No sessions</p>
+						<p className="empty-note">{t("No sessions")}</p>
 					)}
-					{results && !found && messages.length === 0 && <p className="empty-note">Nothing found</p>}
-					{!data && <p className="empty-note">This list no longer exists</p>}
+					{results && !found && messages.length === 0 && <p className="empty-note">{t("Nothing found")}</p>}
+					{!data && <p className="empty-note">{t("This list no longer exists")}</p>}
 				</div>
 			</div>
 		</div>

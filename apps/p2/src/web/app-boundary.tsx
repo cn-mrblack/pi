@@ -3,6 +3,7 @@
 // sees (a render, an uncaught error or rejection, a pane's boundary) is reported to the server, which logs it and, for
 // the owner, shows it among the owner's notices.
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { t } from "../i18n/translate.ts";
 import { forgetSession } from "./conversation-cache.ts";
 
 /** How many reports one page load sends at most: a failing loop must not flood the server. */
@@ -102,16 +103,16 @@ function PageFailed({ error }: { error: unknown }) {
 	const message = error instanceof Error ? error.message : String(error);
 	return (
 		<div className="hero page-failed" role="alert" data-testid="page-failed">
-			<h2>This page failed</h2>
+			<h2>{t("This page failed")}</h2>
 			<p className="muted">{message}</p>
-			<p className="muted">The error was reported to the server.</p>
+			<p className="muted">{t("The error was reported to the server.")}</p>
 			<p>
 				<button type="button" className="primary" onClick={() => location.reload()}>
-					Reload
+					{t("Reload")}
 				</button>{" "}
 				{session && (
 					<button type="button" onClick={() => void resetSessionState(session).finally(() => location.reload())}>
-						Reset this device's saved state for this session
+						{t("Reset this device's saved state for this session")}
 					</button>
 				)}
 			</p>

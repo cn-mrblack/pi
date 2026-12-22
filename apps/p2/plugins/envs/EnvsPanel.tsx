@@ -1,5 +1,5 @@
 import type { Ref } from "@p2/app/v1";
-import { BACKGROUND_CONTEXT } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, t } from "@p2/app/v1";
 import {
 	ChevronIcon,
 	CopyButton,
@@ -84,14 +84,14 @@ function parseShellEnv(text: string): Record<string, string> {
 	for (const line of text.split("\n")) {
 		if (!line.trim()) continue;
 		const separator = line.indexOf("=");
-		if (separator < 1) throw new Error(`Environment variables are KEY=value lines: ${line}`);
+		if (separator < 1) throw new Error(t("Environment variables are KEY=value lines: {line}", { line }));
 		shellEnv[line.slice(0, separator).trim()] = line.slice(separator + 1);
 	}
 	return shellEnv;
 }
 function sshConfigOf(draft: SshDraft): EnvConfig {
 	const shellEnv = parseShellEnv(draft.shellEnv);
-	if (draft.port && !/^\d+$/.test(draft.port.trim())) throw new Error("Port must be a number");
+	if (draft.port && !/^\d+$/.test(draft.port.trim())) throw new Error(t("Port must be a number"));
 	return {
 		type: "ssh",
 		host: draft.host.trim(),
@@ -133,8 +133,8 @@ function machineState(listing: MachineListing | undefined, server: string): Mach
 }
 /** A list row's word on a Radius machine: offline or removed as Radius says, else its last test. */
 function machineSummary(state: MachineState, test: EnvTest | undefined): string {
-	if (state.kind === "removed") return "Removed from Radius";
-	if (state.kind === "listed" && state.machine.status === "offline") return "Offline";
+	if (state.kind === "removed") return t("Removed from Radius");
+	if (state.kind === "listed" && state.machine.status === "offline") return t("Offline");
 	return testSummary(test);
 }
 
@@ -177,7 +177,7 @@ function sandboxDraftOf(name: string, config: GondolinEnvConfig): SandboxDraft {
 }
 function sandboxConfigOf(draft: SandboxDraft): EnvConfig {
 	const number = (value: string, label: string) => {
-		if (!/^\d+$/.test(value.trim())) throw new Error(`${label} must be a number`);
+		if (!/^\d+$/.test(value.trim())) throw new Error(t("{name} must be a number", { name: label }));
 		return Number(value.trim());
 	};
 	const allowHosts = draft.allowHosts
@@ -190,9 +190,9 @@ function sandboxConfigOf(draft: SandboxDraft): EnvConfig {
 		...(draft.image.trim() ? { image: draft.image.trim() } : {}),
 		...(draft.mounts.length ? { mounts: draft.mounts } : {}),
 		...(allowHosts.length ? { allowHosts } : {}),
-		...(draft.cpus.trim() ? { cpus: number(draft.cpus, "CPUs") } : {}),
-		...(draft.memoryMb.trim() ? { memoryMb: number(draft.memoryMb, "Memory") } : {}),
-		...(draft.diskGb.trim() ? { diskGb: number(draft.diskGb, "Disk") } : {}),
+		...(draft.cpus.trim() ? { cpus: number(draft.cpus, t("CPUs")) } : {}),
+		...(draft.memoryMb.trim() ? { memoryMb: number(draft.memoryMb, t("Memory")) } : {}),
+		...(draft.diskGb.trim() ? { diskGb: number(draft.diskGb, t("Disk")) } : {}),
 	};
 }
 
@@ -213,17 +213,18 @@ const NEW_SANDBOX = "+sandbox:";
 /** A sandbox's VM as last read; `unknown` when reading it failed. */
 type VmState = SandboxStatus | { state: "unknown"; error: string };
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+/** The counted thing in the locale's own form; Chinese has one form for both counts. */
+const unit = (count: number): string => (count === 1 ? t("session") : t("sessions"));
 function uptime(startedAt: number): string {
 	const minutes = Math.floor((Date.now() - startedAt) / 60_000);
-	if (minutes < 1) return "less than a minute";
-	if (minutes < 60) return `${minutes} min`;
-	if (minutes < 48 * 60) return `${Math.floor(minutes / 60)} h`;
-	return `${Math.floor(minutes / 1440)} d`;
+	if (minutes < 1) return t("less than a minute");
+	if (minutes < 60) return t("{count} min", { count: minutes });
+	if (minutes < 48 * 60) return t("{count} h", { count: Math.floor(minutes / 60) });
+	return t("{count} d", { count: Math.floor(minutes / 1440) });
 }
 /** A list row's word on an environment's last test. */
 const testSummary = (test: EnvTest | undefined): string =>
-	test === undefined ? "Not tested" : test.ok ? `${test.platform} · ${test.latencyMs} ms` : "Failed";
+	test === undefined ? t("Not tested") : test.ok ? `${test.platform} · ${test.latencyMs} ms` : t("Failed");
 
 /** Whether an SSH env's last test found a runtime for sandboxes. */
 function hostsSandboxes(env: EnvSummary): boolean {
@@ -246,11 +247,14 @@ function TestResult({
 			<>
 				<div className="notice env-test">
 					<p>
-						<strong>Connected</strong> · {test.platform} {test.arch} · pi-env {test.version} · {test.latencyMs} ms
+						<strong>{t("Connected")}</strong> · {test.platform} {test.arch} · pi-env {test.version} ·{" "}
+						{test.latencyMs} ms
 					</p>
 					<p className="muted small mono">{test.home}</p>
 					<p className="muted small">
-						Files are watched {test.watchMode === "native" ? "natively" : "by polling (no native change events)"}.
+						{test.watchMode === "native"
+							? t("Files are watched natively.")
+							: t("Files are watched by polling (no native change events).")}
 					</p>
 					{test.warnings.map((warning) => (
 						<p key={warning} className="small">
@@ -262,9 +266,9 @@ function TestResult({
 					<div className="notice env-test">
 						<p>
 							{test.sandboxes.runtime === "none" ? (
-								<strong>Sandboxes: not available</strong>
+								<strong>{t("Sandboxes: not available")}</strong>
 							) : (
-								<strong>Sandboxes: ready</strong>
+								<strong>{t("Sandboxes: ready")}</strong>
 							)}
 						</p>
 						{test.sandboxes.detail && <p className="muted small">{test.sandboxes.detail}</p>}
@@ -278,9 +282,11 @@ function TestResult({
 			{test.hostKey?.state === "unknown" && (
 				<>
 					<p className="small">
-						The host presents this key. Compare its fingerprint with one obtained from the host itself (for
-						example <span className="mono">ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</span> there) before
-						accepting it.
+						{t(
+							"The host presents this key. Compare its fingerprint with one obtained from the host itself (for example ",
+						)}
+						<span className="mono">ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</span>
+						{t(" there) before accepting it.")}
 					</p>
 					{test.hostKey.fingerprints.map((fingerprint) => (
 						<p key={fingerprint} className="mono small env-fingerprint">
@@ -294,7 +300,7 @@ function TestResult({
 							disabled={busy}
 							onClick={() => onAccept(test.hostKey?.lines ?? [])}
 						>
-							Trust this key
+							{t("Trust this key")}
 						</button>
 					)}
 				</>
@@ -302,11 +308,12 @@ function TestResult({
 			{test.hostKey?.state === "changed" && (
 				<>
 					<p className="small">
-						The host's key differs from the trusted one. This happens after reinstalling the host, but also when
-						someone intercepts the connection. Forget the old key only if you know why it changed.
+						{t(
+							"The host's key differs from the trusted one. This happens after reinstalling the host, but also when someone intercepts the connection. Forget the old key only if you know why it changed.",
+						)}
 					</p>
 					<button type="button" className="text-action danger" disabled={busy} onClick={onForget}>
-						Forget old key
+						{t("Forget old key")}
 					</button>
 				</>
 			)}
@@ -360,12 +367,13 @@ function KeySection({
 	};
 	return (
 		<div className="stack env-key">
-			<span className="label">SSH key</span>
+			<span className="label">{t("SSH key")}</span>
 			{publicKey ? (
 				<>
 					<p className="muted small">
-						Add this public key to <span className="mono">~/.ssh/authorized_keys</span> on the host, or to the SSH
-						keys of your hosting provider's console.
+						{t("Add this public key to ")}
+						<span className="mono">~/.ssh/authorized_keys</span>
+						{t(" on the host, or to the SSH keys of your hosting provider's console.")}
 					</p>
 					<textarea
 						className="input mono"
@@ -374,12 +382,13 @@ function KeySection({
 						value={publicKey}
 						onFocus={(event) => event.target.select()}
 					/>
-					<CopyButton text={publicKey} label="Copy public key" />
+					<CopyButton text={publicKey} label={t("Copy public key")} />
 				</>
 			) : (
 				<p className="muted small">
-					Generate a key on the server (it stays in its private data directory), or use an existing identity file
-					or SSH-agent key.
+					{t(
+						"Generate a key on the server (it stays in its private data directory), or use an existing identity file or SSH-agent key.",
+					)}
 				</p>
 			)}
 			<div className="inline-form">
@@ -390,11 +399,11 @@ function KeySection({
 						disabled={busy || !valid}
 						onClick={() => void run(() => service.generateKey({ name }, BACKGROUND_CONTEXT))}
 					>
-						Generate key
+						{t("Generate key")}
 					</button>
 				)}
 				<label className="button">
-					Upload private key
+					{t("Upload private key")}
 					<input
 						type="file"
 						hidden
@@ -404,16 +413,18 @@ function KeySection({
 							event.target.value = "";
 							if (!file) return;
 							void run(async () => {
-								if (file.size > 16384) throw new Error("Private key too large");
+								if (file.size > 16384) throw new Error(t("Private key too large"));
 								return service.uploadKey({ name, key: await file.text() }, BACKGROUND_CONTEXT);
 							});
 						}}
 					/>
 				</label>
 			</div>
-			{!valid && <p className="muted small">Enter the environment's name first; the key is stored under it.</p>}
+			{!valid && (
+				<p className="muted small">{t("Enter the environment's name first; the key is stored under it.")}</p>
+			)}
 			<p className="muted small">
-				Uploads pass through your tunnel or relay. Use a trusted transport for private keys.
+				{t("Uploads pass through your tunnel or relay. Use a trusted transport for private keys.")}
 			</p>
 			{error && (
 				<p className="notice error" role="alert">
@@ -437,7 +448,7 @@ function NameField({
 }) {
 	return (
 		<label className="field">
-			<span className="label">Name</span>
+			<span className="label">{t("Name")}</span>
 			<input
 				className="input mono"
 				value={value}
@@ -463,7 +474,7 @@ function SshFields({
 		<>
 			{!existing && <NameField value={draft.name} placeholder="gpu" onChange={(name) => update({ name })} />}
 			<label className="field">
-				<span className="label">Host (name or ~/.ssh/config alias)</span>
+				<span className="label">{t("Host (name or ~/.ssh/config alias)")}</span>
 				<input
 					className="input mono"
 					value={draft.host}
@@ -475,7 +486,7 @@ function SshFields({
 			</label>
 			<div className="env-row">
 				<label className="field">
-					<span className="label">User</span>
+					<span className="label">{t("User")}</span>
 					<input
 						className="input mono"
 						value={draft.user}
@@ -484,7 +495,7 @@ function SshFields({
 					/>
 				</label>
 				<label className="field env-port">
-					<span className="label">Port</span>
+					<span className="label">{t("Port")}</span>
 					<input
 						className="input mono"
 						value={draft.port}
@@ -495,7 +506,7 @@ function SshFields({
 				</label>
 			</div>
 			<label className="field">
-				<span className="label">Identity file</span>
+				<span className="label">{t("Identity file")}</span>
 				<input
 					className="input mono"
 					value={draft.identityFile}
@@ -511,7 +522,7 @@ function SshFields({
 					checked={draft.loginShell}
 					onChange={(event) => update({ loginShell: event.target.checked })}
 				/>
-				Start through the login shell (loads ~/.profile, e.g. Homebrew's PATH on macOS)
+				{t("Start through the login shell (loads ~/.profile, e.g. Homebrew's PATH on macOS)")}
 			</label>
 		</>
 	);
@@ -528,7 +539,7 @@ function ShellFields({
 	return (
 		<>
 			<label className="field">
-				<span className="label">Shell for commands (default: bash, else sh)</span>
+				<span className="label">{t("Shell for commands (default: bash, else sh)")}</span>
 				<input
 					className="input mono"
 					value={draft.shellPath}
@@ -537,7 +548,7 @@ function ShellFields({
 				/>
 			</label>
 			<label className="field">
-				<span className="label">Environment variables (KEY=value per line)</span>
+				<span className="label">{t("Environment variables (KEY=value per line)")}</span>
 				<textarea
 					className="input mono"
 					rows={2}
@@ -564,19 +575,23 @@ function RadiusFields({
 		<>
 			<div className="notice env-test">
 				<p>
-					<strong>Radius machine</strong>
+					<strong>{t("Radius machine")}</strong>
 					{state.kind === "listed" && state.machine.name ? ` · ${state.machine.name}` : ""}
 					{state.kind === "listed" ? ` · ${state.machine.status}` : ""}
 					{state.kind === "listed" && state.machine.status !== "online"
-						? ` · seen ${new Date(state.machine.lastSeenAt).toLocaleString()}`
+						? t(" · seen {when}", { when: new Date(state.machine.lastSeenAt).toLocaleString() })
 						: ""}
-					{state.kind === "removed" ? " · removed from Radius" : ""}
+					{state.kind === "removed" ? t(" · removed from Radius") : ""}
 				</p>
 				<p className="muted small mono">{draft.server}</p>
 				<p className="muted small">
 					{state.kind === "removed"
-						? "Radius no longer lists it: its agent cannot connect. Remove it here, or enroll the machine again."
-						: "It runs pi-env agent as a service and is reached through Radius with this server's sign-in, never over SSH."}
+						? t(
+								"Radius no longer lists it: its agent cannot connect. Remove it here, or enroll the machine again.",
+							)
+						: t(
+								"It runs pi-env agent as a service and is reached through Radius with this server's sign-in, never over SSH.",
+							)}
 				</p>
 			</div>
 			<ShellFields draft={draft} update={update} />
@@ -614,24 +629,26 @@ function AddMachine({ service }: { service: Ref<typeof Envs> }) {
 			{enrollment ? (
 				<div className="stack env-enrollment">
 					<p className="muted small">
-						Run one of these on the machine; it installs pi-env agent as a service and enrolls it with Radius. The
-						code works once, until {new Date(enrollment.expiresAt).toLocaleTimeString()}.
+						{t(
+							"Run one of these on the machine; it installs pi-env agent as a service and enrolls it with Radius. The code works once, until {when}.",
+							{ when: new Date(enrollment.expiresAt).toLocaleTimeString() },
+						)}
 					</p>
 					<span className="label">Linux, macOS, Termux</span>
 					<textarea className="input mono" rows={3} readOnly value={enrollment.install.sh} />
-					<CopyButton text={enrollment.install.sh} label="Copy command" />
+					<CopyButton text={enrollment.install.sh} label={t("Copy command")} />
 					<span className="label">Windows (PowerShell)</span>
 					<textarea className="input mono" rows={3} readOnly value={enrollment.install.ps1} />
-					<CopyButton text={enrollment.install.ps1} label="Copy command" />
-					<p className="muted small">The machine shows up above once its agent connected.</p>
+					<CopyButton text={enrollment.install.ps1} label={t("Copy command")} />
+					<p className="muted small">{t("The machine shows up above once its agent connected.")}</p>
 					<button type="button" className="text-action" onClick={() => setEnrollment(undefined)}>
-						Done
+						{t("Done")}
 					</button>
 				</div>
 			) : (
 				<button type="button" className="row-button" disabled={enrolling} onClick={enroll}>
 					<span>
-						<PlusIcon size={14} /> {enrolling ? "Getting a code…" : "Add machine through Radius"}
+						<PlusIcon size={14} /> {enrolling ? t("Getting a code…") : t("Add machine through Radius")}
 					</span>
 				</button>
 			)}
@@ -678,13 +695,16 @@ function InstallSection({
 	const ready = installed !== undefined && installedReady(installed, machines);
 	return (
 		<div className="stack env-install">
-			<span className="label">Permanent</span>
+			<span className="label">{t("Permanent")}</span>
 			{installed ? (
 				<>
 					<p className="small">
-						pi-env agent runs on {name} ({installed.service === "none" ? "not as a service" : installed.service}
-						{installed.linger === false ? ", stops when you log out" : ""}), enrolled with Radius as{" "}
-						<span className="mono">{installed.server}</span>.
+						{t("pi-env agent runs on {name} ({service}{linger}), enrolled with Radius as {server}.", {
+							name,
+							service: installed.service === "none" ? t("not as a service") : installed.service,
+							linger: installed.linger === false ? t(", stops when you log out") : "",
+							server: installed.server,
+						})}
 					</p>
 					{installed.notes.map((note) => (
 						<p key={note} className="small mono env-install-note">
@@ -693,11 +713,21 @@ function InstallSection({
 					))}
 					{ready ? (
 						<p className="muted small">
-							Reach {name} through Radius from now on? Sessions keep working there; SSH is no longer used.
+							{t(
+								"Reach {name} through Radius from now on? Sessions keep working there; SSH is no longer used.",
+								{
+									name,
+								},
+							)}
 						</p>
 					) : (
 						<p className="muted small">
-							Start the agent as the notes say; {name} can be reached through Radius once it is connected.
+							{t(
+								"Start the agent as the notes say; {name} can be reached through Radius once it is connected.",
+								{
+									name,
+								},
+							)}
 						</p>
 					)}
 					<div className="inline-form">
@@ -715,28 +745,32 @@ function InstallSection({
 									})
 								}
 							>
-								Use through Radius
+								{t("Use through Radius")}
 							</button>
 						) : (
 							<button type="button" className="button" disabled={working} onClick={() => work(null, onCheck)}>
-								{working ? "Checking…" : "Check connection"}
+								{working ? t("Checking…") : t("Check connection")}
 							</button>
 						)}
 						<button type="button" className="text-action" onClick={() => setInstalled(undefined)}>
-							Keep SSH
+							{t("Keep SSH")}
 						</button>
 					</div>
 				</>
 			) : blocked ? (
-				<p className="muted small">Sandboxes run on {name} over SSH; it stays an SSH environment.</p>
+				<p className="muted small">
+					{t("Sandboxes run on {name} over SSH; it stays an SSH environment.", { name })}
+				</p>
 			) : (
 				<>
 					<p className="muted small">
-						Install pi-env agent on {name} as a service enrolled with Radius: the machine is then reachable
-						without SSH, from wherever this server runs.
+						{t(
+							"Install pi-env agent on {name} as a service enrolled with Radius: the machine is then reachable without SSH, from wherever this server runs.",
+							{ name },
+						)}
 					</p>
 					<button type="button" className="button" disabled={working} onClick={install}>
-						{working ? "Installing…" : "Install permanently through Radius"}
+						{working ? t("Installing…") : t("Install permanently through Radius")}
 					</button>
 				</>
 			)}
@@ -781,8 +815,8 @@ function FoldersField({
 	};
 	return (
 		<div className="stack sandbox-folders">
-			<span className="label">Folders from {host || "the host"}</span>
-			{!mounts.length && !adding && <p className="muted small">None: the VM sees only its own files.</p>}
+			<span className="label">{t("Folders from {where}", { where: host || t("the host") })}</span>
+			{!mounts.length && !adding && <p className="muted small">{t("None: the VM sees only its own files.")}</p>}
 			{mounts.map((mount, index) => (
 				<div className="sandbox-folder" key={mount.guest}>
 					<span className="mono small">
@@ -792,7 +826,9 @@ function FoldersField({
 						type="button"
 						className="text-action"
 						title={
-							mount.readonly ? `Read-only: ${press} to allow writes` : `Writable: ${press} to make read-only`
+							mount.readonly
+								? t("Read-only: {press} to allow writes", { press })
+								: t("Writable: {press} to make read-only", { press })
 						}
 						onClick={() =>
 							onChange(
@@ -809,7 +845,7 @@ function FoldersField({
 					<button
 						type="button"
 						className="text-action"
-						aria-label={`Remove ${mount.guest}`}
+						aria-label={t("Remove {name}", { name: mount.guest })}
 						onClick={() => onChange(mounts.filter((_, at) => at !== index))}
 					>
 						✕
@@ -820,7 +856,7 @@ function FoldersField({
 				<div className="stack">
 					<div className="env-row">
 						<label className="field">
-							<span className="label">Folder on {host || "the host"}</span>
+							<span className="label">{t("Folder on {where}", { where: host || t("the host") })}</span>
 							<input
 								className="input mono"
 								value={adding.host}
@@ -831,7 +867,7 @@ function FoldersField({
 							/>
 						</label>
 						<label className="field">
-							<span className="label">Path in the sandbox</span>
+							<span className="label">{t("Path in the sandbox")}</span>
 							<input
 								className="input mono"
 								value={adding.guest}
@@ -848,14 +884,14 @@ function FoldersField({
 							checked={adding.readonly}
 							onChange={(event) => setAdding({ ...adding, readonly: event.target.checked })}
 						/>
-						Read-only
+						{t("Read-only")}
 					</label>
 					<div className="inline-form">
 						<button type="button" className="button" disabled={!ready} onClick={add}>
-							Add folder
+							{t("Add folder")}
 						</button>
 						<button type="button" className="text-action" onClick={() => setAdding(undefined)}>
-							Cancel
+							{t("Cancel")}
 						</button>
 					</div>
 				</div>
@@ -865,7 +901,8 @@ function FoldersField({
 					className="text-action"
 					onClick={() => setAdding({ host: "", guest: "", readonly: false })}
 				>
-					+ Add folder
+					{"+ "}
+					{t("Add folder")}
 				</button>
 			)}
 		</div>
@@ -887,14 +924,14 @@ function SandboxFields({
 		<>
 			{!existing && <NameField value={draft.name} placeholder="box1" onChange={(name) => update({ name })} />}
 			<label className="field">
-				<span className="label">Runs on</span>
+				<span className="label">{t("Runs on")}</span>
 				<select
 					className="input"
 					value={draft.host}
 					onChange={(event) => update({ host: event.target.value })}
 					required
 				>
-					{!hosts.includes(draft.host) && <option value="">Choose an SSH environment</option>}
+					{!hosts.includes(draft.host) && <option value="">{t("Choose an SSH environment")}</option>}
 					{hosts.map((host) => (
 						<option key={host} value={host}>
 							{host}
@@ -903,7 +940,7 @@ function SandboxFields({
 				</select>
 			</label>
 			<label className="field">
-				<span className="label">Image (optional)</span>
+				<span className="label">{t("Image (optional)")}</span>
 				<input
 					className="input mono"
 					value={draft.image}
@@ -914,7 +951,7 @@ function SandboxFields({
 			</label>
 			<FoldersField host={draft.host} mounts={draft.mounts} onChange={(mounts) => update({ mounts })} />
 			<label className="field">
-				<span className="label">Allowed hosts (one per line)</span>
+				<span className="label">{t("Allowed hosts (one per line)")}</span>
 				<textarea
 					className="input mono"
 					rows={3}
@@ -923,11 +960,11 @@ function SandboxFields({
 					placeholder={"github.com\n*.npmjs.org"}
 					{...NO_AUTOCORRECT}
 				/>
-				<span className="muted small">All other HTTP(S) is refused with 403. No other protocols.</span>
+				<span className="muted small">{t("All other HTTP(S) is refused with 403. No other protocols.")}</span>
 			</label>
 			<div className="env-row">
 				<label className="field">
-					<span className="label">CPUs</span>
+					<span className="label">{t("CPUs")}</span>
 					<input
 						className="input mono"
 						value={draft.cpus}
@@ -937,7 +974,7 @@ function SandboxFields({
 					/>
 				</label>
 				<label className="field">
-					<span className="label">Memory (MB)</span>
+					<span className="label">{t("Memory (MB)")}</span>
 					<input
 						className="input mono"
 						value={draft.memoryMb}
@@ -947,7 +984,7 @@ function SandboxFields({
 					/>
 				</label>
 				<label className="field">
-					<span className="label">Disk (GB)</span>
+					<span className="label">{t("Disk (GB)")}</span>
 					<input
 						className="input mono"
 						value={draft.diskGb}
@@ -958,7 +995,9 @@ function SandboxFields({
 				</label>
 			</div>
 			<span className="muted small">
-				The VM's own disk keeps what is installed in it across restarts. It can only grow; Reset disk starts over.
+				{t(
+					"The VM's own disk keeps what is installed in it across restarts. It can only grow; Reset disk starts over.",
+				)}
 			</span>
 		</>
 	);
@@ -967,7 +1006,13 @@ function SandboxFields({
 /** A VM state dot and word, for list rows. */
 function VmLabel({ vm, tested }: { vm: VmState | undefined; tested: boolean }) {
 	const text =
-		vm === undefined ? (tested ? "…" : "not tested") : vm.state === "stopped" && !tested ? "not tested" : vm.state;
+		vm === undefined
+			? tested
+				? "…"
+				: t("not tested")
+			: vm.state === "stopped" && !tested
+				? t("not tested")
+				: vm.state;
 	return (
 		<>
 			<span className={`vm-dot ${vm?.state ?? ""}`} />
@@ -978,25 +1023,27 @@ function VmLabel({ vm, tested }: { vm: VmState | undefined; tested: boolean }) {
 
 /** A sandbox's VM on its detail screen. */
 function VmStatus({ vm, host }: { vm: VmState | undefined; host: string }) {
-	if (!vm) return <p className="notice">Reading the VM's state on {host}…</p>;
-	if (vm.state === "unknown") return <p className="notice error">VM state unknown: {vm.error}</p>;
+	if (!vm) return <p className="notice">{t("Reading the VM's state on {name}…", { name: host })}</p>;
+	if (vm.state === "unknown")
+		return <p className="notice error">{t("VM state unknown: {error}", { error: vm.error })}</p>;
 	if (vm.state === "stopped")
 		return (
 			<div className="notice env-test">
 				<p>
-					<strong>Stopped</strong> · on {host}
+					<strong>{t("Stopped")}</strong> {t("· on {name}", { name: host })}
 				</p>
 			</div>
 		);
 	return (
 		<div className="notice env-test">
 			<p>
-				<strong>Running</strong> · up {uptime(vm.startedAt)} · on {host}
+				<strong>{t("Running")}</strong>{" "}
+				{t("· up {uptime} · on {name}", { uptime: uptime(vm.startedAt), name: host })}
 			</p>
 			<p className="muted small">
-				{plural(vm.cpus, "CPU")} · {vm.memoryMb} MB
+				{t("{count} CPU", { count: vm.cpus })} · {vm.memoryMb} MB
 			</p>
-			{!vm.current && <p className="small">⚠ Changes apply when the VM next starts.</p>}
+			{!vm.current && <p className="small">{t("⚠ Changes apply when the VM next starts.")}</p>}
 		</div>
 	);
 }
@@ -1005,11 +1052,11 @@ function VmStatus({ vm, host }: { vm: VmState | undefined; host: string }) {
 function UsersList({ users, onOpen }: { users: readonly EnvUser[]; onOpen: (user: EnvUser) => void }) {
 	return (
 		<div className="list env-users">
-			<span className="label">Used by {plural(users.length, "session")}</span>
+			<span className="label">{t("Used by {count} {unit}", { count: users.length, unit: unit(users.length) })}</span>
 			{users.map((user) => (
 				<button type="button" key={user.id} className="row-button" onClick={() => onOpen(user)}>
-					<span>{user.title || "Untitled"}</span>
-					{user.archived && <small className="row-value">archived</small>}
+					<span>{user.title || t("Untitled")}</span>
+					{user.archived && <small className="row-value">{t("archived")}</small>}
 					<ChevronIcon />
 				</button>
 			))}
@@ -1034,7 +1081,8 @@ function SandboxRow({
 				<LockIcon /> <strong>{env.name}</strong>
 			</span>
 			<small className="row-value">
-				<VmLabel vm={vm} tested={env.test !== undefined} /> · {plural(env.sessions, "session")}
+				<VmLabel vm={vm} tested={env.test !== undefined} /> ·{" "}
+				{t("{count} {unit}", { count: env.sessions, unit: unit(env.sessions) })}
 			</small>
 			<ChevronIcon />
 		</button>
@@ -1204,8 +1252,20 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 		const hostedSandboxes = editing.kind === "ssh" && existing ? sandboxesOn(name) : [];
 		const vm = vms[name];
 		const ready = Boolean(name && (editing.kind === "radius" ? editing.draft.server : editing.draft.host.trim()));
+		// The delete confirm's tail: its sessions, its disk and, for a Radius machine, its credentials.
+		const deleteTail =
+			sessions > 0
+				? t(
+						" anyway? Its {count} {unit} keep their history, but their tools refuse to run until you move them to another location.",
+						{ count: sessions, unit: unit(sessions) },
+					) +
+					(sandbox ? t(" Its disk, with everything installed in the VM, is removed too.") : "") +
+					(editing.kind === "radius"
+						? t(" Radius revokes its credentials and disconnects its agent; to use it again, enroll it again.")
+						: "")
+				: "?";
 		return (
-			<Sheet title={existing ? name : sandbox ? "New sandbox" : "New environment"} onClose={onClose}>
+			<Sheet title={existing ? name : sandbox ? t("New sandbox") : t("New environment")} onClose={onClose}>
 				{editing.kind === "gondolin" && (
 					<>
 						{existing && saved?.config.type === "gondolin" && service && (
@@ -1224,7 +1284,7 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 													)
 												}
 											>
-												Stop
+												{t("Stop")}
 											</button>
 											<button
 												type="button"
@@ -1237,7 +1297,7 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 													})
 												}
 											>
-												Restart
+												{t("Restart")}
 											</button>
 										</>
 									) : (
@@ -1251,18 +1311,20 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 												)
 											}
 										>
-											Start
+											{t("Start")}
 										</button>
 									)}
 									<button type="button" className="button" disabled={busy} onClick={() => void run(testNow)}>
-										{busy ? "Working…" : "Test"}
+										{busy ? t("Working…") : t("Test")}
 									</button>
 								</div>
 								{confirmReset ? (
 									<div className="stack">
 										<span className="small">
-											Reset {name}'s disk? Everything installed in the VM is removed, and it starts from the
-											guest image again. Shared folders are not touched.
+											{t(
+												"Reset {name}'s disk? Everything installed in the VM is removed, and it starts from the guest image again. Shared folders are not touched.",
+												{ name },
+											)}
 										</span>
 										<div className="inline-form">
 											<button
@@ -1276,10 +1338,10 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 													})
 												}
 											>
-												Reset disk
+												{t("Reset disk")}
 											</button>
 											<button type="button" className="text-action" onClick={() => setConfirmReset(false)}>
-												Cancel
+												{t("Cancel")}
 											</button>
 										</div>
 									</div>
@@ -1290,14 +1352,16 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 										disabled={busy}
 										onClick={() => setConfirmReset(true)}
 									>
-										Reset disk
+										{t("Reset disk")}
 									</button>
 								)}
 							</div>
 						)}
 						<p className="muted small sandbox-intro">
-							A VM on {editing.draft.host || "an SSH environment"}. It sees only the folders listed here and
-							reaches only the allowed hosts; sessions working in it cannot leave it.
+							{t(
+								"A VM on {where}. It sees only the folders listed here and reaches only the allowed hosts; sessions working in it cannot leave it.",
+								{ where: editing.draft.host || t("an SSH environment") },
+							)}
 						</p>
 					</>
 				)}
@@ -1327,7 +1391,7 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 					)}
 					<div className="inline-form">
 						<button type="submit" className="button" disabled={busy || !ready}>
-							Save
+							{t("Save")}
 						</button>
 						<button
 							type="button"
@@ -1336,12 +1400,12 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 							onClick={() => saveAnd(sandbox ? (vm?.state === "running" ? "restart" : "start") : "test")}
 						>
 							{busy
-								? "Working…"
+								? t("Working…")
 								: sandbox
 									? vm?.state === "running"
-										? "Save and restart"
-										: "Save and start"
-									: "Save and test"}
+										? t("Save and restart")
+										: t("Save and start")
+									: t("Save and test")}
 						</button>
 					</div>
 				</form>
@@ -1392,7 +1456,7 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 				)}
 				{editing.kind === "ssh" && existing && (
 					<div className="list">
-						<span className="label">Sandboxes on {name}</span>
+						<span className="label">{t("Sandboxes on {name}", { name })}</span>
 						{hostedSandboxes.map((entry) => (
 							<SandboxRow
 								key={entry.name}
@@ -1404,7 +1468,7 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 						))}
 						<button type="button" className="row-button" onClick={() => toScreen(`${NEW_SANDBOX}${name}`)}>
 							<span>
-								<PlusIcon size={14} /> Add sandbox
+								<PlusIcon size={14} /> {t("Add sandbox")}
 							</span>
 						</button>
 					</div>
@@ -1418,18 +1482,17 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 					)}
 					{existing &&
 						(hostedSandboxes.length > 0 ? (
-							<p className="muted small">Sandboxes run on it; delete them before the environment.</p>
+							<p className="muted small">{t("Sandboxes run on it; delete them before the environment.")}</p>
 						) : confirmDelete ? (
 							<div className="stack">
 								<span className="small">
-									{editing.kind === "radius" ? `Remove "${name}" from Radius` : `Delete "${name}"`}
-									{sessions > 0
-										? ` anyway? ${plural(sessions, "session")} keep their history, but their tools refuse to run until you move them to another location.`
-										: "?"}
-									{sandbox ? " Its disk, with everything installed in the VM, is removed too." : ""}
-									{editing.kind === "radius"
-										? " Radius revokes its credentials and disconnects its agent; to use it again, enroll it again."
-										: ""}
+									{t(
+										editing.kind === "radius" ? 'Remove "{name}" from Radius{tail}' : 'Delete "{name}"{tail}',
+										{
+											name,
+											tail: deleteTail,
+										},
+									)}
 								</span>
 								<div className="inline-form">
 									<button
@@ -1444,38 +1507,36 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 											toScreen(undefined, "close");
 										}}
 									>
-										{editing.kind === "radius" ? "Remove" : "Delete"}
+										{editing.kind === "radius" ? t("Remove") : t("Delete")}
 									</button>
 									<button type="button" className="text-action" onClick={() => setConfirmDelete(false)}>
-										Cancel
+										{t("Cancel")}
 									</button>
 								</div>
 							</div>
 						) : (
 							<button type="button" className="text-action danger" onClick={() => setConfirmDelete(true)}>
 								{sandbox
-									? "Delete sandbox"
+									? t("Delete sandbox")
 									: editing.kind === "radius"
-										? "Remove machine"
-										: "Delete environment"}
-								{sessions > 0 ? " anyway" : ""}
+										? t("Remove machine")
+										: t("Delete environment")}
+								{sessions > 0 && t(" anyway")}
 							</button>
 						))}
 					<button type="button" className="text-action" onClick={() => toScreen(undefined, "close")}>
-						← All environments
+						{t("← All environments")}
 					</button>
 				</div>
 			</Sheet>
 		);
 	}
 	return (
-		<Sheet title="Environments" onClose={onClose}>
+		<Sheet title={t("Environments")} onClose={onClose}>
 			<p className="muted small">
-				Sessions in a remote environment run their tools on that machine, over SSH or, for a machine running pi-env
-				agent, through Radius; the agent, its history and your credentials stay here. Every machine you enrolled
-				with Radius is listed here; removing one removes it from Radius. SSH keys come from your SSH agent or
-				identity file; passwords are not supported. Sandboxes are VMs on an SSH environment that sessions working in
-				them cannot leave.
+				{t(
+					"Sessions in a remote environment run their tools on that machine, over SSH or, for a machine running pi-env agent, through Radius; the agent, its history and your credentials stay here. Every machine you enrolled with Radius is listed here; removing one removes it from Radius. SSH keys come from your SSH agent or identity file; passwords are not supported. Sandboxes are VMs on an SSH environment that sessions working in them cannot leave.",
+				)}
 			</p>
 			{(error || loadError) && (
 				<p className="notice error" role="alert">
@@ -1509,7 +1570,7 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 								onClick={() => toScreen(`${NEW_SANDBOX}${entry.name}`)}
 							>
 								<span className="muted">
-									<PlusIcon size={14} /> Add sandbox on {entry.name}
+									<PlusIcon size={14} /> {t("Add sandbox on {name}", { name: entry.name })}
 								</span>
 							</button>
 						)}
@@ -1523,7 +1584,7 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 							<span>
 								<strong>{entry.name}</strong>{" "}
 								<span className="muted small">
-									{machineName && machineName !== entry.name ? machineName : "Radius machine"}
+									{machineName && machineName !== entry.name ? machineName : t("Radius machine")}
 								</span>
 							</span>
 							<small className="row-value">{machineSummary(state ?? { kind: "unknown" }, entry.test)}</small>
@@ -1531,19 +1592,21 @@ export function EnvsPanel({ env: screen, onClose }: { env?: string; onClose: () 
 						</button>
 					);
 				})}
-				{envs && !envs.length && <p className="empty-note">No environments yet.</p>}
+				{envs && !envs.length && <p className="empty-note">{t("No environments yet.")}</p>}
 				{listing?.kind === "failed" && (
-					<p className="muted small">Radius did not list your machines: {listing.error}</p>
+					<p className="muted small">
+						{t("Radius did not list your machines:")} {listing.error}
+					</p>
 				)}
 				<button type="button" className="row-button" onClick={() => toScreen("")}>
 					<span>
-						<PlusIcon size={14} /> Add SSH environment
+						<PlusIcon size={14} /> {t("Add SSH environment")}
 					</span>
 				</button>
 				{service && listing?.kind !== "signedOut" && <AddMachine service={service} />}
 			</div>
 			<div className="list">
-				<span className="label">This device</span>
+				<span className="label">{t("This device")}</span>
 				<SlotList prefix="envs-actions" />
 			</div>
 		</Sheet>

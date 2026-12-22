@@ -1,5 +1,5 @@
 import type { Static } from "@earendil-works/pi-schema";
-import { BACKGROUND_CONTEXT, liveWith } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, liveWith, t } from "@p2/app/v1";
 import { CopyButton, errorText, Sheet, Switch, useObject, useOptimisticCall, useReadable } from "@p2/app/v1/web";
 import { useEffect, useState } from "react";
 import { Envs } from "../envs/contract.ts";
@@ -53,16 +53,17 @@ export function PortsPanel({ onClose }: { onClose: () => void }) {
 		env.config.type === "radius" ? [env.name] : [],
 	);
 	return (
-		<Sheet title="Ports" onClose={onClose}>
+		<Sheet title={t("Ports")} onClose={onClose}>
 			<p className="muted small">
-				Open web servers running on this device, such as a dev server, from your other devices. Each port gets its
-				own address through Radius, which signs you in to it. A public port has a second address that anyone can
-				open without signing in.
+				{t(
+					"Open web servers running on this device, such as a dev server, from your other devices. Each port gets its own address through Radius, which signs you in to it. A public port has a second address that anyone can open without signing in.",
+				)}
 			</p>
 			{forwards && !origin && (
 				<p className="muted small">
-					Links appear once this server has been opened through Radius (
-					<span className="mono">npm run radius:login</span>, then Pi in Radius).
+					{t("Links appear once this server has been opened through Radius (")}
+					<span className="mono">npm run radius:login</span>
+					{t(", then Pi in Radius).")}
 				</p>
 			)}
 			<div className="list">
@@ -80,10 +81,12 @@ export function PortsPanel({ onClose }: { onClose: () => void }) {
 						<div className="forward" key={forward.id}>
 							<div className="guest-row forward-row">
 								<span>
-									{forward.name ?? `Port ${forward.port}`}{" "}
+									{forward.name ?? t("Port {port}", { port: forward.port })}{" "}
 									<small className="muted mono">localhost:{forward.port}</small>
 									{forward.session && (
-										<small className="muted"> · by {forward.sessionTitle ?? "another session"}</small>
+										<small className="muted">
+											{t(" · by {name}", { name: forward.sessionTitle ?? t("another session") })}
+										</small>
 									)}
 								</span>
 								<span className="inline-form">
@@ -100,10 +103,10 @@ export function PortsPanel({ onClose }: { onClose: () => void }) {
 														);
 												}}
 											>
-												Remove
+												{t("Remove")}
 											</button>
 											<button type="button" className="text-action" onClick={() => setRemoving(undefined)}>
-												Cancel
+												{t("Cancel")}
 											</button>
 										</>
 									) : (
@@ -114,12 +117,12 @@ export function PortsPanel({ onClose }: { onClose: () => void }) {
 												disabled={pending}
 												onClick={() => setRemoving(forward.id)}
 											>
-												Remove
+												{t("Remove")}
 											</button>
 											{forward.url && <CopyButton text={forward.url} />}
 											{url && (
 												<a className="button" href={url} target="_blank" rel="noopener noreferrer">
-													Open
+													{t("Open")}
 												</a>
 											)}
 										</>
@@ -129,19 +132,21 @@ export function PortsPanel({ onClose }: { onClose: () => void }) {
 							{publishing === forward.id ? (
 								<div className="inline-form forward-public">
 									<span className="small">
-										Anyone with the link can open localhost:{forward.port} without signing in.
+										{t("Anyone with the link can open {where} without signing in.", {
+											where: `localhost:${forward.port}`,
+										})}
 									</span>
 									<button type="button" className="text-action danger" onClick={() => setPublic(true)}>
-										Make public
+										{t("Make public")}
 									</button>
 									<button type="button" className="text-action" onClick={() => setPublishing(undefined)}>
-										Cancel
+										{t("Cancel")}
 									</button>
 								</div>
 							) : (
 								<div className="forward-public">
 									<Switch
-										label="Public: no sign-in"
+										label={t("Public: no sign-in")}
 										checked={forward.public ?? false}
 										disabled={pending}
 										onChange={(checked) => (checked ? setPublishing(forward.id) : setPublic(false))}
@@ -157,7 +162,7 @@ export function PortsPanel({ onClose }: { onClose: () => void }) {
 						</div>
 					);
 				})}
-				{forwards && !forwards.length && <p className="empty-note">No ports forwarded.</p>}
+				{forwards && !forwards.length && <p className="empty-note">{t("No ports forwarded.")}</p>}
 			</div>
 			<form
 				className="inline-form"
@@ -178,7 +183,7 @@ export function PortsPanel({ onClose }: { onClose: () => void }) {
 					onChange={(event) => setPort(event.target.value)}
 					inputMode="numeric"
 					placeholder="5173"
-					aria-label="Port"
+					aria-label={t("Port")}
 					required
 				/>
 				<input
@@ -186,11 +191,11 @@ export function PortsPanel({ onClose }: { onClose: () => void }) {
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 					maxLength={40}
-					placeholder="Name (optional)"
-					aria-label="Name"
+					placeholder={t("Name (optional)")}
+					aria-label={t("Name")}
 				/>
 				<button type="submit" className="button primary" disabled={!service || !/^\d+$/.test(port.trim())}>
-					Add
+					{t("Add")}
 				</button>
 			</form>
 			{error && (
@@ -244,11 +249,15 @@ function MachinePorts({ service, env }: { service: PortsOwner; env: string }) {
 	};
 	return (
 		<div className="list">
-			<span className="label">On {env} (Radius machine)</span>
-			{state.kind === "loading" && <p className="muted small">Reading its forwards…</p>}
-			{state.kind === "failed" && <p className="muted small">Its forwards could not be read: {state.error}</p>}
+			<span className="label">{t("On {name} (Radius machine)", { name: env })}</span>
+			{state.kind === "loading" && <p className="muted small">{t("Reading its forwards…")}</p>}
+			{state.kind === "failed" && (
+				<p className="muted small">
+					{t("Its forwards could not be read:")} {state.error}
+				</p>
+			)}
 			{state.kind === "listed" && !state.origin && (
-				<p className="muted small">Links appear once the machine's agent knows its address at Radius.</p>
+				<p className="muted small">{t("Links appear once the machine's agent knows its address at Radius.")}</p>
 			)}
 			{forwards?.map((forward) => {
 				const pending = forward.id.startsWith("adding-");
@@ -256,12 +265,14 @@ function MachinePorts({ service, env }: { service: PortsOwner; env: string }) {
 					<div className="forward" key={forward.id}>
 						<div className="guest-row forward-row">
 							<span>
-								{forward.name ?? `Port ${forward.port}`}{" "}
+								{forward.name ?? t("Port {port}", { port: forward.port })}{" "}
 								<small className="muted mono">
 									{env}:{forward.port}
 								</small>
 								{forward.session && (
-									<small className="muted"> · by {forward.sessionTitle ?? "another session"}</small>
+									<small className="muted">
+										{t(" · by {name}", { name: forward.sessionTitle ?? t("another session") })}
+									</small>
 								)}
 							</span>
 							<span className="inline-form">
@@ -275,12 +286,12 @@ function MachinePorts({ service, env }: { service: PortsOwner; env: string }) {
 										)
 									}
 								>
-									Remove
+									{t("Remove")}
 								</button>
 								{forward.url && <CopyButton text={forward.url} />}
 								{forward.url && (
 									<a className="button" href={forward.url} target="_blank" rel="noopener noreferrer">
-										Open
+										{t("Open")}
 									</a>
 								)}
 							</span>
@@ -288,7 +299,9 @@ function MachinePorts({ service, env }: { service: PortsOwner; env: string }) {
 						{publishing === forward.id ? (
 							<div className="inline-form forward-public">
 								<span className="small">
-									Anyone with the link can open {env}:{forward.port} without signing in.
+									{t("Anyone with the link can open {where} without signing in.", {
+										where: `${env}:${forward.port}`,
+									})}
 								</span>
 								<button
 									type="button"
@@ -300,16 +313,16 @@ function MachinePorts({ service, env }: { service: PortsOwner; env: string }) {
 										);
 									}}
 								>
-									Make public
+									{t("Make public")}
 								</button>
 								<button type="button" className="text-action" onClick={() => setPublishing(undefined)}>
-									Cancel
+									{t("Cancel")}
 								</button>
 							</div>
 						) : (
 							<div className="forward-public">
 								<Switch
-									label="Public: no sign-in"
+									label={t("Public: no sign-in")}
 									checked={forward.public ?? false}
 									disabled={pending}
 									onChange={(checked) =>
@@ -334,7 +347,7 @@ function MachinePorts({ service, env }: { service: PortsOwner; env: string }) {
 					</div>
 				);
 			})}
-			{forwards && !forwards.length && <p className="empty-note">No ports forwarded.</p>}
+			{forwards && !forwards.length && <p className="empty-note">{t("No ports forwarded.")}</p>}
 			<form
 				className="inline-form"
 				onSubmit={(event) => {
@@ -353,7 +366,7 @@ function MachinePorts({ service, env }: { service: PortsOwner; env: string }) {
 					onChange={(event) => setPort(event.target.value)}
 					inputMode="numeric"
 					placeholder="5173"
-					aria-label={`Port on ${env}`}
+					aria-label={t("Port on {name}", { name: env })}
 					required
 				/>
 				<input
@@ -361,15 +374,15 @@ function MachinePorts({ service, env }: { service: PortsOwner; env: string }) {
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 					maxLength={40}
-					placeholder="Name (optional)"
-					aria-label={`Name on ${env}`}
+					placeholder={t("Name (optional)")}
+					aria-label={t("Name on {name}", { name: env })}
 				/>
 				<button
 					type="submit"
 					className="button primary"
 					disabled={state.kind !== "listed" || !/^\d+$/.test(port.trim())}
 				>
-					Add
+					{t("Add")}
 				</button>
 			</form>
 			{error && (

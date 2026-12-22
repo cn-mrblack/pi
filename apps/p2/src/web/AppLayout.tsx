@@ -1,4 +1,5 @@
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from "react";
+import { t } from "../i18n/translate.ts";
 import { closeLayers, Slot, SlotList, useCanWrite, useDrawer, useRoute, useUnshownLayers } from "../runtime/web.tsx";
 import { CommandMenu } from "./command-menu/CommandMenu.tsx";
 import { useComposerState } from "./composer-state.tsx";
@@ -50,7 +51,7 @@ function Layout() {
 				<button
 					type="button"
 					className="sidebar-resize"
-					aria-label="Drag to resize sidebar"
+					aria-label={t("Drag to resize sidebar")}
 					tabIndex={-1}
 					onPointerDown={startResize}
 				/>
@@ -59,7 +60,7 @@ function Layout() {
 				type="button"
 				className="drawer-scrim"
 				ref={swipe.scrim}
-				aria-label="Close sessions"
+				aria-label={t("Close sessions")}
 				onClick={closeLayers}
 				tabIndex={drawer ? 0 : -1}
 			/>
@@ -92,16 +93,16 @@ function Layout() {
 					focus();
 				}}
 			>
-				{draggingFiles && <div className="drop-overlay">Drop files to attach</div>}
+				{draggingFiles && <div className="drop-overlay">{t("Drop files to attach")}</div>}
 				{/* The chat (with the owner's notices below its top bar), as the workbench's first pane when a plugin lays
 				    out panes beside it (views); a sidebar rollup's or group's list (`Route.page`, the sessions plugin's)
 				    instead of the chat. */}
 				<Slot name="workbench">
 					<OwnerNotices />
 					{route.page !== undefined ? (
-						<Slot name="page" fallback={<div className="hero">No list pages</div>} />
+						<Slot name="page" fallback={<div className="hero">{t("No list pages")}</div>} />
 					) : (
-						<Slot name="main" fallback={<div className="hero">No chat plugin</div>} />
+						<Slot name="main" fallback={<div className="hero">{t("No chat plugin")}</div>} />
 					)}
 				</Slot>
 			</main>

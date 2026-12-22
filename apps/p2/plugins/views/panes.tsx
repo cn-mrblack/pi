@@ -1,6 +1,6 @@
 // The built-in view kinds' panes: a Markdown file of the workspace rendered, and the working tree's changes (below a
 // path), both items of the view (`PaneProps.item`).
-import { BACKGROUND_CONTEXT, live } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, live, t } from "@p2/app/v1";
 import {
 	ChevronIcon,
 	errorText,
@@ -25,7 +25,7 @@ export function MarkdownPane({ session, item, select }: PaneProps) {
 	if (!item)
 		return (
 			<div className="views-doc">
-				<div className="notice error">This view has no file</div>
+				<div className="notice error">{t("This view has no file")}</div>
 			</div>
 		);
 	return <MarkdownFile session={session} path={item} select={select} />;
@@ -37,7 +37,10 @@ function MarkdownFile({ session, path, select }: Pick<PaneProps, "session" | "se
 	const body = useRef<HTMLDivElement>(null);
 	usePaneSelection(
 		body,
-		(quote) => ({ summary: `${excerpt(quote)} in ${path}`, data: { text: quote, path } }),
+		(quote) => ({
+			summary: t("{text} in {where}", { text: excerpt(quote), where: path }),
+			data: { text: quote, path },
+		}),
 		select,
 	);
 	return (
@@ -64,7 +67,9 @@ export function ChangesPane({ session, item: below, select }: PaneProps) {
 		(quote, element) => {
 			const path = element?.closest("[data-path]")?.getAttribute("data-path") ?? undefined;
 			return {
-				summary: `${excerpt(quote)} in the diff${path ? ` of ${path}` : ""}`,
+				summary: path
+					? t("{text} in the diff of {path}", { text: excerpt(quote), path })
+					: t("{text} in the diff", { text: excerpt(quote) }),
 				data: { text: quote, ...(path ? { path } : {}) },
 			};
 		},
@@ -78,7 +83,7 @@ export function ChangesPane({ session, item: below, select }: PaneProps) {
 			.query({ kind: "status" }, BACKGROUND_CONTEXT)
 			.then((result) => {
 				if (!current || result.kind !== "status") return;
-				if (!result.repo) setStatus({ error: result.reason ?? "Not a git repository" });
+				if (!result.repo) setStatus({ error: result.reason ?? t("Not a git repository") });
 				else
 					setStatus({
 						changes: result.changes.filter((change) => !below || change.path.startsWith(below)),
@@ -97,7 +102,7 @@ export function ChangesPane({ session, item: below, select }: PaneProps) {
 			) : !status.changes ? (
 				<div className="spinner" />
 			) : !status.changes.length ? (
-				<p className="empty-note">No changes{below ? ` in ${below}` : ""}.</p>
+				<p className="empty-note">{below ? t("No changes in {path}.", { path: below }) : t("No changes.")}</p>
 			) : (
 				status.changes.map((change) => (
 					<ChangedFile
@@ -146,7 +151,7 @@ function ChangedFile({
 					<ChevronIcon size={14} />
 				</span>
 				<span className="views-change-path">{change.path}</span>
-				<span className="muted">{change.status === "??" ? "new" : change.status.replaceAll(".", "")}</span>
+				<span className="muted">{change.status === "??" ? t("new") : change.status.replaceAll(".", "")}</span>
 			</button>
 			{open &&
 				(patch.error ? (
@@ -156,7 +161,7 @@ function ChangedFile({
 				) : patch.value ? (
 					<LinesBlock lines={patchLines(patch.value)} language={change.path} />
 				) : (
-					<p className="empty-note">No text changes.</p>
+					<p className="empty-note">{t("No text changes.")}</p>
 				))}
 		</section>
 	);
@@ -184,7 +189,7 @@ function useWorkspaceText(session: string, path: string): { value?: string; erro
 				if (!current || result.kind !== "file") return;
 				setText(
 					result.binary
-						? { path, error: `${path} is not a text file` }
+						? { path, error: t("{path} is not a text file", { path }) }
 						: { path, value: `${result.text ?? ""}${result.truncated ? "\n\n…" : ""}` },
 				);
 			})
@@ -193,10 +198,10 @@ function useWorkspaceText(session: string, path: string): { value?: string; erro
 			current = false;
 		};
 	}, [workspace, path, changed]);
-	if (!workspace) return { error: "Only people who may send in this session see its files." };
+	if (!workspace) return { error: t("Only people who may send in this session see its files.") };
 	return text?.path === path ? text : {};
 }
 
 function Unavailable() {
-	return <p className="empty-note">Only people who may send in this session see its files.</p>;
+	return <p className="empty-note">{t("Only people who may send in this session see its files.")}</p>;
 }

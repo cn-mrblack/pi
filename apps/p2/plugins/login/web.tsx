@@ -1,7 +1,7 @@
 // The Providers sheet (any owner): sign in to model providers, refresh their catalogs, sign out.
 
 import type { AuthEvent } from "@earendil-works/pi-ai";
-import { BACKGROUND_CONTEXT, contribute, defineFacet, type Ref } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, contribute, defineFacet, type Ref, t } from "@p2/app/v1";
 import {
 	CheckIcon,
 	ChevronIcon,
@@ -43,20 +43,20 @@ function Notice({ event }: { event: AuthEvent }): ReactNode {
 		case "auth_url":
 			return (
 				<div className="login-step">
-					<Link url={event.url} label="Continue in browser" />
+					<Link url={event.url} label={t("Continue in browser")} />
 					{event.instructions && <p className="muted small">{event.instructions}</p>}
 				</div>
 			);
 		case "device_code":
 			return (
 				<div className="login-step">
-					<p className="muted small">Enter this code on the verification page</p>
+					<p className="muted small">{t("Enter this code on the verification page")}</p>
 					<div className="code-box">{event.userCode}</div>
 					{/* A provider may ask clients not to offer opening the page; its address is still needed. */}
 					{event.openBrowserOnConfirm === false ? (
 						<p className="muted small">{event.verificationUri}</p>
 					) : (
-						<Link url={event.verificationUri} label="Open verification page" />
+						<Link url={event.verificationUri} label={t("Open verification page")} />
 					)}
 				</div>
 			);
@@ -67,7 +67,7 @@ function Notice({ event }: { event: AuthEvent }): ReactNode {
 				<div className="login-step">
 					<p>{event.message}</p>
 					{event.links?.map((link) => (
-						<Link key={link.url} url={link.url} label={link.label ?? "More information"} />
+						<Link key={link.url} url={link.url} label={link.label ?? t("More information")} />
 					))}
 				</div>
 			);
@@ -110,9 +110,9 @@ function PromptForm({ state, onAnswer }: { state: LoginState; onAnswer: (promptI
 			</label>
 			{prompt.type === "manual_code" && (
 				<p className="muted small">
-					Complete sign-in in the provider tab, then paste the authorization code or final redirect URL below. If
-					you land on an unreachable localhost page, copy its full address from the address bar and paste it here;
-					that page does not need to load.
+					{t(
+						"Complete sign-in in the provider tab, then paste the authorization code or final redirect URL below. If you land on an unreachable localhost page, copy its full address from the address bar and paste it here; that page does not need to load.",
+					)}
 				</p>
 			)}
 			<input
@@ -125,7 +125,7 @@ function PromptForm({ state, onAnswer }: { state: LoginState; onAnswer: (promptI
 				onChange={(event) => setValue(event.target.value)}
 			/>
 			<button type="submit" className="login-continue">
-				<span>Continue</span>
+				<span>{t("Continue")}</span>
 				<ChevronIcon />
 			</button>
 		</form>
@@ -211,7 +211,7 @@ function ProvidersSheet({ login, onClose }: { login: Ref<typeof ProviderLogin> |
 						)}
 						{state.status === "success" && (
 							<p className="success">
-								<CheckIcon /> {state.message ?? "Signed in."}
+								<CheckIcon /> {state.message ?? t("Signed in.")}
 							</p>
 						)}
 						{state.status !== "working" && state.status !== "success" && (
@@ -224,16 +224,16 @@ function ProvidersSheet({ login, onClose }: { login: Ref<typeof ProviderLogin> |
 								// A start not answered yet has no attempt to cancel.
 								disabled={!state.attemptId}
 								onClick={() =>
-									guessLogin({ ...state, status: "cancelled", prompt: null, message: "Cancelled." }, () =>
+									guessLogin({ ...state, status: "cancelled", prompt: null, message: t("Cancelled.") }, () =>
 										login.cancel({ attemptId: state.attemptId }, BACKGROUND_CONTEXT),
 									)
 								}
 							>
-								Cancel
+								{t("Cancel")}
 							</button>
 						) : (
 							<button type="button" className="text-action" onClick={back}>
-								Done
+								{t("Done")}
 							</button>
 						)}
 					</div>
@@ -244,9 +244,11 @@ function ProvidersSheet({ login, onClose }: { login: Ref<typeof ProviderLogin> |
 				<div className="provider-detail">
 					<p className="muted small">
 						{provider.signedIn
-							? `Signed in with ${provider.signedIn === "oauth" ? "a subscription" : "an API key"}.`
-							: "Not signed in. Environment keys may still apply."}{" "}
-						<span>Credentials are stored on the server.</span>
+							? provider.signedIn === "oauth"
+								? t("Signed in with a subscription.")
+								: t("Signed in with an API key.")
+							: t("Not signed in. Environment keys may still apply.")}{" "}
+						<span>{t("Credentials are stored on the server.")}</span>
 					</p>
 					<div className="login-actions">
 						{provider.loginMethods.map((method) => (
@@ -285,15 +287,18 @@ function ProvidersSheet({ login, onClose }: { login: Ref<typeof ProviderLogin> |
 										.then(({ models }) =>
 											setResult(
 												models
-													? `${models} model${models === 1 ? "" : "s"} available.`
-													: "Catalog updated; no models reported.",
+													? t("{count} {unit} available.", {
+															count: models,
+															unit: models === 1 ? t("model") : t("models"),
+														})
+													: t("Catalog updated; no models reported."),
 											),
 										)
 										.catch(fail)
 										.finally(() => setBusy(false));
 								}}
 							>
-								<span>{busy ? "Updating model catalog…" : "Update model catalog"}</span>
+								<span>{busy ? t("Updating model catalog…") : t("Update model catalog")}</span>
 								{!busy && <ChevronIcon />}
 							</button>
 						)}
@@ -305,7 +310,7 @@ function ProvidersSheet({ login, onClose }: { login: Ref<typeof ProviderLogin> |
 									signOut(provider.id, () => login.logout({ providerId: provider.id }, BACKGROUND_CONTEXT))
 								}
 							>
-								<span>Sign out</span>
+								<span>{t("Sign out")}</span>
 							</button>
 						)}
 					</div>
@@ -319,15 +324,15 @@ function ProvidersSheet({ login, onClose }: { login: Ref<typeof ProviderLogin> |
 		.filter((entry) => `${entry.name} ${entry.id}`.toLowerCase().includes(terms))
 		.sort((a, b) => Number(Boolean(b.signedIn)) - Number(Boolean(a.signedIn)) || a.name.localeCompare(b.name));
 	return (
-		<Sheet title="Providers" onClose={onClose} className="login-sheet">
+		<Sheet title={t("Providers")} onClose={onClose} className="login-sheet">
 			<div className="sheet-sticky">
 				<label className="search">
 					<SearchIcon />
 					<input
 						value={query}
 						onChange={(event) => setQuery(event.target.value)}
-						placeholder="Search providers"
-						aria-label="Search providers"
+						placeholder={t("Search providers")}
+						aria-label={t("Search providers")}
 					/>
 				</label>
 			</div>
@@ -350,12 +355,12 @@ function ProvidersSheet({ login, onClose }: { login: Ref<typeof ProviderLogin> |
 						}}
 					>
 						<span>{entry.name}</span>
-						{entry.signedIn && <small className="row-value">Signed in</small>}
+						{entry.signedIn && <small className="row-value">{t("Signed in")}</small>}
 						<ChevronIcon />
 					</button>
 				))}
 				{known && !listed.length && (
-					<p className="empty-note">{query ? "No provider matches." : "No providers available."}</p>
+					<p className="empty-note">{query ? t("No provider matches.") : t("No providers available.")}</p>
 				)}
 			</div>
 		</Sheet>

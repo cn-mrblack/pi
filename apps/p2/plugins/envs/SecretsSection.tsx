@@ -1,6 +1,6 @@
 // A sandbox's secrets in its Envs sheet: names, hosts and age (never values), adding one from a preset, replacing a
 // value, deleting. Changes apply when the VM starts next.
-import { BACKGROUND_CONTEXT } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, t } from "@p2/app/v1";
 import { errorText, useObject } from "@p2/app/v1/web";
 import { useCallback, useEffect, useState } from "react";
 import { SandboxSecrets, type SecretInfoView } from "./contract.ts";
@@ -10,7 +10,13 @@ const NO_AUTOCORRECT = { autoCapitalize: "off", autoCorrect: "off", spellCheck: 
 
 function age(setAt: number): string {
 	const days = Math.floor((Date.now() - setAt) / 86_400_000);
-	return days <= 0 ? "set today" : days === 1 ? "set yesterday" : `set ${days} days ago`;
+	return days <= 0
+		? t("set today")
+		: days === 1
+			? t("set yesterday")
+			: t("set {count} days ago", {
+					count: days,
+				});
 }
 
 type Draft = { preset: string; name: string; value: string; hosts: string; existing: boolean };
@@ -55,10 +61,11 @@ export function SecretsSection({ sandbox, onChanged }: { sandbox: string; onChan
 		.filter(Boolean);
 	return (
 		<div className="list sandbox-secrets">
-			<span className="label">Secrets</span>
+			<span className="label">{t("Secrets")}</span>
 			<p className="muted small">
-				The VM sees placeholders only; the real values are put into requests to their hosts on the way out. Anyone
-				who can make a session here act can use them against those hosts.
+				{t(
+					"The VM sees placeholders only; the real values are put into requests to their hosts on the way out. Anyone who can make a session here act can use them against those hosts.",
+				)}
 			</p>
 			{secrets?.map((secret) => (
 				<button
@@ -81,7 +88,7 @@ export function SecretsSection({ sandbox, onChanged }: { sandbox: string; onChan
 					</small>
 				</button>
 			))}
-			{secrets && !secrets.length && <p className="empty-note">No secrets.</p>}
+			{secrets && !secrets.length && <p className="empty-note">{t("No secrets.")}</p>}
 			{draft ? (
 				<form
 					className="stack env-form"
@@ -105,7 +112,7 @@ export function SecretsSection({ sandbox, onChanged }: { sandbox: string; onChan
 				>
 					{!draft.existing && (
 						<label className="field">
-							<span className="label">Name (the environment variable)</span>
+							<span className="label">{t("Name (the environment variable)")}</span>
 							<input
 								className="input mono"
 								value={draft.name}
@@ -116,7 +123,7 @@ export function SecretsSection({ sandbox, onChanged }: { sandbox: string; onChan
 					)}
 					<label className="field">
 						<span className="label">
-							{draft.existing ? `New value for ${draft.name} (empty: keep)` : "Value"}
+							{draft.existing ? t("New value for {name} (empty: keep)", { name: draft.name }) : t("Value")}
 						</span>
 						<input
 							className="input mono"
@@ -128,7 +135,7 @@ export function SecretsSection({ sandbox, onChanged }: { sandbox: string; onChan
 						/>
 					</label>
 					<label className="field">
-						<span className="label">Sent only to (one host per line)</span>
+						<span className="label">{t("Sent only to (one host per line)")}</span>
 						<textarea
 							className="input mono"
 							rows={2}
@@ -137,17 +144,17 @@ export function SecretsSection({ sandbox, onChanged }: { sandbox: string; onChan
 							{...NO_AUTOCORRECT}
 						/>
 						<span className="muted small">
-							Hosts the sandbox does not allow yet are added to its allowed hosts.
+							{t("Hosts the sandbox does not allow yet are added to its allowed hosts.")}
 						</span>
 					</label>
-					{preset && <p className="muted small">{preset.hint}</p>}
+					{preset && <p className="muted small">{t(preset.hint)}</p>}
 					<div className="inline-form">
 						<button
 							type="submit"
 							className="button primary"
 							disabled={busy || !draft.name.trim() || !hosts.length || (!draft.existing && !draft.value)}
 						>
-							{busy ? "Saving…" : "Save"}
+							{busy ? t("Saving…") : t("Save")}
 						</button>
 						{draft.existing && service && (
 							<button
@@ -158,22 +165,22 @@ export function SecretsSection({ sandbox, onChanged }: { sandbox: string; onChan
 									void run(() => service.delete({ sandbox, name: draft.name }, BACKGROUND_CONTEXT))
 								}
 							>
-								Delete secret
+								{t("Delete secret")}
 							</button>
 						)}
 						<button type="button" className="text-action" onClick={() => setDraft(undefined)}>
-							Cancel
+							{t("Cancel")}
 						</button>
 					</div>
 				</form>
 			) : (
 				<label className="field">
-					<span className="label">Add secret</span>
+					<span className="label">{t("Add secret")}</span>
 					<select className="input" value="" onChange={(event) => choose(event.target.value)}>
-						<option value="">Choose a preset…</option>
+						<option value="">{t("Choose a preset…")}</option>
 						{SECRET_PRESETS.map((entry) => (
 							<option key={entry.id} value={entry.id}>
-								{entry.label}
+								{t(entry.label)}
 							</option>
 						))}
 					</select>
