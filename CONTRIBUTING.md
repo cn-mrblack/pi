@@ -1,102 +1,103 @@
-# Contributing to pi
+# 为 pi 做贡献
 
-This guide exists to save both sides time.
+[English](CONTRIBUTING.en.md) | [简体中文](CONTRIBUTING.md)
 
-## Philosophy
+这份指南是为了省下双方的时间。
 
-First things first: **pi's core is minimal**.
+## 理念
 
-If your feature does not belong in the core, it should be an extension. PRs that bloat the core will likely be rejected.
+先说最要紧的一条:**pi 的核心保持精简**。
 
-Pi's core exists to be minimal and to be extensible so that it can be influenced and manipulated by extensions.  Even hook points for extensions however should be well considered and discussed to avoid adding unmaintainable bloat and complex interactions.
+如果你的功能不属于核心,它就该是一个扩展。让核心变臃肿的 PR 大概率会被拒。
 
-## The One Rule
+Pi 的核心之所以存在,就是为了保持精简、并保持可扩展,好让扩展能够影响和操作它。不过即便是给扩展用的钩子点,也应该认真考虑、充分讨论,以免加入无人能维护的赘肉和复杂的交互。
 
-**You must understand your code.** If you cannot explain what your changes do and how they interact with the rest of the system, your PR will be closed.
+## 唯一的规则
 
-Using AI to write code is fine. Submitting AI-generated slop without understanding it is not.
+**你必须看得懂自己的代码。** 如果说不清你的改动做了什么、和系统其余部分怎么交互,你的 PR 会被关掉。
 
-If you use an agent, run it from the `pi` root directory so it picks up `AGENTS.md` automatically. Your agent must follow the rules and guidelines in that file.
+用 AI 写代码没问题。把没读懂的 AI 生成物提交上来就不行。
 
-## Contribution Gate
+如果你用 agent,请在 `pi` 根目录里运行它,这样它会自动读到 `AGENTS.md`。你的 agent 必须遵守那个文件里的规则和指引。
 
-All issues and PRs from new contributors are auto-closed by default.
+## 贡献门槛
 
-Issues submitted Friday through Sunday are not guaranteed to be reviewed.  If something is urgent, ask on Discord: https://discord.com/invite/3cU7Bz4UPx
+新提交者开的所有 issue 和 PR 默认会被自动关闭。
 
-Maintainers review auto-closed issues daily and reopen worthwhile ones. Issues that do not meet the quality bar below will not be reopened or receive a reply.
+周五到周日提交的 issue 不保证有人看。如果事情很急,去 Discord 问:https://discord.com/invite/3cU7Bz4UPx
 
-Approval happens through maintainer replies on issues:
+维护者每天会看一遍被自动关闭的 issue,值得做的会重新打开。达不到下面质量要求的 issue 不会重开,也不会有回复。
 
-- `lgtmi`: your future issues will not be auto-closed
-- `lgtm`: your future issues and PRs will not be auto-closed
+批准体现在维护者在 issue 里的回复上:
 
-The command must be at the start of the reply (optionally after one or more `@username` mentions) or at the end. `lgtmi` does not grant rights to submit PRs. Only `lgtm` grants rights to submit PRs.
+- `lgtmi`:你之后的 issue 不再被自动关闭
+- `lgtm`:你之后的 issue 和 PR 都不再被自动关闭
 
-## Quality Bar For Issues
+这条命令要放在回复的开头(前面可以有一个或多个 `@username`),或者放在结尾。`lgtmi` 不给提交 PR 的权限,只有 `lgtm` 给。
 
-If you open an issue, you must use one of the two GitHub issue templates.
+## Issue 的质量要求
 
-If you open an issue, keep it short, concrete, and worth reading.
+开 issue 必须用两个 GitHub issue 模板之一。
 
-- Keep it concise. If it does not fit on one screen, it is too long.
-- Write in your own voice (do not use an LLM to generate text, if you must, follow up with a clearly AI labeled comment).
-- State the bug or request clearly.
-- Explain why it matters.
-- If you want to implement the change yourself, say so.
+开 issue 时,写得短、具体、值得读。
 
-If the issue is real and written well, a maintainer may reopen it or reply with `lgtmi` or `lgtm` in the command position described above.
+- 简短。一屏放不下就说明太长了。
+- 用自己的语气写(不要用 LLM 生成文本;一定要用的话,补一条明确标成 AI 生成的评论)。
+- 把 bug 或诉求说清楚。
+- 说明它为什么重要。
+- 想自己动手实现的话,说出来。
 
-## Blocking
+如果 issue 是真问题、也写得好,维护者可能重开它,或者按上面说到的位置回复 `lgtmi` 或 `lgtm`。
 
-If you ignore this document twice, or if you spam the tracker with agent-generated issues, your GitHub account will be permanently blocked.
+## 封禁
 
-If you send a large volume of issues through automation, your GitHub account will be permanently blocked. No taksies backsies.
+同一条忽略两遍,或者用 agent 生成的 issue 刷屏,你的 GitHub 账号会被永久封禁。
 
-## Before Submitting a PR
+用自动化发大量 issue,你的 GitHub 账号会被永久封禁。没有反悔的余地。
 
-Do not open a PR unless you have already been approved by a maintainer using `lgtm` in the command position described above.
+## 提交 PR 之前
 
-Before submitting a PR:
+除非维护者已经按上面说到的位置用 `lgtm` 批准过你,否则不要开 PR。
+
+提交 PR 前跑:
 
 ```bash
 npm run check
 ./test.sh
 ```
 
-Both must pass.
+两条都得通过。
 
-Do not edit `CHANGELOG.md`. Changelog entries are added by maintainers.
+不要改 `CHANGELOG.md`,changelog 条目由维护者添加。
 
-If you are adding a new provider to `packages/ai`, see `AGENTS.md` for required tests.
+给 `packages/ai` 加新提供商时,要求的测试见 `AGENTS.md`。
 
-## Questions?
+## 有问题?
 
-Ask on [Discord](https://discord.com/invite/nKXTsAcmbT).
+去 [Discord](https://discord.com/invite/nKXTsAcmbT) 问。
 
-## FAQ
+## 常见问题
 
-### Why are new issues and PRs auto-closed?
+### 为什么新 issue 和新 PR 会被自动关闭?
 
-pi receives more issues than the maintainers can responsibly review in real time. Many reports do not meet the quality bar in this guide or do not follow CONTRIBUTING.md. Some are slung at the repository mindlessly via an agent instead of being reviewed and shaped by the person submitting them. Auto-closing creates a buffer so maintainers can review the tracker on their own schedule and reopen the issues that meet the quality bar.
+pi 收到的 issue 比维护者能及时负责地看完的多。很多报告达不到本指南的质量要求,或者没按 CONTRIBUTING.md 来;有些是直接用 agent 甩到仓库里的,提交的人自己没有审阅和整理过。自动关闭形成一道缓冲,让维护者按自己的节奏看 issue 列表,再重开达标的。
 
-### Why are weekend issues lower priority?
+### 为什么周末的 issue 优先级更低?
 
-We triage the tracker during working hours. That means more issues can accumulate over the weekend. Anything submitted Friday through Sunday may be missed or given lower priority in the Monday review queue. If a problem is urgent, ask on Discord and include the short version, a repro, and the relevant logs.
+我们在工作时间 triage issue 列表,所以周末会积下更多。周五到周日提交的东西,周一的审查队列里可能被漏掉或排得更后。问题很急的话,去 Discord 说,并附上简短版描述、复现步骤和相关日志。
 
-### Why do some issues get no reply?
+### 为什么有些 issue 没有回复?
 
-A reply is maintenance work too. Low-signal issues, unclear reports, duplicates, and issues that do not follow this guide may be closed without discussion. This keeps time available for reproducible bugs, thoughtful requests, and contributors who have done the work to make their report actionable.
+回复也是维护工作。信号很低的 issue、写不清楚的报告、重复项,以及没按本指南来的 issue,可能不讨论就关掉。这样能留出时间给可复现的 bug、认真提的需求,以及那些已经下功夫把报告写到可执行的提交者。
 
-### Why not let AI triage everything?
+### 为什么不全交给 AI triage?
 
-AI can help group duplicates, summarize reports, and spot missing information. It is not trusted to make final maintainer decisions. Polished AI-generated issues can still be wrong, misleading, or expensive to investigate. Human review remains the final gate.
+AI 可以帮着归并重复项、总结报告、找出缺失的信息。但最终的维护者决定不信它给的。措辞漂亮的 AI 生成 issue 照样可能是错的、误导人的,或者查起来很费钱。人工审阅仍是最后一道关。
 
-### Is this hostile to contributors?
+### 这对提交者不友好吗?
 
-No. It is a guardrail against burnout and tracker spam. Short, concrete, reproducible issues are welcome. Thoughtful contributions are welcome. Automated slop, entitlement, and large volumes of low-effort reports are not.
+不是。这是防止 burnout 和 issue 列表被刷屏的护栏。简短、具体、可复现的 issue 受欢迎,认真的做法也受欢迎;自动生成的垃圾、理所当然的态度、大批低成本的报告不欢迎。
 
-## Where can I learn about plans?
+## 在哪里能看到规划?
 
-Earendil uses RFCs to discuss larger changes.  Not all of them are public, but
-quite a few are.  They can be found at [rfc.earendil.com](https://rfc.earendil.com/keyword/pi).
+Earendil 用 RFC 讨论较大的改动。不是全都公开,但公开了不少,在 [rfc.earendil.com](https://rfc.earendil.com/keyword/pi) 上。

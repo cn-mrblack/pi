@@ -101,7 +101,7 @@ Pi 没有内置的权限系统来限制文件系统、进程、网络或凭据�
 
 ## 贡献
 
-贡献指南见 [CONTRIBUTING.md](CONTRIBUTING.md),项目自己的规则(面向人和 agent)见 [AGENTS.md](AGENTS.md)。Pi 的长期规划见 [RFCs](https://rfc.earendil.com/keyword/pi)。这两个文件目前只有英文版。
+贡献指南见 [CONTRIBUTING.md](CONTRIBUTING.md)([English](CONTRIBUTING.en.md)),项目自己的规则(面向人和 agent)见 [AGENTS.md](AGENTS.md)([English](AGENTS.en.md)),安全策略见 [SECURITY.md](SECURITY.md)([English](SECURITY.en.md))。Pi 的长期规划见 [RFCs](https://rfc.earendil.com/keyword/pi),只有英文。
 
 ## 开发
 

@@ -1,87 +1,55 @@
-# Security Policy
+# 安全策略
 
-This document should guide you about understanding the security concept behind
-Pi and also where the boundaries are.
+[English](SECURITY.en.md) | [简体中文](SECURITY.md)
 
-In general Pi is a coding agent that runs locally within the security boundary
-of the user that is running it.  It's the responsibility of the user to monitor
-its operations or to contain it within a container, virtual machine or other
-Sandbox solution.
+这份文档帮你理解 Pi 背后的安全概念,以及边界在哪里。
 
-Pi treats the local user account and files writable by that account as inside
-the same trust boundary as the Pi process itself.  If an attacker can modify files
-under the user's home directory, workspace, shell startup files, environment, or
-Pi configuration, they can generally influence Pi or other local developer tools.
-Reports that depend on such prior local write access are not security
-vulnerabilities unless they demonstrate how Pi grants that write access or crosses
-an operating-system privilege boundary.
+一般来说,Pi 是一个编码代理,运行在启动它的那个用户的安全边界之内。监控它的操作,或者把它关进容器、虚拟机或其他沙箱方案里,都是用户的责任。
 
-Pi relies on users installing trustworthy extensions and loading trustworthy
-skills and only to use pi within trusted repositories.  This is because files
-like `AGENTS.md` or instructions in comments can be used to prompt inject the
-coding agent trivially and this cannot be protected against.
+Pi 把本地用户账号、以及该账号可写的文件,当作和 Pi 进程本身同一个信任边界之内的东西。如果攻击者能改动用户主目录、工作区、shell 启动文件、环境变量或 Pi 配置里的文件,他通常就能影响 Pi 或其他本地开发工具。依赖这种"已经有本地写权限"的报告不算安全漏洞,除非报告说明了 Pi 怎么给出这份写权限,或者跨过了操作系统的权限边界。
 
-## Reporting a Vulnerability
+Pi 依赖用户安装可信的扩展、加载可信的技能,并且只在可信仓库里使用 pi。这是因为像 `AGENTS.md` 这样的文件、或注释里的指令,都能极其轻易地对编码代理做提示词注入,这一点没法防住。
 
-If you believe you found a security vulnerability in pi or another package in
-this repository, please report it privately by either:
+## 报告漏洞
 
-- Emailing `security@earendil.com`, or
-- Opening a private report through GitHub Security Advisories for this repository
+如果你认为在 pi 或这个仓库的其他包里发现了安全漏洞,请私下报告,两种方式:
 
-Please include:
+- 发邮件到 `security@earendil.com`,或者
+- 通过本仓库的 GitHub Security Advisories 开一个私密报告
 
-- A description of the issue and its impact
-- Steps to reproduce, proof of concept, or relevant logs
-- Affected package, version, commit, or configuration
-- Any known mitigations
+请包含:
 
-Do not open a public issue for security-sensitive reports.  We will review
-reports and coordinate disclosure as appropriate.
+- 问题的描述和影响
+- 复现步骤、概念验证,或相关日志
+- 受影响的包、版本、commit 或配置
+- 已知的缓解办法
 
-## Scope
+安全敏感的 report 不要开公开 issue。我们会审阅报告,并按情况协调披露。
 
-Security issues in the distributed packages, command-line tools, APIs, and
-repository code are in scope as well as earendil operated infrastructure
-on `pi.dev`.
+## 范围
 
-## Out Of Scope
+发布出去的包、命令行工具、API 和仓库代码里的安全问题都在范围内,Earendil 运营在 `pi.dev` 上的基础设施也在。
 
-- Local code execution or sandboxing behavior (the Pi coding agent intentionally does not have a sandbox)
-- Behavior of pi extensions or skills installed by the user
-- Risks from working in untrusted repositories
-- Risks from installing untrusted extensions, skills, packages, or tools
-- Isuses caused by non trustworthy MITM proxies
-- Public internet exposure of a Pi installation
-- Prompt injection attacks
-- Exposed secrets that are third-party/user-controlled credentials
-- Reports requiring the ability to create, modify, delete, or replace files,
-  directories, symlinks, environment variables, shell configuration, or other
-  user-controlled local state on the target machine. This includes `~/.pi`,
-  `~/.pi/agent/models.json`, workspace files, `AGENTS.md`, skills, extensions,
-  extension configuration, dotfiles, and files synchronized through NFS, roaming
-  profiles, or dotfile managers, unless the report shows how Pi itself grants
-  that access.
-- Issues caused by intentionally weakened user configuration.
-- Resource/DOS claims that require trusted local input/config against the pi coding agent.
-- Reports about malicious model output.
-- User-approved or user-initiated local actions presented as vulnerabilities.
+## 范围之外
 
-## Notes for Reporters
+- 本地代码执行或沙箱行为(Pi 编码代理有意不带沙箱)
+- 用户安装的 pi 扩展或技能的行为
+- 在不信仓库里工作的风险
+- 安装不受信的扩展、技能、包或工具带来的风险
+- 不可信中间人(MITM)代理造成的问题
+- 一个 Pi 安装暴露在公网上
+- 提示词注入攻击
+- 暴露的第三方/用户自己控制的凭据
+- 需要"能在目标机器上创建、修改、删除或替换文件、目录、符号链接、环境变量、shell 配置或其他用户可控本地状态"的报告。这包括 `~/.pi`、`~/.pi/agent/models.json`、工作区文件、`AGENTS.md`、技能、扩展、扩展配置、dotfile,以及通过 NFS、漫游配置文件或 dotfile 管理器同步的文件——除非报告说明了 Pi 自己怎么给出这份访问权限。
+- 用户故意把配置改弱导致的问题。
+- 需要针对 pi 编码代理的可信本地输入/配置才成立的资源/DoS 说法。
+- 关于恶意模型输出的报告。
+- 用户批准过或由用户发起的本地操作被当成漏洞报上来。
 
-The most useful reports show a current, reproducible security boundary bypass
-with demonstrated impact.  Reports that only show expected local-agent behavior,
-prompt injection, or a malicious trusted extension/skill are not security
-vulnerabilities under this model.
+## 给报告者的说明
 
-For example, a report showing that malicious contents written to a trusted Pi
-configuration file cause Pi to execute commands, load attacker-controlled tools,
-send credentials to an attacker-controlled endpoint, or otherwise change behavior
-is out of scope.
+最有用的报告展示的是一个当前可复现的安全边界绕过,并且有实际影响。只展示出本地代理的预期行为、提示词注入,或者一个恶意的可信扩展/技能的报告,在这个模型下不算安全漏洞。
 
-When possible, include the exact affected path, package version or commit SHA,
-configuration, and a proof of concept against the latest release or latest
-`main`.  For dependency reports, include evidence that the shipped dependency is
-affected and that the issue is reachable through Pi.  For exposed-secret reports,
-include evidence that the credential is owned by Earendil or grants access to
-Earendil-operated infrastructure or services.
+举例:一份报告说,写进某个可信 Pi 配置文件里的恶意内容让 Pi 执行命令、加载攻击者控制的工具、把凭据发给攻击者控制的端点,或以其他方式改变行为——这在范围之外。
+
+尽可能给出确切受影响的路径、包版本或 commit SHA、配置,以及针对最新 release 或最新 `main` 的概念验证。依赖相关的报告要给出证据,说明发布出去的依赖确实受影响,并且这个问题能通过 Pi 走到。暴露凭据的报告要给出证据,说明该凭据归 Earendil 所有,或者能访问 Earendil 运营的基础设施或服务。
