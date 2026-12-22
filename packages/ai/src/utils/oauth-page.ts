@@ -84,6 +84,52 @@ export interface OAuthPageOptions {
 	message: string;
 	/** Shown below the message in a monospace font. */
 	details?: string;
+	/** The document's `lang` attribute. Default: the installed page texts'. */
+	lang?: string;
+}
+
+/**
+ * The words pi-ai's own sign-in flows put on their browser pages, so a host whose UI is not English can replace them.
+ * A field taking the provider name builds that page's sentence for it.
+ */
+export interface OAuthPageTexts {
+	/** The document's `lang` attribute. */
+	lang: string;
+	successTitle: string;
+	errorTitle: string;
+	callbackRouteNotFound: string;
+	stateMismatch: string;
+	alreadyHandled: string;
+	missingAuthorizationCode: string;
+	signedIn: (providerName: string) => string;
+	authorizationFailed: (providerName: string) => string;
+	signInFailed: (providerName: string) => string;
+}
+
+/** The English page texts, which is what a host that installs none shows. */
+export const ENGLISH_OAUTH_PAGE_TEXTS: OAuthPageTexts = {
+	lang: "en",
+	successTitle: "Authentication successful",
+	errorTitle: "Authentication failed",
+	callbackRouteNotFound: "Callback route not found.",
+	stateMismatch: "State mismatch.",
+	alreadyHandled: "This sign-in has already been handled.",
+	missingAuthorizationCode: "Missing authorization code.",
+	signedIn: (providerName) => `Signed in to ${providerName}. You may now close this page.`,
+	authorizationFailed: (providerName) => `${providerName} authorization failed.`,
+	signInFailed: (providerName) => `${providerName} sign-in failed.`,
+};
+
+let oauthPageTexts = ENGLISH_OAUTH_PAGE_TEXTS;
+
+/** The texts pi-ai's sign-in flows render their pages with. */
+export function getOAuthPageTexts(): OAuthPageTexts {
+	return oauthPageTexts;
+}
+
+/** Render the sign-in flows' browser pages in `texts`, for a host whose UI language is not English. */
+export function setOAuthPageTexts(texts: OAuthPageTexts): void {
+	oauthPageTexts = texts;
 }
 
 /** Renders the OAuth landing page with Pi's logo and the given texts. */
@@ -92,9 +138,10 @@ export function oauthPageHtml(options: OAuthPageOptions): string {
 	const heading = escapeHtml(options.heading);
 	const message = escapeHtml(options.message);
 	const details = options.details ? escapeHtml(options.details) : undefined;
+	const lang = options.lang ?? getOAuthPageTexts().lang;
 
 	return `<!doctype html>
-<html lang="en">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -114,17 +161,19 @@ export function oauthPageHtml(options: OAuthPageOptions): string {
 }
 
 export function oauthSuccessHtml(message: string): string {
+	const texts = getOAuthPageTexts();
 	return oauthPageHtml({
-		title: "Authentication successful",
-		heading: "Authentication successful",
+		title: texts.successTitle,
+		heading: texts.successTitle,
 		message,
 	});
 }
 
 export function oauthErrorHtml(message: string, details?: string): string {
+	const texts = getOAuthPageTexts();
 	return oauthPageHtml({
-		title: "Authentication failed",
-		heading: "Authentication failed",
+		title: texts.errorTitle,
+		heading: texts.errorTitle,
 		message,
 		details,
 	});

@@ -7,7 +7,7 @@
  */
 
 import { createServer, type ServerResponse } from "node:http";
-import { oauthErrorHtml, oauthSuccessHtml } from "../../utils/oauth-page.ts";
+import { getOAuthPageTexts, oauthErrorHtml, oauthSuccessHtml } from "../../utils/oauth-page.ts";
 import type { AuthRedirectAccepts, ProviderAuthInteraction } from "../types.ts";
 
 export interface OAuthCallbackServerOptions<T> {
@@ -80,39 +80,40 @@ export async function startOAuthCallbackServer<T>(
 
 	const server = createServer((request, response) => {
 		void (async () => {
+			const texts = getOAuthPageTexts();
 			const url = new URL(request.url ?? "/", "http://localhost");
 			if (request.method !== "GET" || url.pathname !== options.path) {
-				sendPage(response, 404, oauthErrorHtml("Callback route not found."));
+				sendPage(response, 404, oauthErrorHtml(texts.callbackRouteNotFound));
 				return;
 			}
 			if (options.state !== undefined && url.searchParams.get("state") !== options.state) {
-				sendPage(response, 400, oauthErrorHtml("State mismatch."));
+				sendPage(response, 400, oauthErrorHtml(texts.stateMismatch));
 				return;
 			}
 			if (claimed || settled) {
-				sendPage(response, 409, oauthErrorHtml("This sign-in has already been handled."));
+				sendPage(response, 409, oauthErrorHtml(texts.alreadyHandled));
 				return;
 			}
 			const error = url.searchParams.get("error");
 			if (error) {
 				const description = url.searchParams.get("error_description") ?? error;
-				sendPage(response, 400, oauthErrorHtml(`${providerName} authorization failed.`, description));
+				sendPage(response, 400, oauthErrorHtml(texts.authorizationFailed(providerName), description));
 				finish({ error: new Error(`${providerName} authorization failed: ${description}`) });
 				return;
 			}
 			const code = url.searchParams.get("code");
 			if (!code) {
-				sendPage(response, 400, oauthErrorHtml("Missing authorization code."));
+				sendPage(response, 400, oauthErrorHtml(texts.missingAuthorizationCode));
 				return;
 			}
 			claimed = true;
 			try {
 				const value = await options.complete(code, redirectUri);
-				sendPage(response, 200, oauthSuccessHtml(`Signed in to ${providerName}. You may now close this page.`));
+				sendPage(response, 200, oauthSuccessHtml(texts.signedIn(providerName)));
 				finish({ value });
 			} catch (error) {
 				const failure = error instanceof Error ? error : new Error(String(error));
-				sendPage(response, 502, oauthErrorHtml(`${providerName} sign-in failed.`, failure.message));
+				sendPage(response, 502, oauthErrorHtml(texts.signInFailed(providerName), failure.message));
 				finish({ error: failure });
 			}
 		})();
