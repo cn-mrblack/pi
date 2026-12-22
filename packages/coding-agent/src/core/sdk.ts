@@ -3,6 +3,7 @@ import { Agent, type AgentMessage, setDefaultStreamFn, type ThinkingLevel } from
 import type { ModelsSimpleStreamOptions } from "@earendil-works/pi-ai";
 import { clampThinkingLevel, type Message, type Model, streamSimple } from "@earendil-works/pi-ai/compat";
 import { getAgentDir } from "../config.ts";
+import { t } from "../i18n/translate.ts";
 import { resolvePath } from "../utils/paths.ts";
 import { AgentSession, markRuntimeStreamFunction } from "./agent-session.ts";
 import { formatNoModelsAvailableMessage } from "./auth-guidance.ts";
@@ -237,7 +238,7 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
 		if (!model) {
 			modelFallbackMessage = [modelFallbackMessage, formatNoModelsAvailableMessage()].filter(Boolean).join(" ");
 		} else if (modelFallbackMessage) {
-			modelFallbackMessage += ` Using ${model.provider}/${model.id}`;
+			modelFallbackMessage += ` ${t("Using {model}", { model: `${model.provider}/${model.id}` })}`;
 		}
 	}
 

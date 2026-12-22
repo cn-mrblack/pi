@@ -41,6 +41,7 @@ import {
 import { VERSION } from "../../config.ts";
 import { resolveConfigValueOrThrow, resolveHeadersOrThrow } from "../../core/resolve-config-value.ts";
 import { sliceTail } from "../../core/tools/truncate.ts";
+import { t } from "../../i18n/translate.ts";
 import type { McpServerEntry } from "./config.ts";
 import type { McpServerLog } from "./log.ts";
 import { createMcpAuthProvider, type McpOAuthCredentialStore } from "./oauth.ts";
@@ -121,13 +122,13 @@ export function createDefaultTransport(
 	if ("url" in config) {
 		return new StreamableHttpTransport({
 			url: config.url,
-			headers: resolveHeadersOrThrow(config.headers, `MCP server "${name}"`),
+			headers: resolveHeadersOrThrow(config.headers, t('MCP server "{name}"', { name })),
 			authProvider,
 		});
 	}
 	const env: Record<string, string> = {};
 	for (const [key, value] of Object.entries(config.env ?? {})) {
-		env[key] = resolveConfigValueOrThrow(value, `MCP server "${name}" env "${key}"`);
+		env[key] = resolveConfigValueOrThrow(value, t('MCP server "{name}" env "{key}"', { name, key }));
 	}
 	return new StdioTransport({
 		command: expandHome(config.command),
@@ -241,7 +242,10 @@ export class McpServerConnection implements McpToolCaller, McpResourceServer {
 			clientSecret:
 				oauth.clientSecret === undefined
 					? undefined
-					: resolveConfigValueOrThrow(oauth.clientSecret, `MCP server "${this.entry.name}" oauth.clientSecret`),
+					: resolveConfigValueOrThrow(
+							oauth.clientSecret,
+							t('MCP server "{name}" oauth.clientSecret', { name: this.entry.name }),
+						),
 			callbackPort: oauth.callbackPort,
 			callbackUrl: oauth.callbackUrl,
 			scope: oauth.scope,

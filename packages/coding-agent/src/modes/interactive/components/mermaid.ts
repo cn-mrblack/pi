@@ -2,6 +2,7 @@ import { getCapabilities, Marked, type Token } from "@earendil-works/pi-tui";
 import { type AnsiTheme, type MermaidArt, render, toAnsi } from "lovely-mermaid";
 import type { MarkdownTransformer } from "../../../core/extensions/types.ts";
 import type { MermaidRenderingMode } from "../../../core/settings-manager.ts";
+import { t } from "../../../i18n/translate.ts";
 import type { Theme, ThemeColor } from "../theme/theme.ts";
 
 const markdownParser = new Marked();
@@ -91,14 +92,17 @@ export function createMermaidMarkdownTransformer(options: MermaidTransformerOpti
 				// Warnings come first: a diagram with warnings stays unrendered at any width.
 				// While streaming, warnings come from unfinished source, so the partial diagram renders.
 				if (!context.isStreaming && art.warnings.length > 0) {
-					const suffix = art.warnings.length > 1 ? ` (+${art.warnings.length - 1} more)` : "";
-					return withWarning(`Mermaid diagram not rendered: ${art.warnings[0]}${suffix}`);
+					const suffix = art.warnings.length > 1 ? t(" (+{count} more)", { count: art.warnings.length - 1 }) : "";
+					return withWarning(t("Mermaid diagram not rendered: {warning}", { warning: art.warnings[0] }) + suffix);
 				}
 				if (art.width > context.availableWidth) {
 					return context.isStreaming
 						? token.raw
 						: withWarning(
-								`Mermaid diagram not rendered: needs ${art.width} columns, ${context.availableWidth} available`,
+								t("Mermaid diagram not rendered: needs {width} columns, {available} available", {
+									width: art.width,
+									available: context.availableWidth,
+								}),
 							);
 				}
 				const lines = options.theme ? themedLines(art, options.theme) : art.plain;

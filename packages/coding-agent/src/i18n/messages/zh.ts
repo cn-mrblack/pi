@@ -653,7 +653,7 @@ export const zhMessages: Readonly<Record<string, string>> = {
 	"No matching providers": "没有匹配的提供商",
 	// Login dialog (components/login-dialog.ts)
 	"Login to {name}": "登录到 {name}",
-	"Login cancelled": "已取消登录",
+	"e.g., {value}": "例如: {value}",
 	"Cmd+click to open": "Cmd+点击打开",
 	"Ctrl+click to open": "Ctrl+点击打开",
 	"Enter code: {code}": "输入代码: {code}",
@@ -769,7 +769,7 @@ export const zhMessages: Readonly<Record<string, string>> = {
 		"托管版 pi 冒烟测试返回版本 {actual};期望 {expected}。",
 	"Invalid managed release version: {version}": "无效的托管发布版本: {version}",
 	"Another managed Pi update is already running.": "另一个托管 pi 更新正在运行。",
-	"Warning ({context}, {scope} settings): {error}": "警告({context},{scope} 设置): {error}",
+	"Warning ({context}, {scope} settings): {error}": "警告({context},{scope}设置): {error}",
 	"config command": "配置命令",
 	"package command": "包命令",
 	"Model catalog refresh timed out.": "模型目录刷新超时。",
@@ -1672,4 +1672,152 @@ export const zhMessages: Readonly<Record<string, string>> = {
 	"Unexpected redirect URI": "意外的重定向 URI",
 	"Authorization failed. You may close this window.": "授权失败。可以关闭此窗口了。",
 	"Missing authorization code": "缺少授权码",
+	// The two settings scopes as words inside a sentence, and the diagnostics that name them (core/settings-diagnostics.ts, package-manager-cli.ts)
+	global: "全局",
+	"Invalid settings file {path}: {error}": "设置文件 {path} 无效: {error}",
+	"Invalid {scope} settings: {error}": "{scope}设置无效: {error}",
+	// Notices of the interactive TUI that sit outside a dialog (modes/interactive/interactive-mode.ts, tui-renderer.ts)
+	"A bash command is already running. Press {key} to cancel it first.": "已有 bash 命令在运行。请先按 {key} 取消它。",
+	"Jump to latest message": "跳到最新消息",
+	// Model catalog refresh and the model a session fell back to (core/model-resolver.ts, core/sdk.ts)
+	"The {name} model catalog refresh timed out.": "{name} 的模型目录刷新超时。",
+	"Could not refresh the {name} model catalog.": "未能刷新 {name} 的模型目录。",
+	"Could not restore model {model}.": "未能恢复模型 {model}。",
+	"Using {model}": "正在使用 {model}",
+	// Errors of the commands that print a credential or check readiness (cli/credential-print.ts)
+	'Unknown provider "{provider}". Use --list-models to see available providers.':
+		'未知的提供商 "{provider}"。用 --list-models 查看可用的提供商。',
+	"Unable to resolve the requested provider/model": "无法解析所请求的 provider/model",
+	'Provider "{provider}" is configured with OAuth, not an API key': '提供商 "{provider}" 配置的是 OAuth,不是 API key',
+	'Provider "{provider}" is not configured with an OAuth bearer token':
+		'提供商 "{provider}" 没有配置 OAuth bearer token',
+	"No usable {credential} is configured": "没有可用的 {credential}",
+	"Multiple configured providers matched ({providers}). Specify --provider.":
+		"匹配到多个已配置的提供商({providers})。请指定 --provider。",
+	// What a provider asks for while it signs in: prompts and the labels of its sign-in methods (auth/oauth/, providers/).
+	// Pi-ai keeps producing English; i18n/signin-text.ts translates each one where the TUI or `pi auth login` shows it.
+	"Enter {name}": "输入 {name}",
+	"Complete login in your browser, or paste the authorization code / redirect URL here:":
+		"在浏览器中完成登录,再把授权码或重定向 URL 粘贴到这里:",
+	"Complete sign-in in your browser, or paste the authorization code / redirect URL here:":
+		"在浏览器中完成登录,再把授权码或重定向 URL 粘贴到这里:",
+	"Complete login in your browser, or paste the final redirect URL here:":
+		"在浏览器中完成登录,再把最终的重定向 URL 粘贴到这里:",
+	"Paste the code Anthropic shows after you sign in:": "粘贴登录后 Anthropic 显示的代码:",
+	"Paste the authorization code": "粘贴授权码",
+	"GitHub Enterprise URL/domain (blank for github.com)": "GitHub Enterprise 的 URL/域名(github.com 留空)",
+	"Configure AWS credentials, then press Enter to continue": "配置好 AWS 凭据后按 Enter 继续",
+	"Select Anthropic login method:": "选择 Anthropic 登录方式:",
+	"Select OpenAI Codex login method:": "选择 OpenAI Codex 登录方式:",
+	"Select Amazon Bedrock authentication method:": "选择 Amazon Bedrock 认证方式:",
+	"Select Google Vertex AI authentication method:": "选择 Google Vertex AI 认证方式:",
+	"Sign in to Radius:": "登录 Radius:",
+	"Browser login (default)": "浏览器登录(默认)",
+	"Copy code login (headless)": "复制代码登录(无浏览器)",
+	"Device code login (headless)": "设备码登录(无浏览器)",
+	"Bearer token": "bearer 令牌",
+	"Existing AWS credential chain": "现有的 AWS 凭据链",
+	"Application Default Credentials": "应用默认凭据(ADC)",
+	"Service account credentials file": "服务账号凭据文件",
+	"Sign in with browser (recommended)": "用浏览器登录(推荐)",
+	"Sign in with device code (when signing in from another device)": "用设备码登录(在另一台设备上登录时)",
+	"AWS credential provider chain": "AWS 凭据链",
+	// The instructions shown next to a sign-in URL (auth/oauth/*.ts)
+	"Complete login in your browser. If the browser is on another machine, paste the final redirect URL here.":
+		"在浏览器中完成登录。如果浏览器在另一台机器上,把最终的重定向 URL 粘贴到这里。",
+	"Complete sign-in in your browser. If the callback does not complete, paste the final redirect URL here.":
+		"在浏览器中完成登录。如果回调没有完成,把最终的重定向 URL 粘贴到这里。",
+	"Complete sign-in in your browser. If the browser is on another machine, paste the final redirect URL here.":
+		"在浏览器中完成登录。如果浏览器在另一台机器上,把最终的重定向 URL 粘贴到这里。",
+	"Complete login in your browser, then copy the code Anthropic shows and paste it here.":
+		"在浏览器中完成登录,再复制 Anthropic 显示的代码并粘贴到这里。",
+	"A browser window should open. Complete login to finish.": "应该会打开一个浏览器窗口。完成登录即可结束。",
+	"Continue in your browser.": "请在浏览器中继续。",
+	// What a flow asks for when the browser is elsewhere, so the address gets pasted by hand (auth/oauth/*.ts)
+	"Continue with Google in your browser. If the browser is on another machine, paste the final URL from its address bar here:":
+		"在浏览器中用 Google 继续登录。如果浏览器在另一台机器上,把地址栏里的最终 URL 粘贴到这里:",
+	"Continue in your browser. If the browser is on another machine, paste the final address from its address bar here:":
+		"请在浏览器中继续登录。如果浏览器在另一台机器上,把地址栏里的最终地址粘贴到这里:",
+	// Progress notes and information a sign-in flow sends (auth/oauth/*.ts, providers/amazon-bedrock.ts, providers/google-vertex.ts)
+	"Exchanging authorization code for tokens...": "正在用授权码换取 token...",
+	"Exchanging authorization code for an API key...": "正在用授权码换取 API key...",
+	"Enabling models...": "正在启用模型...",
+	"Finishing sign-in...": "正在完成登录...",
+	"Enabling Meta Model API access...": "正在启用 Meta Model API 访问...",
+	"Amazon Bedrock supports AWS profiles, IAM credentials, and role-based credentials.":
+		"Amazon Bedrock 支持 AWS profile、IAM 凭据和基于角色的凭据。",
+	"Run `gcloud auth application-default login`, then provide the project and location.":
+		"运行 `gcloud auth application-default login`,然后提供项目和位置。",
+	"Provide a service account credentials file, project, and location.": "提供服务账号凭据文件、项目和位置。",
+	"Requests on the Google AI Ultra plan follow Google's Unpaid Services terms: Google may log and review prompts and responses.":
+		"Google AI Ultra 套餐的请求遵循 Google 的 Unpaid Services 条款:Google 可能会记录并审阅提示词和回复。",
+	"Unpaid Services terms": "Unpaid Services 条款",
+	// What a device flow says when the provider refuses or stops answering (auth/oauth/*.ts): pi-ai throws these, and
+	// `pi auth login` and /login show the text inside their own sentence.
+	"Device authorization expired.": "设备授权已过期。",
+	"Device authorization was denied.": "设备授权被拒绝了。",
+	"Invalid device token response": "设备令牌响应无效",
+	"Invalid callback": "回调无效",
+	"Kimi Code login was denied.": "Kimi Code 登录被拒绝了。",
+	"Kimi Code device authorization expired. Please restart login.": "Kimi Code 设备授权已过期。请重新登录。",
+	"Meta login was denied.": "Meta 登录被拒绝了。",
+	"Meta device authorization expired. Please restart login.": "Meta 设备授权已过期。请重新登录。",
+	"xAI device authorization was denied": "xAI 设备授权被拒绝",
+	"xAI device code expired": "xAI 设备码已过期",
+	// Errors a session reports while it runs (core/agent-session.ts)
+	"Authentication failed for \"{provider}\". Credentials may have expired or network is unavailable. Run '/login {provider}' to re-authenticate.":
+		"提供商 \"{provider}\" 认证失败。凭据可能已过期,或网络不可用。运行 '/login {provider}' 重新认证。",
+	"Extension failed, blocking execution: {error}": "扩展执行失败,阻塞了这次调用: {error}",
+	"Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.":
+		"压缩正在进行,无法提交消息。请等压缩结束再试。",
+	"No API key for {provider}/{model}": "{provider}/{model} 没有 API key",
+	"Already compacted": "已经压缩过了",
+	"Nothing to compact (session too small)": "没有可压缩的内容(会话太小)",
+	"Compaction failed: {error}": "压缩失败: {error}",
+	"compaction failed": "压缩失败",
+	"Context overflow recovery failed: {error}": "上下文溢出恢复失败: {error}",
+	"Auto-compaction failed: {error}": "自动压缩失败: {error}",
+	"Retry cancelled": "重试已取消",
+	"Wait for the current response to finish before navigating the session tree.": "请等当前回复结束,再跳转会话树。",
+	"Entry {id} not found": "没有找到条目 {id}",
+	"No model available for summarization": "没有可用于摘要的模型",
+	"No model selected": "未选择模型",
+	// models.json that pi could not read (core/model-config.ts)
+	"Failed to parse models.json: {error}\n\nFile: {path}": "解析 models.json 失败: {error}\n\n文件: {path}",
+	"Invalid models.json schema:\n{errors}\n\nFile: {path}": "models.json schema 无效:\n{errors}\n\n文件: {path}",
+	"Unknown schema error": "未知的 schema 错误",
+	// Names of the values a config entry stands for, as a resolution error names them (core/, extensions/)
+	'API key for provider "{provider}"': '提供商 "{provider}" 的 API key',
+	'MCP server "{name}"': 'MCP 服务器 "{name}"',
+	'MCP server "{name}" env "{key}"': 'MCP 服务器 "{name}" 的环境变量 "{key}"',
+	'MCP server "{name}" oauth.clientSecret': 'MCP 服务器 "{name}" 的 oauth.clientSecret',
+	// Rows and hints of the TUI (components/)
+	"[{type}] renderer failed: {error}": "[{type}] 渲染器失败: {error}",
+	"Model calls: {cost}": "模型调用: {cost}",
+	"Mermaid diagram not rendered: {warning}": "Mermaid 图未渲染: {warning}",
+	"Mermaid diagram not rendered: needs {width} columns, {available} available":
+		"Mermaid 图未渲染: 需要 {width} 列,可用 {available} 列",
+	" (+{count} more)": " (还有 {count} 条)",
+	// The provider API keys `pi --help` lists as environment variables (cli/args.ts)
+	"Anthropic Claude API key": "Anthropic Claude 的 API key",
+	"Ant Ling API key": "Ant Ling 的 API key",
+	"OpenAI GPT API key": "OpenAI GPT 的 API key",
+	"Azure OpenAI API key": "Azure OpenAI 的 API key",
+	"DeepSeek API key": "DeepSeek 的 API key",
+	"NVIDIA NIM API key": "NVIDIA NIM 的 API key",
+	"Google Gemini API key": "Google Gemini 的 API key",
+	"Groq API key": "Groq 的 API key",
+	"Cerebras API key": "Cerebras 的 API key",
+	"xAI Grok API key": "xAI Grok 的 API key",
+	"Fireworks API key": "Fireworks 的 API key",
+	"Together AI API key": "Together AI 的 API key",
+	"Baseten API key": "Baseten 的 API key",
+	"OpenRouter API key": "OpenRouter 的 API key",
+	"Vercel AI Gateway API key": "Vercel AI Gateway 的 API key",
+	"Mistral API key": "Mistral 的 API key",
+	"MiniMax API key": "MiniMax 的 API key",
+	"Moonshot AI API key": "Moonshot AI 的 API key",
+	"OpenCode Zen/OpenCode Go API key": "OpenCode Zen/OpenCode Go 的 API key",
+	"Kimi For Coding API key": "Kimi For Coding 的 API key",
+	"Meta Model API key": "Meta Model 的 API key",
 };

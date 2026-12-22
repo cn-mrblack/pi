@@ -332,7 +332,9 @@ function reportSettingsErrors(settingsManager: SettingsManager, context: string)
 	const errors = settingsManager.drainErrors();
 	for (const { scope, error } of errors) {
 		console.error(
-			chalk.yellow(t("Warning ({context}, {scope} settings): {error}", { context, scope, error: error.message })),
+			chalk.yellow(
+				t("Warning ({context}, {scope} settings): {error}", { context, scope: t(scope), error: error.message }),
+			),
 		);
 		if (error.stack) {
 			console.error(chalk.dim(error.stack));

@@ -1,11 +1,13 @@
 import type { AuthInteraction, AuthPrompt, AuthType, Provider } from "@earendil-works/pi-ai";
 import { replaceControlCharacters } from "@earendil-works/pi-tui";
 import { APP_NAME, getAuthPath } from "../config.ts";
+import { isLoginCancelled } from "../core/login-cancel.ts";
 import { CredentialSynchronizationError, type ModelRuntime } from "../core/model-runtime.ts";
 import { findMatchingProviders } from "../core/provider-matching.ts";
 import { RADIUS_PROVIDER_ID } from "../core/radius.ts";
 import { planRadiusMcpServer } from "../core/radius-mcp.ts";
 import { addMcpServerConfig } from "../extensions/mcp/config.ts";
+import { tSigninText } from "../i18n/signin-text.ts";
 import { t } from "../i18n/translate.ts";
 import { displayUrl, webUrl } from "../utils/web-url.ts";
 
@@ -75,7 +77,8 @@ export async function runAuthLogin(args: string[], options: AuthLoginOptions): P
 			{ getDeviceId: options.getDeviceId },
 		);
 	} catch (error: unknown) {
-		const message = error instanceof Error ? error.message : String(error);
+		// A provider's own wording of a refusal arrives English; anything else t() does not know comes back as written.
+		const message = tSigninText(error instanceof Error ? error.message : String(error));
 		if (error instanceof CredentialSynchronizationError) {
 			terminal.error(
 				t("{label}, but local model state could not be synchronized: {error}", {
@@ -83,7 +86,7 @@ export async function runAuthLogin(args: string[], options: AuthLoginOptions): P
 					error: message,
 				}),
 			);
-		} else if (signal.aborted || message === "Login cancelled") {
+		} else if (signal.aborted || isLoginCancelled(error)) {
 			terminal.error(t("Login cancelled."));
 		} else {
 			terminal.error(t("Failed to log in to {provider}: {error}", { provider: provider.name, error: message }));
@@ -177,7 +180,7 @@ function createLoginInteraction(
 		// A provider whose only method is the browser sign-in still gets it, without opening the browser.
 		if (!onlyOther) return first.id;
 		if (moreOthers.length > 0) return selectInTerminal(prompt.message, others, terminal, promptSignal);
-		terminal.write(`${prompt.message} ${onlyOther.label}`);
+		terminal.write(`${tSigninText(prompt.message)} ${tSigninText(onlyOther.label)}`);
 		return onlyOther.id;
 	}
 
@@ -187,8 +190,9 @@ function createLoginInteraction(
 			// The browser callback can finish a step before the pasted code, cancelling just that prompt.
 			const promptSignal = prompt.signal ? AbortSignal.any([signal, prompt.signal]) : signal;
 			if (prompt.type === "select") return selectMethod(prompt, promptSignal);
+			// The placeholder is an address or an example code, so it stays as pi-ai wrote it.
 			const placeholder = prompt.placeholder ? ` (${prompt.placeholder})` : "";
-			const message = `${prompt.message}${placeholder}: `;
+			const message = `${tSigninText(prompt.message)}${placeholder}: `;
 			return prompt.type === "secret"
 				? terminal.secret(message, promptSignal)
 				: terminal.question(message, promptSignal);
@@ -196,16 +200,18 @@ function createLoginInteraction(
 		notify(event) {
 			if (event.type === "auth_url") {
 				terminal.write(`${t("Open this URL to sign in:")}\n  ${displayUrl(event.url)}`);
-				if (event.instructions) terminal.write(event.instructions);
+				if (event.instructions) terminal.write(tSigninText(event.instructions));
 				const target = webUrl(event.url);
 				if (target !== undefined && request.browser) terminal.openUrl(target);
 				// Providers without a method choice have nothing else to offer, so they get no hint.
 				const rerun = `"${APP_NAME} auth login ${providerId} --no-browser"`;
 				const [onlyMethod, ...moreMethods] = skippedMethods;
 				if (onlyMethod !== undefined && moreMethods.length === 0) {
-					terminal.write(t('To use "{method}" instead, run {command}', { method: onlyMethod, command: rerun }));
+					terminal.write(
+						t('To use "{method}" instead, run {command}', { method: tSigninText(onlyMethod), command: rerun }),
+					);
 				} else if (onlyMethod !== undefined) {
-					const labels = skippedMethods.map((label) => `"${label}"`).join(", ");
+					const labels = skippedMethods.map((label) => `"${tSigninText(label)}"`).join(", ");
 					terminal.write(
 						t("Other sign-in methods: {methods}. Run {command} to choose one.", {
 							methods: labels,
@@ -223,12 +229,13 @@ function createLoginInteraction(
 				}
 				terminal.write(t("Waiting for authentication..."));
 			} else if (event.type === "info") {
-				terminal.write(event.message);
+				terminal.write(tSigninText(event.message));
 				for (const link of event.links ?? []) {
-					terminal.write(`  ${link.label ? `${link.label}: ` : ""}${displayUrl(link.url)}`);
+					const label = link.label ? `${tSigninText(link.label)}: ` : "";
+					terminal.write(`  ${label}${displayUrl(link.url)}`);
 				}
 			} else {
-				terminal.write(event.message);
+				terminal.write(tSigninText(event.message));
 			}
 		},
 	};
@@ -240,9 +247,10 @@ async function selectInTerminal(
 	terminal: LoginTerminal,
 	signal: AbortSignal,
 ): Promise<string> {
-	terminal.write(message);
+	terminal.write(tSigninText(message));
 	options.forEach((option, index) => {
-		terminal.write(`  ${index + 1}. ${option.label}${option.description ? ` - ${option.description}` : ""}`);
+		const description = option.description ? ` - ${tSigninText(option.description)}` : "";
+		terminal.write(`  ${index + 1}. ${tSigninText(option.label)}${description}`);
 	});
 	while (true) {
 		const answer = (await terminal.question(t("Select 1-{count}: ", { count: options.length }), signal)).trim();

@@ -17,6 +17,7 @@ import {
 	str,
 	toolTimerText,
 } from "../../core/tools/render-utils.ts";
+import { t } from "../../i18n/translate.ts";
 import { keyHint } from "../../modes/interactive/components/keybinding-hints.ts";
 import { VisualLinePreview } from "../../modes/interactive/components/visual-truncate.ts";
 import { CodeHighlighter, type Theme } from "../../modes/interactive/theme/theme.ts";
@@ -127,7 +128,7 @@ export const codemodeRenderers: Pick<
 			const priced = calls.filter((call) => call.cost);
 			if (priced.length > 1) {
 				const total = priced.reduce((sum, call) => sum + (call.cost ?? 0), 0);
-				lines.push(theme.fg("muted", `Model calls: ${formatCost(total)}`));
+				lines.push(theme.fg("muted", t("Model calls: {cost}", { cost: formatCost(total) })));
 			}
 			component.addChild(new Spacer(1));
 			component.addChild(new Text(lines.join("\n"), 0, 0));
@@ -161,7 +162,11 @@ export const codemodeRenderers: Pick<
 				);
 				// The collapsed preview hides the truncation notice at the end, so name the file here.
 				const fullOutputPath = result.details?.fullOutputPath;
-				if (fullOutputPath) component.addChild(new Text(theme.fg("muted", `Full output: ${fullOutputPath}`), 0, 0));
+				if (fullOutputPath) {
+					component.addChild(
+						new Text(theme.fg("muted", t("Full output: {path}", { path: fullOutputPath })), 0, 0),
+					);
+				}
 			}
 		}
 		if (timerText) {

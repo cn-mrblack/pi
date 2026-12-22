@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { type Static, Type } from "typebox";
 import { Compile } from "typebox/compile";
 import type { TLocalizedValidationError } from "typebox/error";
+import { t } from "../i18n/translate.ts";
 import { stripJsonComments } from "../utils/json.ts";
 import { normalizePath } from "../utils/paths.ts";
 import { stripBom } from "../utils/text.ts";
@@ -336,13 +337,19 @@ export class ModelConfig {
 		} catch (error) {
 			return new ModelConfig(
 				new Map(),
-				`Failed to parse models.json: ${error instanceof Error ? error.message : error}\n\nFile: ${path}`,
+				t("Failed to parse models.json: {error}\n\nFile: {path}", {
+					error: error instanceof Error ? error.message : String(error),
+					path,
+				}),
 			);
 		}
 
 		if (!validateModelsConfig.Check(parsed)) {
-			const errors = modelsConfigErrors(parsed).join("\n") || "Unknown schema error";
-			return new ModelConfig(new Map(), `Invalid models.json schema:\n${errors}\n\nFile: ${path}`);
+			const errors = modelsConfigErrors(parsed).join("\n") || t("Unknown schema error");
+			return new ModelConfig(
+				new Map(),
+				t("Invalid models.json schema:\n{errors}\n\nFile: {path}", { errors, path }),
+			);
 		}
 
 		const providers = new Map<string, ModelsJsonProvider>();

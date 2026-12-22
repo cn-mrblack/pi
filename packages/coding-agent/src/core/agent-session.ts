@@ -259,6 +259,14 @@ export type AgentSessionEventListener = (event: AgentSessionEvent) => void;
 // Types
 // ============================================================================
 
+/** The error of a provider whose stored OAuth credential no longer works. Both prompt paths and setModel report it. */
+function authenticationFailedMessage(provider: string): string {
+	return t(
+		"Authentication failed for \"{provider}\". Credentials may have expired or network is unavailable. Run '/login {provider}' to re-authenticate.",
+		{ provider },
+	);
+}
+
 function withoutDeletedHeaders(headers: ProviderHeaders | undefined): Record<string, string> | undefined {
 	return headers
 		? Object.fromEntries(Object.entries(headers).filter((entry): entry is [string, string] => entry[1] !== null))
@@ -621,11 +629,7 @@ export class AgentSession {
 
 		const isOAuth = this._modelRuntime.isUsingOAuth(model.provider);
 		if (isOAuth) {
-			throw new Error(
-				`Authentication failed for "${model.provider}". ` +
-					`Credentials may have expired or network is unavailable. ` +
-					`Run '/login ${model.provider}' to re-authenticate.`,
-			);
+			throw new Error(authenticationFailedMessage(model.provider));
 		}
 		throw new Error(formatNoApiKeyFoundMessage(model.provider));
 	}
@@ -793,7 +797,7 @@ export class AgentSession {
 			if (err instanceof Error) {
 				throw err;
 			}
-			throw new Error(`Extension failed, blocking execution: ${String(err)}`);
+			throw new Error(t("Extension failed, blocking execution: {error}", { error: String(err) }));
 		}
 	}
 
@@ -2275,7 +2279,7 @@ export class AgentSession {
 
 		if (this._compactionAbortController !== undefined || this._branchSummaryAbortController !== undefined) {
 			throw new Error(
-				"Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.",
+				t("Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry."),
 			);
 		}
 
@@ -2354,11 +2358,7 @@ export class AgentSession {
 		if (!hasConfiguredAuth) {
 			const isOAuth = this._modelRuntime.isUsingOAuth(this.model.provider);
 			if (isOAuth) {
-				throw new Error(
-					`Authentication failed for "${this.model.provider}". ` +
-						`Credentials may have expired or network is unavailable. ` +
-						`Run '/login ${this.model.provider}' to re-authenticate.`,
-				);
+				throw new Error(authenticationFailedMessage(this.model.provider));
 			}
 			throw new Error(formatNoApiKeyFoundMessage(this.model.provider));
 		}
@@ -2764,7 +2764,7 @@ export class AgentSession {
 	 */
 	async setModel(model: Model<any>, options: ModelMutationOptions = {}): Promise<void> {
 		if (!(await this._modelRuntime.checkAuth(model.provider))) {
-			throw new Error(`No API key for ${model.provider}/${model.id}`);
+			throw new Error(t("No API key for {provider}/{model}", { provider: model.provider, model: model.id }));
 		}
 
 		const previousModel = this.model;
@@ -3062,9 +3062,9 @@ export class AgentSession {
 				// Check why we can't compact
 				const lastEntry = pathEntries[pathEntries.length - 1];
 				if (lastEntry?.type === "compaction") {
-					throw new Error("Already compacted");
+					throw new Error(t("Already compacted"));
 				}
-				throw new Error("Nothing to compact (session too small)");
+				throw new Error(t("Nothing to compact (session too small)"));
 			}
 
 			let extensionCompaction: CompactionResult | undefined;
@@ -3165,7 +3165,7 @@ export class AgentSession {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			const aborted = this._compactionAbortController.signal.aborted || cancelledByExtension;
-			const errorMessage = aborted ? undefined : `Compaction failed: ${message}`;
+			const errorMessage = aborted ? undefined : t("Compaction failed: {error}", { error: message });
 			this._clearManualCompactionState();
 			this._emit({
 				type: "compaction_end",
@@ -3488,14 +3488,14 @@ export class AgentSession {
 			// Continue once so queued messages are delivered.
 			return this.agent.hasQueuedMessages();
 		} catch (error) {
-			const message = error instanceof Error ? error.message : "compaction failed";
+			const message = error instanceof Error ? error.message : t("compaction failed");
 			const aborted = abortController?.signal.aborted === true || cancelledByExtension;
 			if (started) {
 				const errorMessage = aborted
 					? undefined
 					: reason === "overflow"
-						? `Context overflow recovery failed: ${message}`
-						: `Auto-compaction failed: ${message}`;
+						? t("Context overflow recovery failed: {error}", { error: message })
+						: t("Auto-compaction failed: {error}", { error: message });
 				this._emit({
 					type: "compaction_end",
 					reason,
@@ -4037,7 +4037,7 @@ export class AgentSession {
 			type: "auto_retry_end",
 			success: false,
 			attempt,
-			finalError: "Retry cancelled",
+			finalError: t("Retry cancelled"),
 		});
 	}
 
@@ -4253,18 +4253,18 @@ export class AgentSession {
 		options: { summarize?: boolean; customInstructions?: string; replaceInstructions?: boolean; label?: string } = {},
 	): Promise<{ editorText?: string; cancelled: boolean; aborted?: boolean; summaryEntry?: BranchSummaryEntry }> {
 		if (this.isStreaming || this._promptPreflightCount > 0) {
-			throw new Error("Wait for the current response to finish before navigating the session tree.");
+			throw new Error(t("Wait for the current response to finish before navigating the session tree."));
 		}
 		if (this.isCompacting) {
 			throw new Error(
-				"Wait for the current compaction or tree navigation to finish before navigating the session tree.",
+				t("Wait for the current compaction or tree navigation to finish before navigating the session tree."),
 			);
 		}
 
 		const oldLeafId = this.sessionManager.getLeafId();
 		const targetEntry = this.sessionManager.getEntry(targetId);
 		if (!targetEntry) {
-			throw new Error(`Entry ${targetId} not found`);
+			throw new Error(t("Entry {id} not found", { id: targetId }));
 		}
 		const { newLeafId, editorText } = resolveTreeNavigationTarget(targetEntry);
 
@@ -4276,7 +4276,7 @@ export class AgentSession {
 
 		// Model required for summarization
 		if (options.summarize && !this.model) {
-			throw new Error("No model available for summarization");
+			throw new Error(t("No model available for summarization"));
 		}
 
 		// Collect entries to summarize (from old leaf to the common ancestor with the new leaf). A selected
@@ -4599,7 +4599,7 @@ export class AgentSession {
 	async summarizeForBugReport(options: { hint?: string; signal: AbortSignal }): Promise<string> {
 		const model = this.model;
 		if (!model) {
-			throw new Error("No model selected");
+			throw new Error(t("No model selected"));
 		}
 		return generateBugReportSummary({
 			...(await this._getSummarizationRequestAuth(model, options.signal)),

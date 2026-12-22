@@ -628,8 +628,8 @@ export async function findInitialModel(options: {
 		pending.delete(id);
 		signal ??= AbortSignal.timeout(5000);
 		const { aborted, errors } = await modelRuntime.refresh({ providers: [id], signal });
-		if (aborted) warnings.push(`The ${name} model catalog refresh timed out.`);
-		else if (errors.has(id)) warnings.push(`Could not refresh the ${name} model catalog.`);
+		if (aborted) warnings.push(t("The {name} model catalog refresh timed out.", { name }));
+		else if (errors.has(id)) warnings.push(t("Could not refresh the {name} model catalog.", { name }));
 	}
 
 	async function restore(provider: string, id: string) {
@@ -643,7 +643,8 @@ export async function findInitialModel(options: {
 	const previous = options.sessionModel;
 	if (previous) {
 		model = await restore(previous.provider, previous.modelId);
-		if (!model) warnings.push(`Could not restore model ${previous.provider}/${previous.modelId}.`);
+		if (!model)
+			warnings.push(t("Could not restore model {model}.", { model: `${previous.provider}/${previous.modelId}` }));
 	}
 	if (!model && defaultProvider && defaultModelId) model = await restore(defaultProvider, defaultModelId);
 

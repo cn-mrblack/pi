@@ -103,6 +103,7 @@ import type {
 import { FooterDataProvider, type ReadonlyFooterDataProvider } from "../../core/footer-data-provider.ts";
 import { configureHttpDispatcher, formatHttpIdleTimeoutMs } from "../../core/http-dispatcher.ts";
 import { type AppKeybinding, KeybindingsManager } from "../../core/keybindings.ts";
+import { isLoginCancelled, LOGIN_CANCELLED_MESSAGE } from "../../core/login-cancel.ts";
 import { createCompactionSummaryMessage, createCustomMessage } from "../../core/messages.ts";
 import {
 	defaultModelPerProvider,
@@ -140,6 +141,7 @@ import { getBranchSelection } from "../../core/virtual-models.ts";
 import { addMcpServerConfig } from "../../extensions/mcp/config.ts";
 import { resolveLocale, setLocale } from "../../i18n/locale.ts";
 import { applyOAuthPageTexts } from "../../i18n/oauth-page.ts";
+import { tSigninText } from "../../i18n/signin-text.ts";
 import { t } from "../../i18n/translate.ts";
 import { getChangelogPath, getNewEntries, normalizeChangelogLinks, parseChangelog } from "../../utils/changelog.ts";
 import { copyToClipboard, readClipboardFilePaths, readClipboardText } from "../../utils/clipboard.ts";
@@ -3673,7 +3675,9 @@ export class InteractiveMode {
 				if (command) {
 					if (this.session.isBashRunning) {
 						this.showWarning(
-							`A bash command is already running. Press ${keyText("app.interrupt")} to cancel it first.`,
+							t("A bash command is already running. Press {key} to cancel it first.", {
+								key: keyText("app.interrupt"),
+							}),
 						);
 						this.editor.setText(text);
 						return;
@@ -6876,7 +6880,7 @@ export class InteractiveMode {
 						error: errorMsg,
 					}),
 				);
-			} else if (errorMsg === t("Login cancelled")) {
+			} else if (isLoginCancelled(error)) {
 				onBack?.();
 			} else {
 				this.showError(
@@ -6898,19 +6902,21 @@ export class InteractiveMode {
 				this.ui.setFocus(dialog);
 				this.ui.requestRender();
 			};
-			const labels = prompt.options.map((option) => option.label);
+			// A provider's own method names ("Browser login (default)") arrive English; the picker shows them in the
+			// active locale, so the choice maps back through the same tSigninText() call.
+			const labels = prompt.options.map((option) => tSigninText(option.label));
 			const selector = new ExtensionSelectorComponent(
-				prompt.message,
+				tSigninText(prompt.message),
 				labels,
 				(optionLabel) => {
 					restoreDialog();
-					const id = prompt.options.find((option) => option.label === optionLabel)?.id;
+					const id = prompt.options.find((option) => tSigninText(option.label) === optionLabel)?.id;
 					if (id) resolve(id);
-					else reject(new Error(t("Login cancelled")));
+					else reject(new Error(LOGIN_CANCELLED_MESSAGE));
 				},
 				() => {
 					restoreDialog();
-					reject(new Error(t("Login cancelled")));
+					reject(new Error(LOGIN_CANCELLED_MESSAGE));
 				},
 				{ description: providerId === RADIUS_PROVIDER_ID ? t(RADIUS_LOGIN_INTRO) : undefined },
 			);
@@ -6926,16 +6932,16 @@ export class InteractiveMode {
 		if (prompt.type === "select") {
 			response = this.showAuthSelect(dialog, prompt, providerId);
 		} else if (prompt.type === "manual_code") {
-			response = dialog.showManualInput(prompt.message);
+			response = dialog.showManualInput(tSigninText(prompt.message));
 		} else {
-			response = dialog.showPrompt(prompt.message, prompt.placeholder);
+			response = dialog.showPrompt(tSigninText(prompt.message), prompt.placeholder);
 		}
 		if (!prompt.signal) return response;
-		if (prompt.signal.aborted) throw new Error(t("Login cancelled"));
+		if (prompt.signal.aborted) throw new Error(LOGIN_CANCELLED_MESSAGE);
 		const signal = prompt.signal;
 		let onAbort: (() => void) | undefined;
 		const aborted = new Promise<string>((_resolve, reject) => {
-			onAbort = () => reject(new Error(t("Login cancelled")));
+			onAbort = () => reject(new Error(LOGIN_CANCELLED_MESSAGE));
 			signal.addEventListener("abort", onAbort, { once: true });
 		});
 		try {
@@ -6947,14 +6953,15 @@ export class InteractiveMode {
 
 	private notifyAuthDialog(dialog: LoginDialogComponent, event: AuthEvent): void {
 		if (event.type === "auth_url") {
-			dialog.showAuth(event.url, event.instructions);
+			dialog.showAuth(event.url, event.instructions && tSigninText(event.instructions));
 		} else if (event.type === "device_code") {
 			dialog.showDeviceCode(event);
 			dialog.showWaiting(t("Waiting for authentication..."));
 		} else if (event.type === "info") {
-			dialog.showInfo(event.message, event.links);
+			const links = event.links?.map(({ url, label }) => ({ url, label: label && tSigninText(label) }));
+			dialog.showInfo(tSigninText(event.message), links);
 		} else {
-			dialog.showProgress(event.message);
+			dialog.showProgress(tSigninText(event.message));
 		}
 	}
 
@@ -7011,7 +7018,8 @@ export class InteractiveMode {
 			if (providerId === RADIUS_PROVIDER_ID) this.offerRadiusMcpServer(providerId, providerName);
 		} catch (error: unknown) {
 			restoreEditor();
-			const errorMsg = error instanceof Error ? error.message : String(error);
+			// A provider's own wording of a refusal arrives English; anything else t() does not know comes back as written.
+			const errorMsg = tSigninText(error instanceof Error ? error.message : String(error));
 			if (error instanceof CredentialSynchronizationError) {
 				this.showError(
 					t("{label}, but local model state could not be synchronized: {error}", {
@@ -7019,7 +7027,7 @@ export class InteractiveMode {
 						error: errorMsg,
 					}),
 				);
-			} else if (errorMsg === t("Login cancelled")) {
+			} else if (isLoginCancelled(error)) {
 				onBack?.();
 			} else {
 				this.showError(t("Failed to login to {provider}: {error}", { provider: providerName, error: errorMsg }));

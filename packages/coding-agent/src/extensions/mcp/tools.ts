@@ -33,6 +33,7 @@ import type {
 } from "../../core/extensions/types.ts";
 import { READ_MCP_RESOURCE_TOOL } from "../../core/mcp-servers.ts";
 import { formatToolCallWithArgs, getTextOutput, replaceTabs } from "../../core/tools/render-utils.ts";
+import { t } from "../../i18n/translate.ts";
 import { keyHint } from "../../modes/interactive/components/keybinding-hints.ts";
 import { VisualLinePreview } from "../../modes/interactive/components/visual-truncate.ts";
 import { writeOutputFile } from "../../utils/output-files.ts";
@@ -195,7 +196,11 @@ export function createMcpToolRenderers(label: string): ToolRenderers {
 					}),
 				);
 				const fullOutputPath = (result.details as McpToolDetails | undefined)?.fullOutputPath;
-				if (fullOutputPath) component.addChild(new Text(theme.fg("muted", `Full output: ${fullOutputPath}`), 0, 0));
+				if (fullOutputPath) {
+					component.addChild(
+						new Text(theme.fg("muted", t("Full output: {path}", { path: fullOutputPath })), 0, 0),
+					);
+				}
 			}
 			return component;
 		},

@@ -30,6 +30,7 @@ import {
 } from "@earendil-works/pi-ai";
 import { getApiProvider, getClassifierApiProvider, getImagesApiProvider } from "@earendil-works/pi-ai/compat";
 import { classifierErrorResult, imageErrorResult } from "@earendil-works/pi-ai/utils/model-operations";
+import { t } from "../i18n/translate.ts";
 import type {
 	ModelConfig,
 	ModelsJsonClassifierModelOverride,
@@ -644,7 +645,11 @@ function composeApiKeyAuth(
 						: undefined;
 			} else if (rawKey !== undefined) {
 				const env = await configContextEnv([rawKey], input.ctx);
-				const key = resolveConfigValueOrThrow(rawKey, `API key for provider "${providerId}"`, env);
+				const key = resolveConfigValueOrThrow(
+					rawKey,
+					t('API key for provider "{provider}"', { provider: providerId }),
+					env,
+				);
 				result = inherited
 					? await inherited.resolve({ ...input, credential: { type: "api_key", key } })
 					: { auth: { apiKey: key }, source: "configured API key" };

@@ -11,6 +11,7 @@ import {
 	TruncatedText,
 	type TUI,
 } from "@earendil-works/pi-tui";
+import { LOGIN_CANCELLED_MESSAGE } from "../../../core/login-cancel.ts";
 import { t } from "../../../i18n/translate.ts";
 import { copyToClipboard } from "../../../utils/clipboard.ts";
 import { openBrowser } from "../../../utils/open-browser.ts";
@@ -117,11 +118,11 @@ export class LoginDialogComponent extends Container implements Focusable {
 		this.clearDeviceCodeAction();
 		this.abortController.abort();
 		if (this.inputRejecter) {
-			this.inputRejecter(new Error(t("Login cancelled")));
+			this.inputRejecter(new Error(LOGIN_CANCELLED_MESSAGE));
 			this.inputResolver = undefined;
 			this.inputRejecter = undefined;
 		}
-		this.onComplete(false, t("Login cancelled"));
+		this.onComplete(false, LOGIN_CANCELLED_MESSAGE);
 	}
 
 	/**
@@ -234,7 +235,7 @@ export class LoginDialogComponent extends Container implements Focusable {
 		this.contentContainer.addChild(new Spacer(1));
 		this.contentContainer.addChild(new Text(theme.fg("text", message), 1, 0));
 		if (placeholder) {
-			this.contentContainer.addChild(new Text(theme.fg("dim", `e.g., ${placeholder}`), 1, 0));
+			this.contentContainer.addChild(new Text(theme.fg("dim", t("e.g., {value}", { value: placeholder })), 1, 0));
 		}
 		this.contentContainer.addChild(this.input);
 		this.contentContainer.addChild(

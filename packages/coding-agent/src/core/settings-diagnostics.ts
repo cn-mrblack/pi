@@ -1,10 +1,14 @@
+import { t } from "../i18n/translate.ts";
 import type { AgentSessionRuntimeDiagnostic } from "./agent-session-services.ts";
 import type { SettingsManager } from "./settings-manager.ts";
 
 export function collectSettingsDiagnostics(settingsManager: SettingsManager): AgentSessionRuntimeDiagnostic[] {
 	return settingsManager.drainErrors().map(({ scope, path, error }) => ({
 		type: "warning",
-		message: path ? `Invalid settings file ${path}: ${error.message}` : `Invalid ${scope} settings: ${error.message}`,
+		message: path
+			? t("Invalid settings file {path}: {error}", { path, error: error.message })
+			: // The scope is a word of the sentence, not an identifier, so it takes the active locale's wording.
+				t("Invalid {scope} settings: {error}", { scope: t(scope), error: error.message }),
 	}));
 }
 
