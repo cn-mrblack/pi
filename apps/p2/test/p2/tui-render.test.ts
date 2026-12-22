@@ -78,6 +78,9 @@ const ctx = (ref = theme()) => ({
 const entry = (id: number, record: Omit<EntryRecord, "id" | "conversationId">): EntryRecord =>
 	({ id: id as EntryId, conversationId: ROOT_CONVERSATION_ID, ...record }) as EntryRecord;
 /** Docs are JSON in the real view; fixtures pass Durable's typed documents. */
+// These tests assert the English copy the TUI renders: pin the locale so they hold under any LANG.
+process.env.PI_LANG = "en";
+
 const viewOf = (entries: EntryRecord[], docs: Record<string, unknown> = {}): ConversationView => ({
 	conversation: { id: ROOT_CONVERSATION_ID } as ConversationView["conversation"],
 	entries,

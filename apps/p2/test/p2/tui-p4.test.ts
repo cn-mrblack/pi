@@ -45,6 +45,9 @@ const CTRL_P = "\x10";
 const SHIFT_TAB = "\x1b[Z";
 const ALT_UP = "\x1b[1;3A";
 
+// These tests assert the English copy the TUI renders: pin the locale so they hold under any LANG.
+process.env.PI_LANG = "en";
+
 const session = (id: string, patch: Partial<Session> = {}): Session => ({
 	id,
 	cwd: "/work",

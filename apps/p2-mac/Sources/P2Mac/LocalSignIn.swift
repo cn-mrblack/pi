@@ -19,27 +19,41 @@ enum LocalSignIn {
 	/// The local owner session cookie of the p2 at `origin`, signed in with the owner key of `dataDir`.
 	static func cookie(origin: URL, dataDir: URL) async throws -> HTTPCookie {
 		let keyFile = dataDir.appending(path: "owner-key")
+		// The path below is data; only pi's sentence around it is translated.
 		guard let key = try? String(contentsOf: keyFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
-		else { throw LocalSignInError.noKey("Cannot read \(keyFile.path)") }
+		else { throw LocalSignInError.noKey(loc("Cannot read {path}", ["path": keyFile.path])) }
 		let port = origin.port ?? 80
 		let (body, challenged) = try await post(origin, path: "/owner/local/challenge", json: [:])
 		guard challenged.statusCode == 200,
 			let challenge = (try? JSONSerialization.jsonObject(with: body) as? [String: Any])?["challenge"] as? String
-		else { throw LocalSignInError.refused("The server at \(origin.absoluteString) offers no local sign-in (\(challenged.statusCode))") }
+		else {
+			// The address and the status are data; the sentence around them is pi's.
+			throw LocalSignInError.refused(
+				loc("The server at {origin} offers no local sign-in ({status})", ["origin": origin.absoluteString, "status": String(challenged.statusCode)])
+			)
+		}
 		let proof = HMAC<SHA256>.authenticationCode(
 			for: Data("p2-local-owner:\(port):\(challenge)".utf8),
 			using: SymmetricKey(data: Data(key.utf8))
 		).map { String(format: "%02x", $0) }.joined()
 		let (_, claimed) = try await post(origin, path: "/owner/local/claim", json: ["challenge": challenge, "proof": proof])
 		if claimed.statusCode == 403 {
-			throw LocalSignInError.refused("The server at \(origin.absoluteString) does not use the data directory \(dataDir.path)")
+			// The address and the directory are data; the sentence around them is pi's.
+			throw LocalSignInError.refused(
+				loc("The server at {origin} does not use the data directory {path}", ["origin": origin.absoluteString, "path": dataDir.path])
+			)
 		}
 		let headers = claimed.allHeaderFields.reduce(into: [String: String]()) { result, field in
 			if let name = field.key as? String, let value = field.value as? String { result[name] = value }
 		}
 		guard let cookie = HTTPCookie.cookies(withResponseHeaderFields: headers, for: origin)
 			.first(where: { $0.name == "p2_owner_\(port)" })
-		else { throw LocalSignInError.refused("Local sign-in at \(origin.absoluteString) failed (\(claimed.statusCode))") }
+		else {
+			// The address and the status are data; the sentence around them is pi's.
+			throw LocalSignInError.refused(
+				loc("Local sign-in at {origin} failed ({status})", ["origin": origin.absoluteString, "status": String(claimed.statusCode)])
+			)
+		}
 		return cookie
 	}
 

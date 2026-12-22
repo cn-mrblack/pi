@@ -12,6 +12,7 @@ import {
 	parseLocation,
 	statusOf,
 	type LocationInput as TypedLocation,
+	t,
 	whenLive,
 } from "@p2/app/v1";
 import type { TuiContext } from "@p2/app/v1/tui";
@@ -79,7 +80,7 @@ function hold(ctx: TuiContext): Holding {
 export async function ownerEnvs(ctx: TuiContext): Promise<Ref<typeof Envs>> {
 	const { ref } = hold(ctx);
 	await whenLive(ref);
-	if (statusOf(ref) !== "live") throw new Error("Environments are owner-only");
+	if (statusOf(ref) !== "live") throw new Error(t("Environments are owner-only"));
 	return ref;
 }
 
@@ -103,7 +104,7 @@ export async function completeLocation(
 		!match && !/[\\/~]/.test(prefix)
 			? names
 					.filter((name) => name.startsWith(prefix))
-					.map((name) => ({ value: `${name}:`, label: `${name}:`, description: "environment" }))
+					.map((name) => ({ value: `${name}:`, label: `${name}:`, description: t("environment") }))
 			: [];
 	const head = match && (names.includes(match[1]!) || match[1] === LOCAL) ? `${match[1]}:` : "";
 	const rest = head ? prefix.slice(head.length) : prefix;
@@ -137,7 +138,8 @@ export function fillInput(input: Input, text: string): void {
 	for (const char of text) input.handleInput(char);
 }
 
-const where = (env: string | null) => (env ? `on ${env} (remote)` : "on this device");
+/** Where the prompt runs: this device, or another machine by its name. */
+const where = (env: string | null): string => (env ? t("on {env} (remote)", { env }) : t("on this device"));
 
 /**
  * A working-directory prompt with the environment chosen by Tab: this device, then each configured environment (the
@@ -222,7 +224,8 @@ export class LocationInput implements Component, Focusable {
 	render(width: number): string[] {
 		const theme = this.ctx.theme.current;
 		const choices = this.names.length
-			? ` · ${this.ctx.keyText("tui.input.tab")} environment (this device, ${this.names.map(lineText).join(", ")})`
+			? // The devices are data; the two words around them are pi's.
+				` · ${this.ctx.keyText("tui.input.tab")} ${t("environment")} (${[t("this device"), ...this.names.map(lineText)].join(", ")})`
 			: "";
 		return [
 			truncateToWidth(theme.fg("accent", `${this.title} · ${where(this.env)}`), width),
@@ -232,7 +235,12 @@ export class LocationInput implements Component, Focusable {
 						truncateToWidth(
 							theme.fg(
 								"warning",
-								`Tools will run ${this.env === null ? "on this device" : `on ${lineText(this.env)}`}. The history stays; files are not copied.`,
+								// The same two sentences the selector's confirmation shows: only the environment name is data.
+								this.env === null
+									? t("Tools will run on this device. The history stays; files are not copied.")
+									: t("Tools will run on {env}. The history stays; files are not copied.", {
+											env: lineText(this.env),
+										}),
 							),
 							width,
 						),
@@ -242,7 +250,7 @@ export class LocationInput implements Component, Focusable {
 			truncateToWidth(
 				theme.fg(
 					"dim",
-					`${this.ctx.keyText("tui.select.confirm")} ${this.action} · ${this.ctx.keyText("tui.select.cancel")} cancels${choices}`,
+					`${this.ctx.keyText("tui.select.confirm")} ${this.action} · ${this.ctx.keyText("tui.select.cancel")} ${t("cancels")}${choices}`,
 				),
 				width,
 			),

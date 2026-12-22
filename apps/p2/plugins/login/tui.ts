@@ -6,7 +6,7 @@
 
 import type { AuthEvent } from "@earendil-works/pi-ai";
 import { type Component, type Focusable, Input, SelectList, truncateToWidth } from "@earendil-works/pi-tui";
-import { BACKGROUND_CONTEXT, contribute, defineFacet, follow, live, type Ref, statusOf, whenLive } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, contribute, defineFacet, follow, live, type Ref, statusOf, t, whenLive } from "@p2/app/v1";
 import type { TuiContext } from "@p2/app/v1/tui";
 import { ListOverlay, lineText, SecretInput, type TuiCommand, TuiCommands } from "@p2/app/v1/tui";
 import { type LoginState, ProviderLogin } from "./contract.ts";
@@ -17,8 +17,6 @@ type Provider = {
 	loginMethods: { type: "api_key" | "oauth"; label: string }[];
 	signedIn: string | null;
 };
-const MANUAL_CODE_HELP =
-	"Complete sign-in in your browser, then paste the authorization code or the final redirect URL here. If you land on an unreachable localhost page, copy its full address; that page does not need to load.";
 
 /** The URL a notice offers (sign-in page or device verification page), when it is https or http. */
 function noticeUrl(event: AuthEvent): string | undefined {
@@ -143,15 +141,15 @@ export class LoginDialog implements Component, Focusable {
 		void this.ctx.grant("openUrl", { kind: "external", url }).then((result) => {
 			if (!result.ok && result.error !== "denied") {
 				this.status = url.startsWith("https:")
-					? `Not opened (${result.error})`
-					: "Only https pages can be opened; copy the address instead";
+					? t("Not opened ({error})", { error: result.error })
+					: t("Only https pages can be opened; copy the address instead");
 				this.ctx.requestRender();
 			}
 		});
 	}
 	private copyUrl(): void {
 		const url = this.latest()?.url;
-		if (url) void this.ctx.grant("copy", { text: url, label: "the sign-in address" });
+		if (url) void this.ctx.grant("copy", { text: url, label: t("the sign-in address") });
 	}
 	private cancel(): void {
 		const state = this.current();
@@ -237,7 +235,7 @@ export class LoginDialog implements Component, Focusable {
 			case "device_code":
 				return [
 					theme.fg("accent", lineText(event.verificationUri)),
-					theme.fg("warning", `Enter code: ${lineText(event.userCode)}`),
+					theme.fg("warning", t("Enter code: {code}", { code: lineText(event.userCode) })),
 				];
 			case "progress":
 				return [theme.fg("dim", lineText(event.message))];
@@ -256,23 +254,40 @@ export class LoginDialog implements Component, Focusable {
 		const wrap = (line: string) => truncateToWidth(` ${line}`, width, "…");
 		const border = theme.fg("border", "─".repeat(Math.max(1, width)));
 		const state = this.current();
-		const lines = [border, wrap(theme.fg("accent", theme.bold(`Login to ${lineText(this.provider.name)}`))), ""];
-		if (!state) lines.push(wrap(theme.fg("dim", "Starting…")));
+		// The provider's name is data; the words around it are ours.
+		const lines = [
+			border,
+			wrap(theme.fg("accent", theme.bold(t("Login to {name}", { name: lineText(this.provider.name) })))),
+			"",
+		];
+		if (!state) lines.push(wrap(theme.fg("dim", t("Starting…"))));
 		for (const entry of state?.notices ?? []) lines.push(...this.notice(entry.event).map(wrap));
 		const prompt = state?.prompt;
 		if (prompt) {
 			lines.push("", wrap(lineText(prompt.message)));
-			if (prompt.type === "manual_code") lines.push(wrap(theme.fg("dim", MANUAL_CODE_HELP)));
+			// The manual code help is one whole sentence, so it stays one entry rather than text built here.
+			if (prompt.type === "manual_code")
+				lines.push(
+					wrap(
+						theme.fg(
+							"dim",
+							t(
+								"Complete sign-in in your browser, then paste the authorization code or the final redirect URL here. If you land on an unreachable localhost page, copy its full address; that page does not need to load.",
+							),
+						),
+					),
+				);
 			if ((prompt.type === "text" || prompt.type === "manual_code") && prompt.placeholder !== undefined)
-				lines.push(wrap(theme.fg("dim", `e.g., ${lineText(prompt.placeholder)}`)));
+				lines.push(wrap(theme.fg("dim", t("e.g., {example}", { example: lineText(prompt.placeholder) }))));
 			if (prompt.type === "select" && this.select) lines.push(...this.select.render(width));
 			else if (prompt.type === "secret") {
 				lines.push(...this.secret.render(width - 1).map((line) => ` ${line}`));
-				lines.push(wrap(theme.fg("dim", "Hidden as you type; never shown again")));
+				lines.push(wrap(theme.fg("dim", t("Hidden as you type; never shown again"))));
 			} else lines.push(...this.input.render(width - 1).map((line) => ` ${line}`));
 		}
 		if (state?.status === "success")
-			lines.push("", wrap(theme.fg("success", `✓ ${lineText(state.message ?? "Signed in.")}`)));
+			// The message from the server wins when it sent one; otherwise the default says so.
+			lines.push("", wrap(theme.fg("success", `✓ ${lineText(state.message ?? t("Signed in."))}`)));
 		else if (state && state.status !== "working")
 			lines.push(
 				"",
@@ -284,13 +299,15 @@ export class LoginDialog implements Component, Focusable {
 		const opens = latest !== undefined && opensInBrowser(latest.event);
 		const hints =
 			state && state.status !== "working"
-				? [hint("tui.select.confirm", "close")]
+				? [hint("tui.select.confirm", t("close"))]
 				: [
-						...(opens && !prompt ? [hint("tui.select.confirm", "open in browser")] : []),
-						...(opens && prompt && prompt.type !== "select" ? [hint("app.tools.expand", "open in browser")] : []),
-						...(url ? [hint("app.message.copy", "copy address")] : []),
-						...(prompt && prompt.type !== "select" ? [hint("tui.input.submit", "submit")] : []),
-						hint("tui.select.cancel", "cancel"),
+						...(opens && !prompt ? [hint("tui.select.confirm", t("open in browser"))] : []),
+						...(opens && prompt && prompt.type !== "select"
+							? [hint("app.tools.expand", t("open in browser"))]
+							: []),
+						...(url ? [hint("app.message.copy", t("copy address"))] : []),
+						...(prompt && prompt.type !== "select" ? [hint("tui.input.submit", t("submit"))] : []),
+						hint("tui.select.cancel", t("cancel")),
 					];
 		lines.push("", wrap(hints.join(theme.fg("dim", " · "))), border);
 		return lines;
@@ -380,7 +397,7 @@ async function login(ctx: TuiContext, name: string | undefined): Promise<void> {
 		choose(
 			ctx,
 			"login-method",
-			`Login to ${lineText(provider.name)}`,
+			t("Login to {name}", { name: lineText(provider.name) }),
 			provider.loginMethods.map((method) => ({ key: method.type, label: lineText(method.label) })),
 			(key) => {
 				const method = provider.loginMethods.find((entry) => entry.type === key);
@@ -390,17 +407,18 @@ async function login(ctx: TuiContext, name: string | undefined): Promise<void> {
 		);
 	};
 	const named = find(list, name);
-	if (name && !named) ctx.notify(`Unknown provider: ${lineText(name)}`, "warning");
+	if (name && !named) ctx.notify(t("Unknown provider: {name}", { name: lineText(name) }), "warning");
 	if (named) pick(named);
 	else
 		choose(
 			ctx,
 			"login-provider",
-			"Select provider to login",
+			t("Select provider to login"),
 			list.map((entry) => ({
 				key: entry.id,
 				label: lineText(entry.name),
-				detail: entry.signedIn ? `✓ ${entry.signedIn === "oauth" ? "subscription" : "API key"}` : "",
+				// What kind of credential it holds is pi's own word for the server's value; "API key" stays as written.
+				detail: entry.signedIn ? `✓ ${entry.signedIn === "oauth" ? t("subscription") : "API key"}` : "",
 			})),
 			(key) => pick(list.find((entry) => entry.id === key)),
 		);
@@ -416,25 +434,25 @@ async function logout(ctx: TuiContext, name: string | undefined): Promise<void> 
 			return;
 		}
 		// Shown at once; a refused sign-out says so after it.
-		ctx.notify(`Logged out of ${lineText(provider.name)}`);
+		ctx.notify(t("Logged out of {name}", { name: lineText(provider.name) }));
 		void ref
 			.logout({ providerId: provider.id }, BACKGROUND_CONTEXT)
 			.catch((error: unknown) => ctx.fail(error))
 			.finally(() => ref.release());
 	};
 	if (!list.length) {
-		ctx.notify("No stored provider credentials. Environment keys may still apply.", "warning");
+		ctx.notify(t("No stored provider credentials. Environment keys may still apply."), "warning");
 		ref.release();
 		return;
 	}
 	const named = find(list, name);
-	if (name && !named) ctx.notify(`Not signed in to ${lineText(name)}`, "warning");
+	if (name && !named) ctx.notify(t("Not signed in to {name}", { name: lineText(name) }), "warning");
 	if (named) run(named);
 	else
 		choose(
 			ctx,
 			"logout-provider",
-			"Select provider to logout",
+			t("Select provider to logout"),
 			list.map((entry) => ({ key: entry.id, label: lineText(entry.name) })),
 			(key) => run(list.find((entry) => entry.id === key)),
 		);

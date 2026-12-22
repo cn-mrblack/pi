@@ -20,6 +20,9 @@ import { LIGHT_THEME } from "../../src/tui/theme/builtin-themes.ts";
 import { createTheme } from "../../src/tui/theme/theme.ts";
 import { holdWith, poll, startFixture, testHost } from "./helpers.ts";
 
+// The settings and keybinding overlays render through t(): pin the locale so these assertions check the English copy whatever LANG is.
+process.env.PI_LANG = "en";
+
 const supported = Number(process.versions.node.split(".")[0]) >= 26;
 
 test("savePrefs patches: privileged bindings, the editor command and launcher-only keys are refused", () => {

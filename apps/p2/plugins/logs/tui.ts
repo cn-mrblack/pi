@@ -3,7 +3,7 @@
 // the server (`LogNotices`) become status lines as they arrive, and `/notices` lists and dismisses them. Owner only:
 // guests never acquire these objects.
 
-import { BACKGROUND_CONTEXT, contribute, defineFacet, follow, live, type Ref, whenLive } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, contribute, defineFacet, follow, live, type Ref, t, whenLive } from "@p2/app/v1";
 import type { TuiContext } from "@p2/app/v1/tui";
 import {
 	ListOverlay,
@@ -20,10 +20,10 @@ import { type LogLine, LogNotices, Logs } from "./contract.ts";
 
 type Notice = { id: number; time: number; source: string; message: string };
 
-/** The web's `sourceLabel`. */
+/** The web's `sourceLabel`: a source's name as shown, with the worker's own id left as the server sent it. */
 function sourceLabel(source: string): string {
-	if (source.startsWith("session:")) return `Worker ${source.slice(8)}`;
-	return source === "dev" ? "Dev supervisor" : source === "terminals" ? "Terminal host" : "Server";
+	if (source.startsWith("session:")) return t("Worker {id}", { id: source.slice(8) });
+	return source === "dev" ? t("Dev supervisor") : source === "terminals" ? t("Terminal host") : t("Server");
 }
 
 /** Owner notices as they arrive (a non-screen slot); the list for `/notices`. */
@@ -72,7 +72,12 @@ export class NoticeWatch implements TuiSurface {
 		if (!fresh.length) return;
 		// Notices pending from before this TUI opened are summarized once; later ones show as they arrive.
 		if (this.first)
-			this.runtime.notify(`${fresh.length} owner notice${fresh.length === 1 ? "" : "s"} · /notices`, "warning");
+			this.runtime.notify(
+				fresh.length === 1
+					? t("1 owner notice · /notices")
+					: t("{count} owner notices · /notices", { count: fresh.length }),
+				"warning",
+			);
 		else
 			for (const notice of fresh)
 				this.runtime.notify(`${sourceLabel(notice.source)}: ${lineText(notice.message)}`, "warning");
@@ -101,7 +106,7 @@ function openNotices(ctx: TuiContext): void {
 	const handle = ctx.overlay(
 		"notices",
 		new ListOverlay(ctx, {
-			title: () => `Owner notices (${watch.notices.length})`,
+			title: () => t("Owner notices ({count})", { count: watch.notices.length }),
 			rows: () =>
 				watch.notices.map((notice) => ({
 					key: String(notice.id),
@@ -113,7 +118,7 @@ function openNotices(ctx: TuiContext): void {
 			actions: [
 				{
 					id: "app.session.delete",
-					label: "dismiss",
+					label: t("dismiss"),
 					run: (row) => {
 						if (row) watch.dismiss(Number(row.key));
 					},
@@ -154,7 +159,8 @@ function openLogs(ctx: TuiContext, initial: string | undefined): void {
 	const overlay = ctx.overlay(
 		"logs",
 		new ListOverlay(ctx, {
-			title: () => `Logs · ${sourceLabel(source)} (${lines.length} line${lines.length === 1 ? "" : "s"})`,
+			title: () =>
+				`${t("Logs")} · ${sourceLabel(source)} (${lines.length === 1 ? t("1 line") : t("{count} lines", { count: lines.length })})`,
 			rows: () =>
 				lines.map((line) => ({
 					key: String(line.id),
@@ -168,7 +174,7 @@ function openLogs(ctx: TuiContext, initial: string | undefined): void {
 			actions: [
 				{
 					id: "tui.input.tab",
-					label: "next source",
+					label: t("next source"),
 					run: () => {
 						const next = sources[(sources.indexOf(source) + 1) % Math.max(1, sources.length)];
 						if (!next || next === source) return;

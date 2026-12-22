@@ -6,6 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { t } from "../i18n/translate.ts";
 import { isPrivileged, sanitizeKeybindings } from "../tui/keybindings.ts";
 import { isThemeSetting, MAX_PREFERENCE_FILE, sanitizeSettings } from "../tui/preferences.ts";
 
@@ -23,35 +24,46 @@ const record = (value: unknown): value is Record<string, unknown> =>
 export function validatePrefsPatch(
 	value: unknown,
 ): { readonly kind: "valid"; readonly patch: PrefsPatch } | { readonly kind: "invalid"; readonly error: string } {
-	if (!record(value)) return { kind: "invalid", error: "not a patch" };
+	if (!record(value)) return { kind: "invalid", error: t("not a patch") };
 	const extra = Object.keys(value).filter((key) => !["keybindings", "theme", "settings"].includes(key));
 	if (extra.length)
-		return { kind: "invalid", error: `only keybindings, theme and settings can change (not ${extra.join(", ")})` };
+		// The refused keys are data; the sentence around them is ours.
+		return {
+			kind: "invalid",
+			error: t("only keybindings, theme and settings can change (not {keys})", { keys: extra.join(", ") }),
+		};
 	const patch: PrefsPatch = {};
 	if (value.keybindings !== undefined) {
-		if (!record(value.keybindings)) return { kind: "invalid", error: "invalid keybindings" };
+		if (!record(value.keybindings)) return { kind: "invalid", error: t("invalid keybindings") };
 		const entries = Object.entries(value.keybindings);
-		if (entries.length > 200) return { kind: "invalid", error: "too many keybindings" };
+		if (entries.length > 200) return { kind: "invalid", error: t("too many keybindings") };
 		const privileged = entries.map(([id]) => id).filter(isPrivileged);
 		if (privileged.length)
 			return {
 				kind: "invalid",
-				error: `launcher-owned keys are edited only in your own files (${privileged.join(", ")})`,
+				// The keys are data; the sentence around them is ours.
+				error: t("launcher-owned keys are edited only in your own files ({keys})", {
+					keys: privileged.join(", "),
+				}),
 			};
 		const set = Object.fromEntries(entries.filter(([, keys]) => keys !== null));
 		const { config, invalid } = sanitizeKeybindings(set);
 		if (invalid.length || Object.keys(config).length !== Object.keys(set).length)
-			return { kind: "invalid", error: `invalid keybindings (${invalid.join(", ") || "renamed ids"})` };
+			// The ids are data; the two words pi writes around them are ours.
+			return {
+				kind: "invalid",
+				error: `${t("invalid keybindings")} (${invalid.join(", ") || t("renamed ids")})`,
+			};
 		patch.keybindings = Object.fromEntries(
 			entries.map(([id, keys]) => [id, keys === null ? null : (config[id] as string | string[])]),
 		);
 	}
 	if (value.theme !== undefined) {
-		if (value.theme !== null && !isThemeSetting(value.theme)) return { kind: "invalid", error: "invalid theme" };
+		if (value.theme !== null && !isThemeSetting(value.theme)) return { kind: "invalid", error: t("invalid theme") };
 		patch.theme = value.theme as string | null;
 	}
 	if (value.settings !== undefined) {
-		if (!record(value.settings)) return { kind: "invalid", error: "invalid settings" };
+		if (!record(value.settings)) return { kind: "invalid", error: t("invalid settings") };
 		// Nulls remove; everything else must survive the whitelist unchanged (no editor command, mouse or paths).
 		const strip = (input: Record<string, unknown>): Record<string, unknown> =>
 			Object.fromEntries(
@@ -62,7 +74,11 @@ export function validatePrefsPatch(
 		const set = strip(value.settings);
 		const { settings, invalid } = sanitizeSettings(set);
 		if (invalid.length || JSON.stringify(sortKeys(settings)) !== JSON.stringify(sortKeys(dropEmpty(set))))
-			return { kind: "invalid", error: `invalid settings (${invalid.join(", ") || "unknown keys"})` };
+			// The keys are data; the two words pi writes around them are ours.
+			return {
+				kind: "invalid",
+				error: `${t("invalid settings")} (${invalid.join(", ") || t("unknown keys")})`,
+			};
 		patch.settings = value.settings as Record<string, Json>;
 	}
 	return { kind: "valid", patch };
@@ -123,9 +139,9 @@ export function prefsDiff(before: Record<string, unknown>, after: Record<string,
 export function readPrefsFile(directory: string): Record<string, unknown> {
 	try {
 		const text = readFileSync(join(directory, "prefs.json"), "utf8");
-		if (text.length > MAX_PREFERENCE_FILE) throw new Error("prefs.json is larger than 256 KiB");
+		if (text.length > MAX_PREFERENCE_FILE) throw new Error(t("prefs.json is larger than 256 KiB"));
 		const value: unknown = JSON.parse(text.replace(/^\uFEFF/, ""));
-		if (!record(value)) throw new Error("prefs.json is not an object");
+		if (!record(value)) throw new Error(t("prefs.json is not an object"));
 		return value;
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};

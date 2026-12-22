@@ -8,7 +8,7 @@
 import type { Usage } from "@earendil-works/pi-ai";
 import type { AgentState, ConversationView, UsageState } from "@earendil-works/pi-durable";
 import { truncateToWidth } from "@earendil-works/pi-tui";
-import { BACKGROUND_CONTEXT, followRegistry, liveWith } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, followRegistry, liveWith, t } from "@p2/app/v1";
 import {
 	cacheHitRate,
 	formatTokens,
@@ -103,7 +103,10 @@ export class FooterSurface implements TuiSurface {
 						follow(reader.statuses, (statuses) => {
 							const error = this.session ? statuses[this.session]?.error : undefined;
 							if (error && error !== this.workerError)
-								runtime.notify(`Session worker failed: ${lineText(error)} · /retry-worker`, "error");
+								runtime.notify(
+									t("Session worker failed: {error} · /retry-worker", { error: lineText(error) }),
+									"error",
+								);
 							this.workerError = error;
 						});
 				});
@@ -165,9 +168,9 @@ export class FooterSurface implements TuiSurface {
 			const child = this.children[this.session ?? ""]?.find(
 				(row) => row.conversationId === this.runtime.conversation,
 			);
-			where += ` › ${child ? child.name : `conversation ${this.runtime.conversation}`}`;
+			where += ` › ${child ? child.name : t("conversation {id}", { id: this.runtime.conversation })}`;
 		}
-		if (!this.session) where = "No session";
+		if (!this.session) where = t("No session");
 		const pwdLine = truncateToWidth(theme.fg("dim", lineText(where)), width, theme.fg("dim", "..."));
 		// Line 2: conversation stats, context, session total; model and thinking on the right.
 		const usage = conversationUsage(this.view);
@@ -189,15 +192,15 @@ export class FooterSurface implements TuiSurface {
 				const percent = (tokens / window) * 100;
 				const text = `${percent.toFixed(1)}%/${formatTokens(window)}`;
 				context = percent > 90 ? theme.fg("error", text) : percent > 70 ? theme.fg("warning", text) : text;
-			} else context = `${formatTokens(tokens)} ctx`;
+			} else context = `${formatTokens(tokens)} ${t("ctx")}`;
 		}
 		if (context) parts.push(context);
 		if (this.usage && this.usage.cost.total > usage.cost + 0.0005)
-			parts.push(`session $${this.usage.cost.total.toFixed(3)}`);
+			parts.push(`${t("session")} $${this.usage.cost.total.toFixed(3)}`);
 		const thinking = agent?.thinkingLevel ?? session?.thinkingLevel;
-		const modelName = model ? lineText(model.modelId) : "no-model";
+		const modelName = model ? lineText(model.modelId) : t("no-model");
 		const right = model
-			? `${modelName}${thinking ? (thinking === "off" ? " • thinking off" : ` • ${lineText(thinking)}`) : ""}`
+			? `${modelName}${thinking ? (thinking === "off" ? ` • ${t("thinking off")}` : ` • ${lineText(thinking)}`) : ""}`
 			: modelName;
 		const withProvider = model ? `(${lineText(model.provider)}) ${right}` : right;
 		const left = parts.join(" ");
@@ -215,7 +218,7 @@ export class FooterSurface implements TuiSurface {
 	sessionInfo(): string[] {
 		const theme = this.runtime.theme.current;
 		const session = this.sessions.find((row) => row.id === this.session);
-		if (!session) return [theme.fg("muted", "No session")];
+		if (!session) return [theme.fg("muted", t("No session"))];
 		const agent = this.agent();
 		const stats = this.stats;
 		const usage = conversationUsage(this.view);
@@ -228,29 +231,30 @@ export class FooterSurface implements TuiSurface {
 		const tokens = (value: { input: number; output: number; cacheRead: number; cacheWrite: number }) =>
 			`↑${formatTokens(value.input)} ↓${formatTokens(value.output)} R${formatTokens(value.cacheRead)} W${formatTokens(value.cacheWrite)}`;
 		return [
-			theme.bold("Session"),
-			row("Title", session.title || "Untitled"),
-			row("ID", session.id),
-			row("Directory", `${session.env ? `${session.env}:` : ""}${session.cwd}`),
-			row("Conversation", String(this.runtime.conversation)),
-			row("Model", `${model.provider}/${model.modelId}`),
-			row("Thinking", agent?.thinkingLevel ?? session.thinkingLevel),
-			row("Viewers", this.clients === undefined ? "?" : String(this.clients)),
+			// The labels are words of the report, so each takes the active locale; the values stay as they are.
+			theme.bold(t("Session")),
+			row(t("Title"), session.title || t("Untitled")),
+			row(t("ID"), session.id),
+			row(t("Directory"), `${session.env ? `${session.env}:` : ""}${session.cwd}`),
+			row(t("Conversation"), String(this.runtime.conversation)),
+			row(t("Model"), `${model.provider}/${model.modelId}`),
+			row(t("Thinking"), agent?.thinkingLevel ?? session.thinkingLevel),
+			row(t("Viewers"), this.clients === undefined ? "?" : String(this.clients)),
 			"",
-			theme.bold("This conversation"),
-			row("Tokens", tokens(usage)),
-			row("Cost", `$${usage.cost.toFixed(4)}`),
-			row("Cache hit (latest answer)", hit === undefined || !hit ? "-" : `${(hit * 100).toFixed(1)}%`),
+			theme.bold(t("This conversation")),
+			row(t("Tokens"), tokens(usage)),
+			row(t("Cost"), `$${usage.cost.toFixed(4)}`),
+			row(t("Cache hit (latest answer)"), hit === undefined || !hit ? "-" : `${(hit * 100).toFixed(1)}%`),
 			row(
-				"Context (estimate)",
+				t("Context (estimate)"),
 				stats
-					? `${formatTokens(stats.contextTokens)}${window ? ` of ${formatTokens(window)} (${((stats.contextTokens / window) * 100).toFixed(1)}%)` : ""}`
+					? `${formatTokens(stats.contextTokens)}${window ? ` ${t("of")} ${formatTokens(window)} (${((stats.contextTokens / window) * 100).toFixed(1)}%)` : ""}`
 					: "-",
 			),
 			"",
-			theme.bold("Whole session (children and tools)"),
-			row("Tokens", this.usage ? tokens(this.usage) : "-"),
-			row("Cost", this.usage ? `$${this.usage.cost.total.toFixed(4)}` : "-"),
+			theme.bold(t("Whole session (children and tools)")),
+			row(t("Tokens"), this.usage ? tokens(this.usage) : "-"),
+			row(t("Cost"), this.usage ? `$${this.usage.cost.total.toFixed(4)}` : "-"),
 		];
 	}
 	invalidate(): void {}
@@ -273,11 +277,11 @@ export default tuiFacet("footer", (runtime) => new FooterSurface(runtime), {
 		run: (ctx) => {
 			const session = ctx.identity.session;
 			if (!session) return;
-			ctx.notify("Retrying the session worker…");
+			ctx.notify(t("Retrying the session worker…"));
 			return ctx.host.root(async (root) => {
 				const control = await root.get(WorkerControl, { session });
 				await control.restart(root);
-				ctx.notify("Session worker started");
+				ctx.notify(t("Session worker started"));
 			}, BACKGROUND_CONTEXT);
 		},
 	},
@@ -293,7 +297,7 @@ export default tuiFacet("footer", (runtime) => new FooterSurface(runtime), {
 			const result = await ctx.grant("devCommand", { action: "reload" });
 			const value = result.ok && result.value && typeof result.value === "object" ? result.value : undefined;
 			const text = value && "message" in value && typeof value.message === "string" ? lineText(value.message) : "";
-			grantNotice(ctx, text.slice(0, 200) || "Plugin reload requested", result);
+			grantNotice(ctx, text.slice(0, 200) || t("Plugin reload requested"), result);
 		},
 	},
 	"p2.dev.restart": {
@@ -307,7 +311,7 @@ export default tuiFacet("footer", (runtime) => new FooterSurface(runtime), {
 			const result = await ctx.grant("devCommand", { action: "restart" });
 			const value = result.ok && result.value && typeof result.value === "object" ? result.value : undefined;
 			const text = value && "message" in value && typeof value.message === "string" ? lineText(value.message) : "";
-			grantNotice(ctx, text.slice(0, 200) || "Restart requested", result);
+			grantNotice(ctx, text.slice(0, 200) || t("Restart requested"), result);
 		},
 	},
 	"p2.session.info": {
@@ -322,7 +326,7 @@ export default tuiFacet("footer", (runtime) => new FooterSurface(runtime), {
 				"session",
 				new TextOverlay(
 					ctx,
-					"Session",
+					t("Session"),
 					() => footer.sessionInfo(),
 					() => handle.close(),
 				),

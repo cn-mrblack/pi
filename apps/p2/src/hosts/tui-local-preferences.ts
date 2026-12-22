@@ -5,6 +5,7 @@ import { closeSync, existsSync, type FSWatcher, fstatSync, openSync, readdirSync
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { getCapabilities, type KeybindingsConfig } from "@earendil-works/pi-tui";
+import { t } from "../i18n/translate.ts";
 import type { TuiSettings } from "../runtime/tui-preferences.ts";
 import { sanitizeKeybindings } from "../tui/keybindings.ts";
 import {
@@ -58,13 +59,14 @@ function readBounded(path: string, limit = MAX_PREFERENCE_FILE): string | undefi
 	}
 	try {
 		const stat = fstatSync(fd);
-		if (!stat.isFile()) throw new Error("not a regular file");
-		if (stat.size > limit) throw new Error(`larger than ${limit / 1024} KiB`);
+		if (!stat.isFile()) throw new Error(t("not a regular file"));
+		// The limit is pi's own number; only its unit stays as written.
+		if (stat.size > limit) throw new Error(t("larger than {size} KiB", { size: limit / 1024 }));
 		const buffer = Buffer.alloc(limit + 1);
 		let size = 0;
 		for (let read = 1; read > 0 && size <= limit; size += read)
 			read = readSync(fd, buffer, size, limit + 1 - size, null);
-		if (size > limit) throw new Error(`larger than ${limit / 1024} KiB`);
+		if (size > limit) throw new Error(t("larger than {size} KiB", { size: limit / 1024 }));
 		return buffer
 			.subarray(0, size)
 			.toString("utf8")
@@ -79,7 +81,7 @@ function readJson(path: string, label: string, problems: string[]): unknown {
 		const text = readBounded(path);
 		return text === undefined ? undefined : JSON.parse(text);
 	} catch (error) {
-		problems.push(`${label}: ${error instanceof SyntaxError ? "invalid JSON" : (error as Error).message}`);
+		problems.push(`${label}: ${error instanceof SyntaxError ? t("invalid JSON") : (error as Error).message}`);
 		return undefined;
 	}
 }
@@ -100,7 +102,8 @@ function customThemes(directory: string, problems: string[]): Record<string, The
 	for (const file of files) {
 		const label = `themes/${file.slice(0, 64)}`;
 		if (Object.keys(themes).length >= MAX_CUSTOM_THEMES) {
-			problems.push(`themes: more than ${MAX_CUSTOM_THEMES} files; the rest are skipped`);
+			// The count is pi's own constant; only the sentence around it is ours.
+			problems.push(t("themes: more than {count} files; the rest are skipped", { count: MAX_CUSTOM_THEMES }));
 			break;
 		}
 		const json = readJson(join(directory, file), label, problems);
@@ -108,10 +111,11 @@ function customThemes(directory: string, problems: string[]): Record<string, The
 		try {
 			const theme = validateThemeJson(label, json);
 			const size = JSON.stringify(theme).length;
-			if (total + size > MAX_THEME_BYTES) throw new Error("custom themes exceed 1 MiB in total");
+			if (total + size > MAX_THEME_BYTES) throw new Error(t("custom themes exceed 1 MiB in total"));
 			// pi: built-in names (and the reserved system name) win over custom files.
 			if (theme.name in BUILTIN_THEMES || theme.name === SYSTEM_THEME_NAME || !isThemeSetting(theme.name))
-				throw new Error(`theme name "${theme.name.slice(0, 64)}" is reserved or invalid`);
+				// The theme's own name is data; the sentence around it is ours.
+				throw new Error(t('theme name "{name}" is reserved or invalid', { name: theme.name.slice(0, 64) }));
 			total += size;
 			themes[theme.name] = theme;
 		} catch (error) {
@@ -128,12 +132,14 @@ export function loadLocalPreferences(sources: LocalPreferenceSources): TuiLocalP
 	const piBindings = sanitizeKeybindings(
 		readJson(join(sources.agentDir, "keybindings.json"), "keybindings.json", problems),
 	);
-	for (const id of piBindings.invalid) problems.push(`keybindings.json: invalid binding ${id}`);
+	// The file and the binding's id are data; the sentence around them is ours.
+	for (const id of piBindings.invalid)
+		problems.push(t("{file}: invalid binding {id}", { file: "keybindings.json", id }));
 	Object.assign(keybindings, piBindings.config);
 	const piSettings = record(readJson(join(sources.agentDir, "settings.json"), "settings.json", problems));
 	const prefs = record(readJson(join(sources.configDir, "prefs.json"), "prefs.json", problems));
 	const prefBindings = sanitizeKeybindings(prefs.keybindings);
-	for (const id of prefBindings.invalid) problems.push(`prefs.json: invalid binding ${id}`);
+	for (const id of prefBindings.invalid) problems.push(t("{file}: invalid binding {id}", { file: "prefs.json", id }));
 	Object.assign(keybindings, prefBindings.config);
 	const settings: TuiSettings[] = [];
 	for (const [label, raw] of [
@@ -142,7 +148,8 @@ export function loadLocalPreferences(sources: LocalPreferenceSources): TuiLocalP
 	] as const) {
 		const { settings: valid, invalid } = sanitizeSettings(raw);
 		// pi's settings.json holds much more than display keys; only report bad values of keys p2 uses.
-		for (const key of invalid) problems.push(`${label}: invalid ${key}`);
+		// The file and the setting's key are data; the word around them is ours.
+		for (const key of invalid) problems.push(t("{file}: invalid {key}", { file: label, key }));
 		settings.push(valid);
 	}
 	const theme = [sources.theme, prefs.theme, piSettings.theme].find(isThemeSetting);

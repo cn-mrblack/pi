@@ -16,6 +16,7 @@ import {
 	SettingsList,
 	truncateToWidth,
 } from "@earendil-works/pi-tui";
+import { t } from "../i18n/translate.ts";
 import type { TuiContext } from "../runtime/tui-context.ts";
 import type { TuiSettingField, TuiSettings } from "../runtime/tui-preferences.ts";
 import { ListOverlay, type ListRow } from "./components/list-overlay.ts";
@@ -189,9 +190,9 @@ function sample(ref: ThemeRef, width: number): string[] {
 	);
 	return [
 		...markdown.render(width),
-		` ${theme.fg("toolDiffAdded", "+ added line")}  ${theme.fg("toolDiffRemoved", "- removed line")}`,
+		` ${theme.fg("toolDiffAdded", t("+ added line"))}  ${theme.fg("toolDiffRemoved", t("- removed line"))}`,
 		` ${theme.fg("success", "success")} ${theme.fg("warning", "warning")} ${theme.fg("error", "error")} ${theme.fg("muted", "muted")} ${theme.fg("accent", "accent")}`,
-		theme.bg("userMessageBg", ` ${theme.fg("userMessageText", "A user message")} `.padEnd(Math.max(1, width - 1))),
+		theme.bg("userMessageBg", ` ${theme.fg("userMessageText", t("A user message"))} `.padEnd(Math.max(1, width - 1))),
 	];
 }
 
@@ -218,10 +219,16 @@ export class ThemePicker implements Component, Focusable {
 			...names.map((name) => ({
 				value: name,
 				label: `${name === current ? "✓ " : "  "}${lineText(name)}`,
-				...(name === SYSTEM_THEME_NAME ? { description: "Theme created from your terminal's colors" } : {}),
+				...(name === SYSTEM_THEME_NAME ? { description: t("Theme created from your terminal's colors") } : {}),
 			})),
 			...(step === "theme"
-				? [{ value: "/", label: "  automatic", description: "Separate themes for light and dark terminals" }]
+				? [
+						{
+							value: "/",
+							label: `  ${t("automatic")}`,
+							description: t("Separate themes for light and dark terminals"),
+						},
+					]
 				: []),
 		];
 		const list = new SelectList(items, 8, this.ctx.theme.selectList);
@@ -251,7 +258,7 @@ export class ThemePicker implements Component, Focusable {
 		this.list.handleInput(data);
 	}
 	render(width: number): string[] {
-		const title = this.step === "light" ? "Light theme" : this.step === "dark" ? "Dark theme" : "Theme";
+		const title = this.step === "light" ? t("Light theme") : this.step === "dark" ? t("Dark theme") : t("Theme");
 		return [
 			truncateToWidth(this.ctx.theme.current.fg("accent", title), width),
 			...this.list.render(width),
@@ -293,15 +300,16 @@ export function openSettings(ctx: TuiContext, pluginFields: ReadonlyMap<string, 
 	const items: SettingItem[] = [
 		{
 			id: "theme",
-			label: "Theme",
-			description: "Color theme for the interface",
+			label: t("Theme"),
+			description: t("Color theme for the interface"),
 			currentValue: themeSetting,
 			submenu: (current, done) => new ThemePicker(ctx, current, done),
 		},
+		// A field's label and description are English data (this file's rows and the plugins' own); each shows translated.
 		...fields.map((field) => ({
 			id: field.id,
-			label: field.label,
-			description: field.description,
+			label: t(field.label),
+			description: t(field.description),
 			currentValue: String(read(settings, field.path) ?? field.fallback),
 			values: field.values.map(String),
 		})),
@@ -315,10 +323,12 @@ export function openSettings(ctx: TuiContext, pluginFields: ReadonlyMap<string, 
 			...(patch.theme ? { theme: patch.theme } : {}),
 		};
 		void ctx.prefs.save(body).then((result) => {
-			if (result.ok) ctx.notify("Preferences saved; they apply as the launcher reloads them");
+			if (result.ok) ctx.notify(t("Preferences saved; they apply as the launcher reloads them"));
 			else
 				ctx.notify(
-					result.error === "denied" ? "Preferences not saved" : `Preferences not saved (${result.error})`,
+					result.error === "denied"
+						? t("Preferences not saved")
+						: t("Preferences not saved ({error})", { error: result.error }),
 					"warning",
 				);
 		});
@@ -341,10 +351,10 @@ export function openSettings(ctx: TuiContext, pluginFields: ReadonlyMap<string, 
 		finish,
 		{ enableSearch: true },
 	);
-	const framed = box(ctx, "Settings", list, () =>
+	const framed = box(ctx, t("Settings"), list, () =>
 		changed
-			? "Esc saves the changes (the launcher shows them first)"
-			: "Your TUI preferences on this computer · server settings: /model, /session",
+			? t("Esc saves the changes (the launcher shows them first)")
+			: t("Your TUI preferences on this computer · server settings: /model, /session"),
 	);
 	const overlay = ctx.overlay(
 		"settings",
@@ -379,7 +389,7 @@ export class KeyCapture implements Component, Focusable {
 		else if (key === "delete") this.done(null);
 		else if (key && isKeyId(key)) this.done(key);
 		else {
-			this.error = "That key cannot be bound";
+			this.error = t("That key cannot be bound");
 			this.ctx.requestRender();
 		}
 	}
@@ -388,11 +398,11 @@ export class KeyCapture implements Component, Focusable {
 		const line = (text: string) => truncateToWidth(text, width, "…");
 		return [
 			theme.fg("border", "─".repeat(Math.max(1, width))),
-			line(theme.fg("accent", theme.bold(`Rebind: ${lineText(this.title)}`))),
-			line(`Current: ${this.current || "unbound"}`),
-			line("Press the new key."),
+			line(theme.fg("accent", theme.bold(`${t("Rebind")}: ${lineText(this.title)}`))),
+			line(`${t("Current")}: ${this.current || t("unbound")}`),
+			line(t("Press the new key.")),
 			...(this.error ? [line(theme.fg("warning", this.error))] : []),
-			line(theme.fg("dim", "Esc cancels · Backspace unbinds · Delete restores the default")),
+			line(theme.fg("dim", t("Esc cancels · Backspace unbinds · Delete restores the default"))),
 			theme.fg("border", "─".repeat(Math.max(1, width))),
 		];
 	}
@@ -403,18 +413,19 @@ export class KeyCapture implements Component, Focusable {
 export function openKeybindings(ctx: TuiContext): void {
 	const definitions = builtinKeybindings();
 	const rows = (): ListRow[] => {
-		const commands = ctx.commands.list().map((item) => ({ id: item.id, title: item.command.title }));
+		const commands = ctx.commands.list().map((item) => ({ id: item.id, title: t(item.command.title) }));
 		const known = new Set(commands.map((item) => item.id));
 		const builtins = Object.entries(definitions)
 			.filter(([id]) => !known.has(id) && (id.startsWith("tui.") || isPrivileged(id)))
-			.map(([id, definition]) => ({ id, title: definition.description ?? id }));
+			// A binding pi-tui owns lists its description; one without any stands for itself.
+			.map(([id, definition]) => ({ id, title: definition.description ? t(definition.description) : id }));
 		return [...commands, ...builtins].map(({ id, title }) => {
-			const keys = formatKeyText(ctx.keys.getKeys(id).join("/")) || "unbound";
+			const keys = formatKeyText(ctx.keys.getKeys(id).join("/")) || t("unbound");
 			return isPrivileged(id)
 				? {
 						key: id,
 						label: lineText(title),
-						detail: `${keys} · launcher-owned (edit keybindings.json)`,
+						detail: `${keys} · ${t("launcher-owned (edit keybindings.json)")}`,
 						color: "muted" as const,
 					}
 				: { key: id, label: lineText(title), detail: keys };
@@ -424,11 +435,11 @@ export function openKeybindings(ctx: TuiContext): void {
 	const overlay = ctx.overlay(
 		"keybindings",
 		new ListOverlay(ctx, {
-			title: "Keybindings",
+			title: t("Keybindings"),
 			rows,
 			onSelect: (row) => {
 				if (isPrivileged(row.key)) {
-					ctx.notify("Launcher-owned keys change only in your own keybindings.json", "warning");
+					ctx.notify(t("Launcher-owned keys change only in your own keybindings.json"), "warning");
 					return;
 				}
 				const capture = ctx.overlay(
@@ -437,12 +448,12 @@ export function openKeybindings(ctx: TuiContext): void {
 						capture.close();
 						if (key === undefined) return;
 						void ctx.prefs.save({ keybindings: { [row.key]: key } }).then((result) => {
-							if (result.ok) ctx.notify("Keybinding saved; /hotkeys lists any conflict");
+							if (result.ok) ctx.notify(t("Keybinding saved; /hotkeys lists any conflict"));
 							else
 								ctx.notify(
 									result.error === "denied"
-										? "Keybinding not saved"
-										: `Keybinding not saved (${result.error})`,
+										? t("Keybinding not saved")
+										: t("Keybinding not saved ({error})", { error: result.error }),
 									"warning",
 								);
 						});

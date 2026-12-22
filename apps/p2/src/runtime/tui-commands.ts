@@ -14,6 +14,7 @@ import {
 	type KeyId,
 	setKeybindings,
 } from "@earendil-works/pi-tui";
+import { t } from "../i18n/translate.ts";
 import {
 	builtinKeybindings,
 	DEFAULT_KEY_PLATFORM,
@@ -250,7 +251,10 @@ export class TuiCommandDispatcher {
 		const conflicts: TuiCommandConflict[] = [];
 		this.privileged = resolvePrivilegedKeys(builtin, this.user);
 		for (const { id, key, to } of this.privileged.lost)
-			conflicts.push({ kind: "privileged", message: `${key}: ${to} takes it from launcher action ${id}` });
+			conflicts.push({
+				kind: "privileged",
+				message: t("{key}: {other} takes it from launcher action {id}", { key, other: to, id }),
+			});
 		const privilegedKeys = new Set(Object.values(this.privileged.keys).flat());
 		const definitions: KeybindingDefinitions = { ...builtin };
 		const accepted: [string, TuiCommand, ParsedWhen][] = [];
@@ -258,7 +262,7 @@ export class TuiCommandDispatcher {
 			let when: ParsedWhen;
 			try {
 				if (!COMMAND_ID.test(id) || id.startsWith("tui.") || isPrivileged(id))
-					throw new Error(`Invalid command id ${id}: tui.* and launcher ids are reserved`);
+					throw new Error(t("Invalid command id {id}: tui.* and launcher ids are reserved", { id }));
 				when = parseWhen(command.when);
 			} catch (error) {
 				conflicts.push({ kind: "invalid", message: error instanceof Error ? error.message : String(error) });
@@ -268,7 +272,10 @@ export class TuiCommandDispatcher {
 				const defaults = keyList(command.keys);
 				const kept = defaults.filter((key) => !privilegedKeys.has(key));
 				for (const key of defaults.filter((key) => privilegedKeys.has(key)))
-					conflicts.push({ kind: "privileged", message: `${key}: launcher-owned; dropped from ${id}'s defaults` });
+					conflicts.push({
+						kind: "privileged",
+						message: t("{key}: launcher-owned; dropped from {id}'s defaults", { key, id }),
+					});
 				definitions[id] = { defaultKeys: kept, description: command.title };
 			}
 			accepted.push([id, command, when]);
@@ -289,10 +296,15 @@ export class TuiCommandDispatcher {
 		const byKey = new Map<KeyId, Entry[]>();
 		for (const entry of this.entries)
 			for (const key of this.getKeys(entry.id)) {
-				if (!entry.when.positive.has("overlay") && transcript.has(key))
+				const transcriptId = transcript.get(key);
+				if (!entry.when.positive.has("overlay") && transcriptId !== undefined)
 					conflicts.push({
 						kind: "transcript",
-						message: `${key}: ${transcript.get(key)} (transcript) wins over ${entry.id}`,
+						message: t("{key}: {other} (transcript) wins over {id}", {
+							key,
+							other: transcriptId,
+							id: entry.id,
+						}),
 					});
 				byKey.set(key, [...(byKey.get(key) ?? []), entry]);
 			}
@@ -309,7 +321,11 @@ export class TuiCommandDispatcher {
 					if (a.userBound !== b.userBound) continue;
 					conflicts.push({
 						kind: "command",
-						message: `${key}: ${a.id} and ${b.id}; ${a.id} wins (registered first)`,
+						message: t("{key}: {first} and {second}; {first} wins (registered first)", {
+							key,
+							first: a.id,
+							second: b.id,
+						}),
 					});
 				}
 		this.slashIndex = new Map();
@@ -317,12 +333,22 @@ export class TuiCommandDispatcher {
 			const name = entry.command.slash?.name;
 			if (!name) continue;
 			if (!SLASH_NAME.test(name)) {
-				conflicts.push({ kind: "slash", message: `/${name.slice(0, 40)} of ${entry.id} is not a valid name` });
+				conflicts.push({
+					kind: "slash",
+					message: t("/{name} of {id} is not a valid name", { name: name.slice(0, 40), id: entry.id }),
+				});
 				continue;
 			}
 			const holder = this.slashIndex.get(name);
 			if (holder) {
-				conflicts.push({ kind: "slash", message: `/${name}: ${holder.id} keeps it; disabled for ${entry.id}` });
+				conflicts.push({
+					kind: "slash",
+					message: t("/{name}: {keeper} keeps it; disabled for {id}", {
+						name,
+						keeper: holder.id,
+						id: entry.id,
+					}),
+				});
 				continue;
 			}
 			entry.slash = name;
@@ -420,7 +446,7 @@ class SlashCompletion implements AutocompleteProvider {
 					return {
 						value: item.slash!,
 						label: item.slash!,
-						description: hint ? `${hint} — ${item.command.title}` : item.command.title,
+						description: hint ? `${hint} — ${t(item.command.title)}` : t(item.command.title),
 					};
 				});
 			// Templates and skills after the commands; pi matches `skill:` names by their bare name first.

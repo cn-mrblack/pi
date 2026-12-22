@@ -3,7 +3,7 @@
 // `/grep` searches text and opens a match at its line. Participants only: holding `Workspace` leases the worker's
 // filesystem watch, which read-only guests cannot get. Comments, commits and uploads stay on the web for now.
 
-import { BACKGROUND_CONTEXT, contribute, defineFacet, live, type Ref, statusOf, whenLive } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, contribute, defineFacet, live, type Ref, statusOf, t, whenLive } from "@p2/app/v1";
 import type { TuiContext } from "@p2/app/v1/tui";
 import {
 	ListOverlay,
@@ -36,9 +36,10 @@ async function query<K extends WorkspaceResult["kind"]>(
 	kind: K,
 ): Promise<Extract<WorkspaceResult, { kind: K }>> {
 	await whenLive(ref);
-	if (statusOf(ref) !== "live") throw new Error("The workspace is not available");
+	if (statusOf(ref) !== "live") throw new Error(t("The workspace is not available"));
 	const result = await ref.query(request, BACKGROUND_CONTEXT);
-	if (result.kind !== kind) throw new Error(`Unexpected workspace result: ${result.kind}`);
+	// The kind comes off the wire, so it stays as sent; only the sentence around it is translated.
+	if (result.kind !== kind) throw new Error(t("Unexpected workspace result: {kind}", { kind: result.kind }));
 	return result as Extract<WorkspaceResult, { kind: K }>;
 }
 
@@ -95,7 +96,7 @@ function showFile(ctx: TuiContext, ref: Ref<typeof Workspace>, path: string, lin
 	);
 	void query(ref, { kind: "file", path }, "file")
 		.then((file) => {
-			if (file.binary || file.text === undefined) lines = [`Binary file, ${file.size} bytes`];
+			if (file.binary || file.text === undefined) lines = [t("Binary file, {size} bytes", { size: file.size })];
 			else {
 				const width = String(file.text.split("\n").length).length;
 				const theme = ctx.theme.current;
@@ -113,16 +114,16 @@ function showFile(ctx: TuiContext, ref: Ref<typeof Workspace>, path: string, lin
 }
 
 function showDiff(ctx: TuiContext, ref: Ref<typeof Workspace>, path: string): void {
-	let lines: string[] = ["Loading…"];
+	let lines: string[] = [t("Loading…")];
 	const viewer = ctx.overlay(
 		"workspace-diff",
-		new TextViewer(ctx, { title: `Changes: ${path}`, lines: () => lines, onClose: () => viewer.close() }),
+		new TextViewer(ctx, { title: t("Changes: {path}", { path }), lines: () => lines, onClose: () => viewer.close() }),
 		{ width: "100%", anchor: "bottom-center" },
 	);
 	void query(ref, { kind: "diff", path }, "diff")
 		.then((diff) => {
 			const converted = piDiff(diff.patch);
-			lines = converted ? renderDiff(converted, ctx.theme.current).split("\n") : ["No textual changes"];
+			lines = converted ? renderDiff(converted, ctx.theme.current).split("\n") : [t("No textual changes")];
 			if (diff.truncated) lines.push(ctx.theme.current.fg("warning", "… truncated"));
 		})
 		.catch((error: unknown) => {
@@ -154,9 +155,9 @@ function openFiles(ctx: TuiContext, start: string): void {
 	panel(ctx, "files", (ref, close) => {
 		let dir = start.replace(/^\.?\/+|\/+$/g, "");
 		let rows: ListRow[] = [];
-		let status = "Loading…";
+		let status = t("Loading…");
 		const load = () => {
-			status = "Loading…";
+			status = t("Loading…");
 			void query(ref, { kind: "list", path: dir }, "list")
 				.then((list) => {
 					const entries = list.entries.toSorted(
@@ -168,11 +169,11 @@ function openFiles(ctx: TuiContext, start: string): void {
 						...entries.map((entry) => ({
 							key: entry.name,
 							label: `${entry.name}${entry.kind === "directory" ? "/" : ""}`,
-							detail: entry.kind === "file" ? `${entry.size} B` : entry.kind === "symlink" ? "link" : "",
+							detail: entry.kind === "file" ? `${entry.size} B` : entry.kind === "symlink" ? t("link") : "",
 							...(entry.ignored ? { color: "muted" as const } : {}),
 						})),
 					];
-					status = list.truncated ? "Listing truncated" : "";
+					status = list.truncated ? t("Listing truncated") : "";
 				})
 				.catch((error: unknown) => {
 					rows = [];
@@ -182,7 +183,7 @@ function openFiles(ctx: TuiContext, start: string): void {
 		};
 		load();
 		return {
-			title: () => `Files: ${dir || "."}`,
+			title: () => t("Files: {directory}", { directory: dir || "." }),
 			rows: () => rows,
 			onSelect: (row) => {
 				if (row.key === "..") {
@@ -203,12 +204,12 @@ function openFiles(ctx: TuiContext, start: string): void {
 function openChanges(ctx: TuiContext): void {
 	panel(ctx, "changes", (ref, close) => {
 		let rows: ListRow[] = [];
-		let status = "Loading…";
+		let status = t("Loading…");
 		let branch = "";
 		void query(ref, { kind: "status" }, "status")
 			.then((result) => {
 				if (!result.repo) {
-					status = result.reason ?? "Not a git repository";
+					status = result.reason ?? t("Not a git repository");
 					return;
 				}
 				branch = result.branch ?? result.head?.slice(0, 7) ?? "";
@@ -218,14 +219,15 @@ function openChanges(ctx: TuiContext): void {
 					detail: change.status,
 					...(change.status.includes("U") ? { color: "error" as const } : {}),
 				}));
-				status = result.truncated ? "List truncated" : rows.length ? "" : "No changes";
+				status = result.truncated ? t("List truncated") : rows.length ? "" : t("No changes");
 			})
 			.catch((error: unknown) => {
 				status = message(error);
 			})
 			.finally(() => ctx.requestRender());
 		return {
-			title: () => `Changes${branch ? ` on ${branch}` : ""} (${rows.length})`,
+			// A branch name is data; the words around the count are ours.
+			title: () => `${t("Changes")}${branch ? ` ${t("on {branch}", { branch })}` : ""} (${rows.length})`,
 			rows: () => rows,
 			onSelect: (row) => showDiff(ctx, ref, row.key),
 			footer: () => (status ? [ctx.theme.current.fg("muted", `  ${lineText(status)}`)] : []),
@@ -237,12 +239,12 @@ function openChanges(ctx: TuiContext): void {
 /** `/grep <text>`: literal matches below the session directory; Enter opens the file at the match. */
 function openGrep(ctx: TuiContext, text: string): void {
 	if (!text.trim()) {
-		ctx.notify("Usage: /grep <text>");
+		ctx.notify(t("Usage: /grep <text>"));
 		return;
 	}
 	panel(ctx, "grep", (ref, close) => {
 		let rows: (ListRow & { path: string; line: number })[] = [];
-		let status = "Searching…";
+		let status = t("Searching…");
 		void query(ref, { kind: "search", text, path: "" }, "search")
 			.then((result) => {
 				rows = result.matches.map((match, index) => ({
@@ -252,14 +254,15 @@ function openGrep(ctx: TuiContext, text: string): void {
 					path: match.path,
 					line: match.line,
 				}));
-				status = result.truncated ? "Results truncated" : rows.length ? "" : "No matches";
+				status = result.truncated ? t("Results truncated") : rows.length ? "" : t("No matches");
 			})
 			.catch((error: unknown) => {
 				status = message(error);
 			})
 			.finally(() => ctx.requestRender());
 		return {
-			title: () => `Search "${lineText(text)}" (${rows.length})`,
+			// The searched text is data; the quotes and count are pi's.
+			title: () => `${t("Search")} "${lineText(text)}" (${rows.length})`,
 			rows: () => rows,
 			onSelect: (row) => {
 				const match = rows.find((candidate) => candidate.key === row.key);

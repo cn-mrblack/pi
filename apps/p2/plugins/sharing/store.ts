@@ -113,6 +113,21 @@ export function openEmails(grants: readonly EmailGrant[], open: (session: string
 /** Thrown for join failures the guest may see. */
 export class JoinError extends Error {}
 
+/**
+ * Every message a failed join carries, in one place: the store and the join route throw them, and the join page
+ * translates them for its status line (see `joinText` in server.ts). The thrown value stays this text — it travels as
+ * the `error` field of the join response, which other clients read.
+ */
+export const JOIN_ERROR_MESSAGES = {
+	removed: "You were removed from this session",
+	guestLimit: "Guest limit reached",
+	couldNotJoin: "Could not join this session.",
+	noName: "Choose a guest name",
+	tooLarge: "Too large",
+	ended: "This share has ended",
+	invalid: "Invalid join",
+} as const;
+
 /** A stored mode (written only as `ShareMode`). */
 function modeOf(mode: string): ShareMode {
 	if (mode === "view" || mode === "full") return mode;
@@ -325,7 +340,7 @@ export class ShareStore {
 		const session = Session({ id: link.session });
 		return this.#t.tx(async (tx) => {
 			const grant = existing && (await tx.get(this.#t.grants, { session, guest: existing.id }));
-			if (grant?.removed) throw new JoinError("You were removed from this session");
+			if (grant?.removed) throw new JoinError(JOIN_ERROR_MESSAGES.removed);
 			if (existing && grant && grant.mode === link.mode && grant.linkId === link.id)
 				return { guest: existing.id, changed: false };
 			const { items } = await tx.page(
@@ -334,13 +349,13 @@ export class ShareStore {
 				PAGE + MAX_GUESTS_PER_LINK,
 			);
 			if (items.filter((each) => each.linkId === link.id).length >= MAX_GUESTS_PER_LINK)
-				throw new JoinError("Guest limit reached");
+				throw new JoinError(JOIN_ERROR_MESSAGES.guestLimit);
 			let id = existing?.id;
 			let cookie: string | undefined;
 			if (id === undefined && admission !== undefined) {
 				id = admission;
 				// Radius picks admission IDs: one must never take over a guest of another kind.
-				if (await tx.get(this.#t.guests, { id })) throw new JoinError("Could not join this session.");
+				if (await tx.get(this.#t.guests, { id })) throw new JoinError(JOIN_ERROR_MESSAGES.couldNotJoin);
 				tx.put(this.#t.guests, {
 					id,
 					name: await this.#uniqueName(tx, requestedName),
@@ -420,7 +435,7 @@ export class ShareStore {
 			.replace(/[\p{C}<>]/gu, "")
 			.trim()
 			.slice(0, 40);
-		if (!name) throw new JoinError("Choose a guest name");
+		if (!name) throw new JoinError(JOIN_ERROR_MESSAGES.noName);
 		let count = 0;
 		for await (const row of tx.rows(this.#t.guests, query(GuestRows)))
 			if (row.name === name || (row.name.startsWith(`${name} (`) && row.name.endsWith(")"))) count++;

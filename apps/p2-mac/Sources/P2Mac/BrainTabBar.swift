@@ -86,7 +86,8 @@ private final class BrainTab: NSView {
 		self.brain = brain
 		self.organization = organization
 		super.init(frame: .zero)
-		toolTip = brain.organization.map { "\($0.name) · \(brain.id)" } ?? "This Mac"
+		// The organization and the ID are data; only pi's own fallback is translated.
+		toolTip = brain.organization.map { "\($0.name) · \(brain.id)" } ?? loc("This Mac")
 		setAccessibilityRole(.radioButton)
 		setAccessibilityLabel([organization, brain.label, Self.statusText(brain.status)].compactMap { $0 }.joined(separator: ", "))
 		addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
@@ -183,9 +184,9 @@ private final class BrainTab: NSView {
 
 	private static func statusText(_ status: Brain.Status) -> String {
 		switch status {
-		case .online: "Online"
-		case .offline: "Offline"
-		case .unknown: "Status unknown"
+		case .online: loc("Online")
+		case .offline: loc("Offline")
+		case .unknown: loc("Status unknown")
 		}
 	}
 }

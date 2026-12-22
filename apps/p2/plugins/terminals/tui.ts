@@ -2,7 +2,7 @@
 // all of it). The TUI has no terminal panel: the owner watches agent terminals in the web.
 
 import { Text } from "@earendil-works/pi-tui";
-import { contribute, defineFacet } from "@p2/app/v1";
+import { contribute, defineFacet, t } from "@p2/app/v1";
 import { getTextOutput, lineText, str, type ToolRenderers, TuiToolRenderers } from "@p2/app/v1/tui";
 
 /** Collapsed cards show the last lines of the output; expanded ones all. */
@@ -27,9 +27,13 @@ const terminalRenderers: ToolRenderers = {
 			`\n${[
 				...(hidden > 0
 					? [
+							// The count and the key are data; the words around them are pi's.
 							theme.fg(
 								"muted",
-								`... (${hidden} earlier lines, ${context.ui.keyText("app.tools.expand")} to expand)`,
+								t("... ({count} earlier lines, {key} to expand)", {
+									count: hidden,
+									key: context.ui.keyText("app.tools.expand"),
+								}),
 							),
 						]
 					: []),

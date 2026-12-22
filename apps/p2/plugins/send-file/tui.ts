@@ -4,7 +4,7 @@
 // browser (launcher `openUrl`; the browser needs its own sign-in). The worker never fetches `/download` itself.
 
 import { Text } from "@earendil-works/pi-tui";
-import { BACKGROUND_CONTEXT, contribute, defineFacet, statusOf, whenLive } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, contribute, defineFacet, statusOf, t, whenLive } from "@p2/app/v1";
 import type { TuiContext } from "@p2/app/v1/tui";
 import {
 	chatSurface,
@@ -53,7 +53,7 @@ const sendFileRenderers: ToolRenderers = {
 		const file = context.isError ? undefined : sentFile(result.details);
 		text.setText(
 			file
-				? `\n${theme.fg("success", "■")} ${lineText(file.name)} ${theme.fg("muted", `· ${formatSize(file.size)} · ready to download`)} ${theme.fg("dim", "· /downloads saves")}`
+				? `\n${theme.fg("success", "■")} ${lineText(file.name)} ${theme.fg("muted", `· ${formatSize(file.size)} · ${t("ready to download")}`)} ${theme.fg("dim", `· ${t("/downloads saves")}`)}`
 				: `\n${theme.fg(context.isError ? "error" : "toolOutput", getTextOutput(result))}`,
 		);
 		return text;
@@ -61,7 +61,7 @@ const sendFileRenderers: ToolRenderers = {
 };
 
 function preview(ctx: TuiContext, session: string, file: SentFile): void {
-	let lines: string[] = [ctx.theme.current.fg("muted", "Loading…")];
+	let lines: string[] = [ctx.theme.current.fg("muted", t("Loading…"))];
 	const viewer = ctx.overlay(
 		"download-view",
 		new TextViewer(ctx, {
@@ -77,16 +77,16 @@ function preview(ctx: TuiContext, session: string, file: SentFile): void {
 	const ref = ctx.host.hold(SentFiles, { session }, BACKGROUND_CONTEXT);
 	void whenLive(ref)
 		.then(async () => {
-			if (statusOf(ref) !== "live") throw new Error("Sent files are not available");
+			if (statusOf(ref) !== "live") throw new Error(t("Sent files are not available"));
 			const result = await ref.preview({ id: file.id }, BACKGROUND_CONTEXT);
 			const theme = ctx.theme.current;
 			lines =
 				result.text === null
-					? [theme.fg("muted", "Not a text file: Ctrl+S in /downloads saves it.")]
+					? [theme.fg("muted", t("Not a text file: Ctrl+S in /downloads saves it."))]
 					: [
 							...result.text.split("\n").map((line) => lineText(line)),
 							...(result.truncated
-								? ["", theme.fg("warning", "… truncated: Ctrl+S in /downloads saves all of it")]
+								? ["", theme.fg("warning", t("… truncated: Ctrl+S in /downloads saves all of it"))]
 								: []),
 						];
 		})
@@ -113,7 +113,7 @@ function openDownloads(ctx: TuiContext): void {
 	const overlay = ctx.overlay(
 		"downloads",
 		new ListOverlay(ctx, {
-			title: () => `Sent files (${files().length})`,
+			title: () => t("Sent files ({count})", { count: files().length }),
 			rows: () => files().map((file) => ({ key: file.id, label: file.name, detail: formatSize(file.size) })),
 			onSelect: (row) => {
 				const file = byRow(row);
@@ -122,18 +122,18 @@ function openDownloads(ctx: TuiContext): void {
 			actions: [
 				{
 					key: "ctrl+s",
-					label: "save",
+					label: t("save"),
 					run: (row) => {
 						const file = byRow(row);
 						if (file)
 							void ctx
 								.grant("download", { kind: "file", session, id: file.id, name: file.name })
-								.then((result) => grantNotice(ctx, `Saved ${file.name}`, result));
+								.then((result) => grantNotice(ctx, t("Saved {name}", { name: file.name }), result));
 					},
 				},
 				{
 					key: "ctrl+b",
-					label: "open in browser",
+					label: t("open in browser"),
 					run: (row) => {
 						const file = byRow(row);
 						if (file)
@@ -142,12 +142,14 @@ function openDownloads(ctx: TuiContext): void {
 									kind: "origin",
 									path: `/download?${new URLSearchParams({ session, id: file.id })}`,
 								})
-								.then((result) => grantNotice(ctx, `Opened ${file.name} in the browser`, result));
+								.then((result) =>
+									grantNotice(ctx, t("Opened {name} in the browser", { name: file.name }), result),
+								);
 					},
 				},
 			],
 			footer: () => [
-				ctx.theme.current.fg("dim", "  Files sent in the loaded transcript; the browser needs its own sign-in"),
+				ctx.theme.current.fg("dim", t("  Files sent in the loaded transcript; the browser needs its own sign-in")),
 			],
 			onClose: () => overlay.close(),
 		}),

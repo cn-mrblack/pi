@@ -12,6 +12,7 @@ import {
 	followRegistry,
 	live,
 	statusOf,
+	t,
 	whenLive,
 } from "@p2/app/v1";
 import type { TuiContext } from "@p2/app/v1/tui";
@@ -29,9 +30,9 @@ import { type EnvSummary, Envs } from "./contract.ts";
 
 function detail(env: EnvSummary): string {
 	const test = env.test;
-	if (!test) return "untested";
-	if (test.ok) return `ok · ${test.platform} ${test.arch} · ${test.latencyMs} ms`;
-	return test.hostKey ? `host key ${test.hostKey.state}` : "failed";
+	if (!test) return t("untested");
+	if (test.ok) return `${t("ok")} · ${test.platform} ${test.arch} · ${test.latencyMs} ms`;
+	return test.hostKey ? t("host key {state}", { state: test.hostKey.state }) : t("failed");
 }
 
 /** The row of this device (environment names never contain NUL). */
@@ -74,7 +75,7 @@ function openEnvs(ctx: TuiContext): void {
 		ctx.requestRender();
 		void action()
 			.then(() => {
-				status = `${label}: done`;
+				status = `${label}: ${t("done")}`;
 			})
 			.catch((error: unknown) => {
 				status = `${label}: ${error instanceof Error ? error.message : String(error)}`;
@@ -92,41 +93,48 @@ function openEnvs(ctx: TuiContext): void {
 		const service = owner();
 		const key = env.test && !env.test.ok ? env.test.hostKey : undefined;
 		if (!service || !key || env.config.type !== "ssh") return;
+		// The address and each fingerprint are data; only pi's words around them are translated.
+		const address = `${lineText(env.config.user ? `${env.config.user}@` : "")}${lineText(env.config.host)}${
+			env.config.port ? `:${env.config.port}` : ""
+		}`;
 		const yes = await confirm(ctx, [
-			`Trust ${env.name}'s host key?`,
-			`${lineText(env.config.user ? `${env.config.user}@` : "")}${lineText(env.config.host)}${env.config.port ? `:${env.config.port}` : ""} · ${key.state === "changed" ? "the key CHANGED since it was trusted" : "unknown key"}`,
+			t("Trust {name}'s host key?", { name: env.name }),
+			// The address is data and the state's word is pi's own; they join here rather than in one source.
+			`${address} · ${key.state === "changed" ? t("the key CHANGED since it was trusted") : t("unknown key")}`,
 			...key.fingerprints.map((fingerprint) => `  ${lineText(fingerprint)}`),
-			"Compare the fingerprints with the server's own before you trust it.",
+			t("Compare the fingerprints with the server's own before you trust it."),
 		]);
 		if (yes)
-			run(`Trusting ${env.name}`, () =>
+			run(t("Trusting {name}", { name: env.name }), () =>
 				service.acceptHostKey({ name: env.name, lines: key.lines }, BACKGROUND_CONTEXT),
 			);
 	};
 	const overlay = ctx.overlay(
 		"envs",
 		new ListOverlay(ctx, {
-			title: () => `Environments (${envs.length})`,
+			title: () => t("Environments ({count})", { count: envs.length }),
 			rows: () => {
 				const current = here();
 				const mark = (env: string | null) => (current && current.env === env ? "● " : "  ");
 				return [
 					{
 						key: LOCAL,
-						label: `${mark(null)}This device`,
-						detail: current?.env === null ? "this session" : "",
+						label: `${mark(null)}${t("This device")}`,
+						detail: current?.env === null ? t("this session") : "",
 						...(current?.env === null ? { color: "accent" as const } : {}),
 					},
 					...envs.map((env) => ({
 						key: env.name,
 						label: `${mark(env.name)}${env.name}  ${
 							env.config.type === "gondolin"
-								? `sandbox on ${env.config.host}`
+								? t("sandbox on {host}", { host: env.config.host })
 								: env.config.type === "radius"
-									? "Radius machine"
+									? t("Radius machine")
 									: `${env.config.user ? `${env.config.user}@` : ""}${env.config.host}`
 						}`,
-						detail: `${current?.env === env.name ? "this session · " : ""}${detail(env)} · ${env.sessions} session${env.sessions === 1 ? "" : "s"}`,
+						detail: `${current?.env === env.name ? `${t("this session")} · ` : ""}${detail(env)} · ${
+							env.sessions === 1 ? t("1 session") : t("{count} sessions", { count: env.sessions })
+						}`,
 						...(env.test && !env.test.ok
 							? { description: env.test.error, color: "error" as const }
 							: current?.env === env.name
@@ -142,7 +150,7 @@ function openEnvs(ctx: TuiContext): void {
 			})(),
 			onSelect: (row) => {
 				if (!place?.where(ctx)) {
-					ctx.notify("Open a session to move it", "warning");
+					ctx.notify(t("Open a session to move it"), "warning");
 					return;
 				}
 				const target = row.key === LOCAL ? null : row.key;
@@ -155,34 +163,39 @@ function openEnvs(ctx: TuiContext): void {
 			actions: [
 				{
 					key: "ctrl+k",
-					label: "review host key",
+					label: t("review host key"),
 					run: (row) => {
 						const env = byRow(row);
 						if (env?.test && !env.test.ok && env.test.hostKey) void accept(env);
-						else if (env) ctx.notify(`${env.name} has no host key to review (Ctrl+T tests it)`);
+						else if (env) ctx.notify(t("{name} has no host key to review (Ctrl+T tests it)", { name: env.name }));
 					},
 				},
 				{
 					key: "ctrl+t",
-					label: "test",
+					label: t("test"),
 					run: (row) => {
 						const env = byRow(row);
 						const service = owner();
 						if (env && service)
-							run(`Testing ${env.name}`, () => service.test({ name: env.name }, BACKGROUND_CONTEXT));
+							run(t("Testing {name}", { name: env.name }), () =>
+								service.test({ name: env.name }, BACKGROUND_CONTEXT),
+							);
 					},
 				},
 				{
 					key: "ctrl+f",
-					label: "forget host key",
+					label: t("forget host key"),
 					run: (row) => {
 						const env = byRow(row);
 						const service = owner();
 						if (!env || !service) return;
-						void confirm(ctx, [`Forget ${env.name}'s trusted host key?`, "The next connection asks again."]).then(
+						void confirm(ctx, [
+							t("Forget {name}'s trusted host key?", { name: env.name }),
+							t("The next connection asks again."),
+						]).then(
 							(yes) =>
 								yes &&
-								run(`Forgetting ${env.name}'s key`, () =>
+								run(t("Forgetting {name}'s key", { name: env.name }), () =>
 									service.forgetHostKey({ name: env.name }, BACKGROUND_CONTEXT),
 								),
 						);
@@ -193,7 +206,7 @@ function openEnvs(ctx: TuiContext): void {
 				...(failure ? [ctx.theme.current.fg("error", `  ${lineText(failure)}`)] : []),
 				ctx.theme.current.fg(
 					"dim",
-					`  Enter moves this session there (● marks where it runs); Ctrl+K reviews an unverified host key`,
+					t("  Enter moves this session there (● marks where it runs); Ctrl+K reviews an unverified host key"),
 				),
 				...(status ? [ctx.theme.current.fg("muted", `  ${lineText(status)}`)] : []),
 			],

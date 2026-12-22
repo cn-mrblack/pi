@@ -17,6 +17,9 @@ import { hotkeysText, tuiCoreFacet } from "../../src/tui/core-commands.ts";
 import { type Cell, poll } from "./helpers.ts";
 import { type Stub, topology } from "./tui-fixture.ts";
 
+// /hotkeys documents the working directory in English copy: pin the locale whatever LANG is.
+process.env.PI_LANG = "en";
+
 const ENTER = "\r";
 const ESC = "\x1b";
 const TAB = "\t";

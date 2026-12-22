@@ -1,7 +1,7 @@
 // History tool cards in the TUI (docs/history-tool.md section 5), after the web's: a search names its query and hit
 // count, a read its mode and count, a handoff its text; expanded, the hit and entry lines.
 import { Text } from "@earendil-works/pi-tui";
-import { contribute, defineFacet } from "@p2/app/v1";
+import { contribute, defineFacet, t } from "@p2/app/v1";
 import { getTextOutput, lineText, record, str, type ToolRenderers, TuiToolRenderers } from "@p2/app/v1/tui";
 import { HISTORY_HANDOFF, HISTORY_READ, HISTORY_SEARCH } from "./tools.ts";
 
@@ -46,10 +46,20 @@ function listRenderers(name: string, field: "snippet" | "preview", list: "hits" 
 			}
 			const details = record(result.details);
 			const found = rows(details?.[list], field);
+			// The count and its noun are separate entries: English picks the noun's form by the count, Chinese carries
+			// its own measure word inside the noun, so neither language's grammar is baked into a source string.
+			const unit =
+				list === "hits"
+					? found.length === 1
+						? t("hit")
+						: t("hits")
+					: found.length === 1
+						? t("entry")
+						: t("entries");
 			const marks = [
-				`${found.length} ${list === "hits" ? (found.length === 1 ? "hit" : "hits") : found.length === 1 ? "entry" : "entries"}`,
-				...(details?.more === true ? ["more"] : []),
-				...(details?.truncated === true ? ["truncated"] : []),
+				t("{count} {unit}", { count: found.length, unit }),
+				...(details?.more === true ? [t("more")] : []),
+				...(details?.truncated === true ? [t("truncated")] : []),
 			];
 			const lines = options.expanded
 				? found.map(
@@ -77,7 +87,7 @@ const handoffRenderers: ToolRenderers = {
 			return component;
 		}
 		const handoff = str(record(result.details)?.text) ?? "";
-		const note = theme.fg("muted", "New context started; earlier history stays searchable.");
+		const note = theme.fg("muted", t("New context started; earlier history stays searchable."));
 		const component = text(context);
 		const lines = options.expanded ? handoff.split("\n").map((line) => lineText(line)) : [];
 		component.setText(`\n${[...lines, note].join("\n")}`);

@@ -3,7 +3,7 @@
 // (p2-tui-port.md section 3.5); OSC 8 hyperlinks stay stripped. `/ports` (P11f) is the web's ports panel.
 
 import { Text } from "@earendil-works/pi-tui";
-import { BACKGROUND_CONTEXT, contribute, defineFacet, liveWith, whenLive } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, contribute, defineFacet, liveWith, t, whenLive } from "@p2/app/v1";
 import type { TuiContext } from "@p2/app/v1/tui";
 import {
 	confirm,
@@ -50,8 +50,10 @@ export const portsRenderers: ToolRenderers = {
 		const publicUrl = forwardUrl(forward?.publicUrl);
 		const lines = [
 			...(output ? [theme.fg(context.isError ? "error" : "toolOutput", output)] : []),
-			...(!context.isError && url ? [`${theme.fg("muted", "Open: ")}${theme.fg("mdLink", url)}`] : []),
-			...(!context.isError && publicUrl ? [`${theme.fg("muted", "Public: ")}${theme.fg("mdLink", publicUrl)}`] : []),
+			...(!context.isError && url ? [`${theme.fg("muted", t("Open: "))}${theme.fg("mdLink", url)}`] : []),
+			...(!context.isError && publicUrl
+				? [`${theme.fg("muted", t("Public: "))}${theme.fg("mdLink", publicUrl)}`]
+				: []),
 		];
 		text.setText(lines.length ? `\n${lines.join("\n")}` : "");
 		return text;
@@ -99,36 +101,41 @@ function openPorts(ctx: TuiContext, args: string | undefined): void {
 					// `/ports open` runs before the list arrived: the call waits for the reference.
 					await whenLive(ref);
 					const service = liveWith(ref, ...PORTS_OWNER);
-					if (!service) throw new Error("Ports are the owner's");
+					if (!service) throw new Error(t("Ports are the owner's"));
 					await call(service);
 				})(),
 			),
 		);
 	const publicWarning = (port: number) => [
-		`Make port ${port} public?`,
-		"Anyone with its public address can open it without signing in.",
+		t("Make port {port} public?", { port }),
+		t("Anyone with its public address can open it without signing in."),
 	];
 	const byRow = (row: ListRow | undefined) => forwards().find((forward) => forward.id === row?.key);
 	const overlay = ctx.overlay(
 		"ports",
 		new ListOverlay(ctx, {
-			title: () => `Ports (${forwards().length})`,
+			title: () => t("Ports ({count})", { count: forwards().length }),
 			rows: () =>
-				forwards().map((forward) => ({
-					key: forward.id,
-					label: `${forward.name ?? `Port ${forward.port}`}  localhost:${forward.port}${forward.public ? "  public" : ""}`,
-					detail: forward.session ? `by ${forward.sessionTitle ?? "another session"}` : "",
-					// The card's rule: only Radius forward addresses are shown, never other server-reported URLs.
-					description:
-						[forwardUrl(forward.url), forwardUrl(forward.publicUrl) && `public: ${forward.publicUrl}`]
-							.filter(Boolean)
-							.join("  ·  ") || "no address yet (Radius)",
-					...(forward.public ? { color: "warning" as const } : {}),
-				})),
+				forwards().map((forward) => {
+					const publicUrl = forwardUrl(forward.publicUrl);
+					return {
+						key: forward.id,
+						label: `${forward.name ?? t("Port {port}", { port: forward.port })}  localhost:${forward.port}${forward.public ? `  ${t("public")}` : ""}`,
+						detail: forward.session
+							? t("by {session}", { session: forward.sessionTitle ?? t("another session") })
+							: "",
+						// The card's rule: only Radius forward addresses are shown, never other server-reported URLs.
+						description:
+							[forwardUrl(forward.url), publicUrl && t("public: {url}", { url: publicUrl })]
+								.filter(Boolean)
+								.join("  ·  ") || t("no address yet (Radius)"),
+						...(forward.public ? { color: "warning" as const } : {}),
+					};
+				}),
 			actions: [
 				{
 					key: "ctrl+p",
-					label: "public/private",
+					label: t("public/private"),
 					run: (row) => {
 						const forward = byRow(row);
 						if (!forward || forward.id.startsWith("adding-")) return;
@@ -142,7 +149,7 @@ function openPorts(ctx: TuiContext, args: string | undefined): void {
 				},
 				{
 					key: "ctrl+d",
-					label: "close",
+					label: t("close"),
 					run: (row) => {
 						const forward = byRow(row);
 						if (forward && !forward.id.startsWith("adding-"))
@@ -152,7 +159,7 @@ function openPorts(ctx: TuiContext, args: string | undefined): void {
 					},
 				},
 			],
-			footer: () => [ctx.theme.current.fg("dim", "  /ports open <port> [name] [public] adds one")],
+			footer: () => [ctx.theme.current.fg("dim", t("  /ports open <port> [name] [public] adds one"))],
 			onClose: () => {
 				scope.dispose();
 				overlay.close();
@@ -166,14 +173,15 @@ function openPorts(ctx: TuiContext, args: string | undefined): void {
 		const port = Number(words[1]);
 		const isPublic = words.includes("public");
 		const name = words.slice(2).find((word) => word !== "public");
-		if (!Number.isInteger(port) || port < 1 || port > 65535) ctx.notify("Usage: /ports open <port> [name] [public]");
+		if (!Number.isInteger(port) || port < 1 || port > 65535)
+			ctx.notify(t("Usage: /ports open <port> [name] [public]"));
 		else
 			void (async () => {
 				if (isPublic && !(await confirm(ctx, publicWarning(port)))) return;
 				const added = { port, ...(name ? { name } : {}), ...(isPublic ? { public: true } : {}) };
 				change({ kind: "add", key: `adding-${crypto.randomUUID()}`, ...added }, async (service) => {
 					await service.add(added, BACKGROUND_CONTEXT);
-					ctx.notify(`Forwarding port ${port}`);
+					ctx.notify(t("Forwarding port {port}", { port }));
 				});
 			})();
 	}

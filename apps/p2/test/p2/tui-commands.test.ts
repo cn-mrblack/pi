@@ -13,6 +13,9 @@ import { hotkeysText, tuiCoreFacet } from "../../src/tui/core-commands.ts";
 import { builtinKeybindings, resolvePrivilegedKeys, sanitizeKeybindings } from "../../src/tui/keybindings.ts";
 import { poll, testHost } from "./helpers.ts";
 
+// /hotkeys and the palette render through t(): pin the locale so these assertions check the English copy whatever LANG is.
+process.env.PI_LANG = "en";
+
 const CTRL_V = "\x16";
 const CTRL_K = "\x0b";
 const F1 = "\x1bOP";

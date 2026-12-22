@@ -3,7 +3,7 @@
 // session selector's subagent conversations (threaded sort, p2-tui-port.md section 1.17).
 
 import { Container, Markdown, Spacer, Text } from "@earendil-works/pi-tui";
-import { BACKGROUND_CONTEXT, contribute, defineFacet, live, liveWith, locationText } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, contribute, defineFacet, live, liveWith, locationText, t } from "@p2/app/v1";
 import type { TuiContext } from "@p2/app/v1/tui";
 import {
 	getTextOutput,
@@ -51,9 +51,9 @@ const subagentRenderers: ToolRenderers = {
 		const details = record(result.details);
 		const config = [
 			typeof details?.model === "string" ? lineText(details.model) : "",
-			typeof details?.thinkingLevel === "string" ? `thinking ${lineText(details.thinkingLevel)}` : "",
+			typeof details?.thinkingLevel === "string" ? `${t("thinking")} ${lineText(details.thinkingLevel)}` : "",
 			Array.isArray(details?.tools)
-				? `tools ${details.tools.map((tool) => lineText(String(tool))).join(", ") || "none"}`
+				? `${t("tools")} ${details.tools.map((tool) => lineText(String(tool))).join(", ") || t("none")}`
 				: "",
 			typeof details?.cwd === "string"
 				? `cwd ${
@@ -68,7 +68,7 @@ const subagentRenderers: ToolRenderers = {
 		const conversation = typeof details?.conversationId === "number" ? details.conversationId : undefined;
 		if (!output && options.isPartial && conversation !== undefined) {
 			component.addChild(new Spacer(1));
-			component.addChild(new Text(theme.fg("muted", `Subagent ${conversation} is working.`), 0, 0));
+			component.addChild(new Text(theme.fg("muted", t("Subagent {id} is working.", { id: conversation })), 0, 0));
 		} else if (output) {
 			component.addChild(new Spacer(1));
 			component.addChild(
@@ -109,7 +109,7 @@ const sessionSource: TuiSessionSource = {
 function openAgents(ctx: TuiContext): void {
 	const session = ctx.identity.session;
 	if (!session) {
-		ctx.notify("Open a session first");
+		ctx.notify(t("Open a session first"));
 		return;
 	}
 	const scope = ctx.scope();
@@ -136,23 +136,38 @@ function openAgents(ctx: TuiContext): void {
 	const rows = (): ListRow[] => [
 		{
 			key: String(ctx.identity.main),
-			label: "main",
-			detail: ctx.identity.conversation === ctx.identity.main ? "✓ shown" : `conversation ${ctx.identity.main}`,
+			label: t("main"),
+			detail:
+				ctx.identity.conversation === ctx.identity.main
+					? t("✓ shown")
+					: t("conversation {id}", { id: ctx.identity.main }),
 		},
 		...shown()
 			.filter((child) => showArchived || !child.archived)
 			.map((child) => ({
 				key: String(child.conversationId),
-				label: `${child.kind === "agent" ? "agent " : ""}${child.name}${child.archived ? " (archived)" : ""}`,
-				detail: `${ctx.identity.conversation === child.conversationId ? "✓ shown · " : ""}${child.model} · ${child.thinkingLevel}`,
-				description: `${child.tools.length ? `tools: ${child.tools.join(", ")}` : "no tools"}${child.location ? ` · in ${lineText(locationText(child.location))}` : " · follows the session"}`,
+				// A name is data; whether it is an agent and whether it is archived are pi's own words around it.
+				label:
+					child.kind === "agent"
+						? child.archived
+							? t("agent {name} (archived)", { name: child.name })
+							: t("agent {name}", { name: child.name })
+						: child.archived
+							? t("{name} (archived)", { name: child.name })
+							: child.name,
+				detail: `${ctx.identity.conversation === child.conversationId ? `${t("✓ shown")} · ` : ""}${child.model} · ${child.thinkingLevel}`,
+				description: `${child.tools.length ? t("tools: {list}", { list: child.tools.join(", ") }) : t("no tools")}${
+					child.location
+						? ` · ${t("in {place}", { place: lineText(locationText(child.location)) })}`
+						: ` · ${t("follows the session")}`
+				}`,
 				...(child.archived ? { color: "muted" as const } : {}),
 			})),
 	];
 	const overlay = ctx.overlay(
 		"agents",
 		new ListOverlay(ctx, {
-			title: () => `Conversations · ${showArchived ? "with archived" : "active"}`,
+			title: () => (showArchived ? t("Conversations · with archived") : t("Conversations · active")),
 			rows,
 			selected: String(ctx.identity.conversation),
 			onSelect: (row) => {
@@ -162,26 +177,30 @@ function openAgents(ctx: TuiContext): void {
 			actions: [
 				{
 					id: "app.session.toggleArchived",
-					label: "archived",
+					label: t("archived"),
 					run: () => {
 						showArchived = !showArchived;
 					},
 				},
 				{
 					id: "app.session.delete",
-					label: "archive/restore",
+					label: t("archive/restore"),
 					run: (row) => {
 						const child = shown().find((candidate) => String(candidate.conversationId) === row?.key);
 						if (!child || child.kind === "agent") return;
 						const participant = live(control);
 						if (!participant) {
-							ctx.notify("Only participants archive subagents", "warning");
+							ctx.notify(t("Only participants archive subagents"), "warning");
 							return;
 						}
 						const change = { conversation: child.conversationId, archived: !child.archived };
 						ctx.perform(
 							archiving(change, participant.archive(change, BACKGROUND_CONTEXT)).then(() =>
-								ctx.notify(`${change.archived ? "Archived" : "Restored"} ${child.name}`),
+								ctx.notify(
+									change.archived
+										? t("Archived {name}", { name: child.name })
+										: t("Restored {name}", { name: child.name }),
+								),
 							),
 						);
 					},

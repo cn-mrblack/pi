@@ -12,6 +12,7 @@ import {
 	SelectList,
 	truncateToWidth,
 } from "@earendil-works/pi-tui";
+import { t } from "../i18n/translate.ts";
 import { defineFacet, serveKeyed } from "../runtime/chord.ts";
 import { SHELL_ENTRY } from "../runtime/shell.ts";
 import { TuiSlots } from "../runtime/tui.ts";
@@ -51,10 +52,16 @@ export class CommandPalette implements Component, Focusable {
 		this.items = ctx.commands
 			.list(active)
 			.filter((item) => item.command.palette !== false && item.id !== "p2.palette")
+			// Titles and categories are registry data in English; the palette shows them in the active locale. The
+			// filter below still matches on the id, so a command stays findable by its own name.
 			.map((item) => ({
 				id: item.id,
-				title: item.command.title,
-				detail: [formatKeyText(item.keys.join("/")), item.slash && `/${item.slash}`, item.command.category]
+				title: t(item.command.title),
+				detail: [
+					formatKeyText(item.keys.join("/")),
+					item.slash && `/${item.slash}`,
+					item.command.category && t(item.command.category),
+				]
 					.filter(Boolean)
 					.join(" · "),
 			}));
@@ -88,7 +95,7 @@ export class CommandPalette implements Component, Focusable {
 		const theme = this.ctx.theme.current;
 		return [
 			border(this.ctx, width),
-			truncateToWidth(theme.fg("accent", "Commands"), width),
+			truncateToWidth(theme.fg("accent", t("Commands")), width),
 			...this.input.render(width),
 			...this.list.render(width),
 			border(this.ctx, width),
@@ -104,56 +111,67 @@ export class CommandPalette implements Component, Focusable {
 export function hotkeysText(ctx: TuiContext): string[] {
 	const report = ctx.commands.report();
 	const theme = ctx.theme.current;
-	const keys = (list: readonly KeyId[]) => (list.length ? formatKeyText(list.join("/")) : "unbound");
+	const keys = (list: readonly KeyId[]) => (list.length ? formatKeyText(list.join("/")) : t("unbound"));
 	const lines: string[] = [];
 	const heading = (text: string) => lines.push("", theme.bold(theme.fg("accent", text)));
 	const row = (left: string, right: string) => lines.push(`  ${theme.fg("dim", left.padEnd(26))} ${right}`);
+	// Commands group under their registry category (the English value stays the key), and each heading reads it in the
+	// active locale. A `[when]` context expression names p2's own terms, so it stays as written.
 	const byCategory = new Map<string, ReturnType<TuiContext["commands"]["list"]>>();
 	for (const item of ctx.commands.list()) {
 		const category = item.command.category ?? "General";
 		byCategory.set(category, [...(byCategory.get(category) ?? []), item]);
 	}
 	for (const [category, items] of byCategory) {
-		heading(category);
+		heading(t(category));
 		for (const item of items)
 			row(
 				keys(item.keys),
-				`${item.command.title}${item.slash ? theme.fg("muted", `  /${item.slash}${item.command.slash?.argumentHint ? ` ${item.command.slash.argumentHint}` : ""}`) : ""}${
+				`${t(item.command.title)}${item.slash ? theme.fg("muted", `  /${item.slash}${item.command.slash?.argumentHint ? ` ${item.command.slash.argumentHint}` : ""}`) : ""}${
 					item.command.when ? theme.fg("muted", `  [${item.command.when}]`) : ""
 				}`,
 			);
 	}
 	const definitions = builtinKeybindings();
-	// Keys of prompts that are not commands (owner): where a session runs, as the footer writes it.
+	// A keybinding's description is English data from pi-tui or p2; an id that has none stands for itself.
+	const descriptionOf = (id: string): string => {
+		const text = definitions[id]?.description;
+		return text === undefined ? id : t(text);
+	};
+	// Keys of prompts that are not commands (owner): where a session runs, as the footer writes it. The left column holds
+	// what one types (`[env:]path`, `/cd`), so only the explanations translate.
 	if (ctx.role === "owner") {
-		heading("Working directory and environment");
+		heading(t("Working directory and environment"));
 		row(
 			keys(ctx.keys.getKeys("tui.input.tab")),
-			"New-session and /cd prompts: next environment (this device, then /envs)",
+			t("New-session and /cd prompts: next environment (this device, then /envs)"),
 		);
-		row("[env:]path", "As the footer shows it: gpu:/data on an environment, /data on this device");
-		row("/cd [[env:]path]", "Relative to the session's directory; Tab completes folders; local: is this device");
+		row("[env:]path", t("As the footer shows it: gpu:/data on an environment, /data on this device"));
+		row("/cd [[env:]path]", t("Relative to the session's directory; Tab completes folders; local: is this device"));
 		row(
 			"/envs",
-			"Enter moves the session to the environment (● marks its current one); Ctrl+T test, Ctrl+K host key, Ctrl+F forget",
+			t(
+				"Enter moves the session to the environment (● marks its current one); Ctrl+T test, Ctrl+K host key, Ctrl+F forget",
+			),
 		);
 	}
-	heading("Editor and transcript (pi-tui)");
+	heading(t("Editor and transcript (pi-tui)"));
 	for (const id of Object.keys(definitions).filter(
 		(id) => id.startsWith("tui.editor.") || id.startsWith("tui.altScreen."),
 	))
-		row(keys(ctx.keys.getKeys(id)), definitions[id]?.description ?? id);
-	heading("Launcher-owned (handled by your local launcher, never by server code)");
-	for (const id of PRIVILEGED_ACTIONS) row(keys(report.privileged.keys[id] ?? []), definitions[id]?.description ?? id);
+		row(keys(ctx.keys.getKeys(id)), descriptionOf(id));
+	heading(t("Launcher-owned (handled by your local launcher, never by server code)"));
+	for (const id of PRIVILEGED_ACTIONS) row(keys(report.privileged.keys[id] ?? []), descriptionOf(id));
 	if (report.conflicts.length || report.unknown.length || report.problems.length) {
-		heading("Conflicts and problems");
+		heading(t("Conflicts and problems"));
 		for (const conflict of report.conflicts) lines.push(`  ${theme.fg("warning", conflict.message)}`);
-		for (const id of report.unknown) lines.push(`  ${theme.fg("warning", `Unknown keybinding id kept: ${id}`)}`);
+		for (const id of report.unknown)
+			lines.push(`  ${theme.fg("warning", t("Unknown keybinding id kept: {id}", { id }))}`);
 		for (const problem of report.problems) lines.push(`  ${theme.fg("warning", problem)}`);
 	}
-	heading("Configuration");
+	heading(t("Configuration"));
 	lines.push(
-		`  ${theme.fg("muted", `Keybindings: ${KEYBINDING_SOURCES.join(", then ")}; server defaults apply below them.`)}`,
+		`  ${theme.fg("muted", t("Keybindings: {sources}; server defaults apply below them.", { sources: KEYBINDING_SOURCES.join(", then ") }))}`,
 	);
 	return lines.slice(1);
 }
@@ -195,7 +213,11 @@ export class TextOverlay implements Component, Focusable {
 			truncateToWidth(
 				theme.fg(
 					"dim",
-					`${this.offset + 1}-${this.offset + visible.length} of ${all.length} · ↑↓ PgUp/PgDn · Esc closes`,
+					t("{first}-{last} of {total} · ↑↓ PgUp/PgDn · Esc closes", {
+						first: this.offset + 1,
+						last: this.offset + visible.length,
+						total: all.length,
+					}),
 				),
 				width,
 			),

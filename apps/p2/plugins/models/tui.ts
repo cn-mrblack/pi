@@ -4,7 +4,7 @@
 // `Chat.configure` are owner-only, so guests get a read-only line. Without a session, a choice sets the default for
 // new sessions.
 
-import { BACKGROUND_CONTEXT, contribute, defineFacet, live, liveWith, type Ref } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, contribute, defineFacet, live, liveWith, type Ref, t } from "@p2/app/v1";
 import type { TuiContext } from "@p2/app/v1/tui";
 import {
 	lineText,
@@ -181,7 +181,7 @@ function choose(ctx: TuiContext, state: ModelState, change: Change, done: string
 	if (ctx.identity.session) {
 		const chat = state.participant();
 		if (!chat) {
-			ctx.notify("This conversation is not connected or read-only", "error");
+			ctx.notify(t("This conversation is not connected or read-only"), "error");
 			return;
 		}
 		const guess = {
@@ -218,7 +218,7 @@ function setDefault(
 ): void {
 	const service = state.service();
 	if (!service) {
-		ctx.notify("Models are not available", "error");
+		ctx.notify(t("Models are not available"), "error");
 		return;
 	}
 	const defaultModel = {
@@ -234,7 +234,11 @@ function setDefault(
 function readOnly(ctx: TuiContext, state: ModelState | undefined): boolean {
 	if (ctx.role === "owner" && state?.service()) return false;
 	ctx.notify(
-		state ? `Model: ${describe(state)}${ctx.role === "owner" ? "" : " (only the owner changes it)"}` : "No model",
+		state
+			? `${t("Model: {model}", { model: describe(state) })}${
+					ctx.role === "owner" ? "" : ` ${t("(only the owner changes it)")}`
+				}`
+			: t("No model"),
 	);
 	return true;
 }
@@ -247,7 +251,7 @@ function openModelSelector(ctx: TuiContext, initialSearch?: string): void {
 	const handle = ctx.overlay(
 		"models",
 		new ModelSelectorComponent(ctx, {
-			title: ctx.identity.session ? undefined : "Choose default model for new sessions",
+			title: ctx.identity.session ? undefined : t("Choose default model for new sessions"),
 			models: state.selectorModels(),
 			scoped: state.scoped.flatMap((ref) => {
 				const model = byRef(ref);
@@ -258,13 +262,15 @@ function openModelSelector(ctx: TuiContext, initialSearch?: string): void {
 			...(initialSearch ? { initialSearch } : {}),
 			onSelect: (model) => {
 				handle.close();
-				choose(ctx, state, { model }, `Model: ${model.provider}/${model.modelId}`);
+				choose(ctx, state, { model }, t("Model: {model}", { model: `${model.provider}/${model.modelId}` }));
 			},
 			onSelectAsDefault: (model) => {
 				handle.close();
 				const thinkingLevel = state.thinkingLevel ?? state.defaultModel?.thinkingLevel ?? "off";
-				setDefault(ctx, state, { ...model, thinkingLevel }, `Default model: ${model.provider}/${model.modelId}`);
-				if (ctx.identity.session) choose(ctx, state, { model }, `Model: ${model.provider}/${model.modelId}`);
+				const chosen = t("Default model: {model}", { model: `${model.provider}/${model.modelId}` });
+				setDefault(ctx, state, { ...model, thinkingLevel }, chosen);
+				if (ctx.identity.session)
+					choose(ctx, state, { model }, t("Model: {model}", { model: `${model.provider}/${model.modelId}` }));
 			},
 			onCancel: () => handle.close(),
 		}),
@@ -285,14 +291,15 @@ function openThinkingSelector(ctx: TuiContext): void {
 			...(state.defaultModel ? { defaultLevel: state.defaultModel.thinkingLevel } : {}),
 			onSelect: (level) => {
 				handle.close();
-				choose(ctx, state, { thinkingLevel: level }, `Thinking level: ${level}`);
+				choose(ctx, state, { thinkingLevel: level }, t("Thinking level: {level}", { level }));
 			},
 			onSelectAsDefault: (level) => {
 				handle.close();
 				const model = state.model ?? state.defaultModel;
 				if (!model) return;
-				setDefault(ctx, state, { ...model, thinkingLevel: level }, `Default thinking level: ${level}`);
-				if (ctx.identity.session) choose(ctx, state, { thinkingLevel: level }, `Thinking level: ${level}`);
+				setDefault(ctx, state, { ...model, thinkingLevel: level }, t("Default thinking level: {level}", { level }));
+				if (ctx.identity.session)
+					choose(ctx, state, { thinkingLevel: level }, t("Thinking level: {level}", { level }));
 			},
 			onCancel: () => handle.close(),
 		}),
@@ -317,7 +324,9 @@ function cycleModel(ctx: TuiContext, direction: 1 | -1): void {
 		ctx,
 		state,
 		{ model, ...(next.thinkingLevel ? { thinkingLevel: next.thinkingLevel } : {}) },
-		`Model: ${next.provider}/${next.modelId}${next.thinkingLevel ? ` · thinking ${next.thinkingLevel}` : ""}`,
+		`${t("Model: {model}", { model: `${next.provider}/${next.modelId}` })}${
+			next.thinkingLevel ? ` · ${t("Thinking level: {level}", { level: next.thinkingLevel })}` : ""
+		}`,
 	);
 }
 
@@ -327,12 +336,12 @@ function cycleThinking(ctx: TuiContext): void {
 	if (!state || readOnly(ctx, state)) return;
 	const levels = state.model?.thinkingLevels ?? [];
 	if (levels.length <= 1) {
-		ctx.notify("This model has no thinking levels to cycle");
+		ctx.notify(t("This model has no thinking levels to cycle"));
 		return;
 	}
 	const current = state.thinkingLevel ?? "off";
 	const next = levels[(levels.indexOf(current) + 1) % levels.length]!;
-	choose(ctx, state, { thinkingLevel: next }, `Thinking level: ${next}`);
+	choose(ctx, state, { thinkingLevel: next }, t("Thinking level: {level}", { level: next }));
 }
 
 function openScopedModels(ctx: TuiContext): void {
@@ -347,7 +356,9 @@ function openScopedModels(ctx: TuiContext): void {
 				handle.close();
 				const service = state.service();
 				if (!service) return;
-				ctx.notify(patterns.length ? `Scoped models: ${patterns.length}` : "Model scope cleared");
+				ctx.notify(
+					patterns.length ? t("Scoped models: {count}", { count: patterns.length }) : t("Model scope cleared"),
+				);
 				// The selector saves exact `provider/modelId` patterns: cycling uses them at once.
 				const scoped = patterns.map((pattern) => {
 					const slash = pattern.indexOf("/");

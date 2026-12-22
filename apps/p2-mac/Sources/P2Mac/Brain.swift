@@ -34,7 +34,8 @@ struct Brain: Equatable {
 	let route: Route
 
 	/// The tab's text, as the Radius shell labels it (`brainLabel`).
-	var label: String { shared ? "Shared · \(name)" : name }
+	// A shared brain says so; the name itself is data.
+	var label: String { shared ? loc("Shared · {name}", ["name": name]) : name }
 
 	var isDirect: Bool {
 		if case .direct = route { return true }

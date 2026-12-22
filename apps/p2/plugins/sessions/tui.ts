@@ -24,7 +24,7 @@ import {
 	truncateToWidth,
 	visibleWidth,
 } from "@earendil-works/pi-tui";
-import { BACKGROUND_CONTEXT, contribute, defineFacet, followRegistry, live, liveWith, type Ref } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, contribute, defineFacet, followRegistry, live, liveWith, type Ref, t } from "@p2/app/v1";
 import type { TuiContext } from "@p2/app/v1/tui";
 import {
 	confirm,
@@ -74,7 +74,8 @@ type Row =
 /** pi's `formatSessionDate`. */
 function age(timestamp: number): string {
 	const minutes = Math.floor((Date.now() - timestamp) / 60000);
-	if (minutes < 1) return "now";
+	if (minutes < 1) return t("now");
+	// The unit letters below are pi's abbreviations, which no locale spells differently.
 	if (minutes < 60) return `${minutes}m`;
 	const hours = Math.floor(minutes / 60);
 	if (hours < 24) return `${hours}h`;
@@ -86,13 +87,19 @@ function age(timestamp: number): string {
 }
 const where = (session: Session): string => `${session.env ? `${session.env}:` : ""}${session.cwd}`;
 
-/** How operations read in the selector and on status lines, by kind. */
-const OPERATION_TEXT: Record<Operation["kind"], { running: string; failed: string; done: string }> = {
-	relocate: { running: "moving…", failed: "Move failed", done: "Session moved" },
-	clone: { running: "cloning…", failed: "Clone failed", done: "Clone ready" },
-	fork: { running: "forking…", failed: "Fork failed", done: "Fork ready" },
-	archive: { running: "archiving…", failed: "Archive failed", done: "Session archived" },
-};
+/** How operations read in the selector and on status lines, by kind; pi's own words, said in this locale. */
+function operationWords(kind: Operation["kind"]): { running: string; failed: string; done: string } {
+	switch (kind) {
+		case "relocate":
+			return { running: t("moving…"), failed: t("Move failed"), done: t("Session moved") };
+		case "clone":
+			return { running: t("cloning…"), failed: t("Clone failed"), done: t("Clone ready") };
+		case "fork":
+			return { running: t("forking…"), failed: t("Fork failed"), done: t("Fork ready") };
+		case "archive":
+			return { running: t("archiving…"), failed: t("Archive failed"), done: t("Session archived") };
+	}
+}
 
 /** A change to one session's row while its call is in flight (a rename, a pin, an archive or restore, a move). */
 type RowGuess = {
@@ -149,7 +156,8 @@ export class SessionsSurface implements TuiSurface {
 	private service: Ref<typeof Sessions>;
 	/** The owner's live projects and this device's name in their rows. */
 	private projectList: readonly Project[] = [];
-	private label = "this device";
+	// Until `Projects.local` arrives this device is named by pi's own words; the hostname itself is data.
+	private label = t("this device");
 	/** The sessions' projects by session ID (`Projects.sessions`): a name may be an archived project's. */
 	private memberships: Readonly<Record<string, string>> = {};
 	private projectsRef: Ref<typeof Projects> | undefined;
@@ -307,12 +315,13 @@ export class SessionsSurface implements TuiSurface {
 		for (const operation of operations)
 			if (operation.phase === "failed" && before.get(operation.id)?.phase !== "failed")
 				this.runtime.notify(
-					`${OPERATION_TEXT[operation.kind].failed}: ${lineText(operation.error)} · /dismiss-failed`,
+					// The command name stays as pi writes it; the sentence around it is ours.
+					`${operationWords(operation.kind).failed}: ${lineText(operation.error)} · /dismiss-failed`,
 					"error",
 				);
 		for (const [id, operation] of before)
 			if (operation.phase === "running" && !operations.some((each) => each.id === id))
-				this.runtime.notify(OPERATION_TEXT[operation.kind].done);
+				this.runtime.notify(operationWords(operation.kind).done);
 		this.rebuild();
 	}
 
@@ -323,8 +332,8 @@ export class SessionsSurface implements TuiSurface {
 			this.operations.find((each) => each.session === session) ??
 			this.operations.find((each) => each.phase === "running" && each.target === session && each.copying);
 		if (!operation) return "";
-		if (operation.phase === "failed") return `${OPERATION_TEXT[operation.kind].failed} `;
-		return operation.session === session ? `${OPERATION_TEXT[operation.kind].running} ` : "copying files… ";
+		if (operation.phase === "failed") return `${operationWords(operation.kind).failed} `;
+		return operation.session === session ? `${operationWords(operation.kind).running} ` : `${t("copying files…")} `;
 	}
 
 	/** `/dismiss-failed`: forgets every failed operation (their lines go from every client's list). */
@@ -332,7 +341,7 @@ export class SessionsSurface implements TuiSurface {
 		const catalog = this.catalog;
 		const failed = this.operations.filter((operation) => operation.phase === "failed");
 		if (!catalog || !failed.length) {
-			this.runtime.notify("No failed operations");
+			this.runtime.notify(t("No failed operations"));
 			return;
 		}
 		for (const operation of failed)
@@ -405,7 +414,7 @@ export class SessionsSurface implements TuiSurface {
 			this.sessionRows(rows, query && this.sort === "relevance" ? matched : matched.toSorted(byRecent), "");
 		}
 		if (query && this.hits.length && this.hitsQuery === query) {
-			rows.push({ kind: "heading", text: "Messages (literal matches)" });
+			rows.push({ kind: "heading", text: t("Messages (literal matches)") });
 			for (const hit of this.hits) rows.push({ kind: "message", hit });
 		}
 		this.visible = rows;
@@ -427,7 +436,7 @@ export class SessionsSurface implements TuiSurface {
 				"  ",
 			);
 		}
-		rows.push({ kind: "heading", text: "Other" });
+		rows.push({ kind: "heading", text: t("Other") });
 		rows.push({ kind: "new", prefix: "  " });
 		const grouped = new Set(this.projects.map((project) => project.name));
 		this.sessionRows(
@@ -507,8 +516,8 @@ export class SessionsSurface implements TuiSurface {
 			this.mode = "create";
 			const current = this.current;
 			this.location = new LocationInput(this.ctx, {
-				title: "New session",
-				action: "creates",
+				title: t("New session"),
+				action: t("creates"),
 				env: current ? (current.env ?? null) : this.defaultEnv,
 				path: current?.cwd ?? this.defaultCwd,
 				onSubmit: (location) => this.create(location),
@@ -589,7 +598,8 @@ export class SessionsSurface implements TuiSurface {
 		this.edit(
 			{ id, change: { title } },
 			(catalog) => catalog.rename({ id, title }, BACKGROUND_CONTEXT),
-			`Session name: ${lineText(title)}`,
+			// The new title is data; the words around it are ours.
+			t("Session name: {name}", { name: lineText(title) }),
 		);
 	}
 
@@ -640,7 +650,7 @@ export class SessionsSurface implements TuiSurface {
 		this.edit(
 			{ id, change: { pinned } },
 			(catalog) => catalog.pin({ id, pinned }, BACKGROUND_CONTEXT),
-			pinned ? "Pinned" : "Unpinned",
+			pinned ? t("Pinned") : t("Unpinned"),
 		);
 	}
 	/** Delete = archive (pi asks to confirm); in the archived scope it restores. */
@@ -652,7 +662,7 @@ export class SessionsSurface implements TuiSurface {
 			this.edit(
 				{ id, change: { archivedAt: null } },
 				(catalog) => catalog.restore({ id }, BACKGROUND_CONTEXT),
-				"Session restored",
+				t("Session restored"),
 			);
 			return;
 		}
@@ -685,7 +695,7 @@ export class SessionsSurface implements TuiSurface {
 		const picked = this.picked.get(project.name);
 		const chosen = picked === undefined ? undefined : project.places[picked];
 		const failures: string[] = [];
-		this.setStatus(`Checking ${lineText(project.name)}'s places…`);
+		this.setStatus(t("Checking {name}'s places…", { name: lineText(project.name) }));
 		for (const place of chosen ? [chosen] : project.places) {
 			const state = await this.probes.result(place);
 			if (attempt !== this.openAttempt || this.runtime.screen !== "sessions") return;
@@ -697,7 +707,7 @@ export class SessionsSurface implements TuiSurface {
 			const problem = placeProblem(placeLabel(place, this.localLabel), state);
 			if (problem) failures.push(problem);
 		}
-		this.setStatus(`No reachable place: ${lineText(failures.join(" · "))}`, true);
+		this.setStatus(t("No reachable place: {reasons}", { reasons: lineText(failures.join(" · ")) }), true);
 	}
 
 	private open(row: Row | undefined): void {
@@ -738,7 +748,7 @@ export class SessionsSurface implements TuiSurface {
 				this.edit(
 					{ id, change: { archivedAt: Date.now() } },
 					(catalog) => catalog.archive({ id }, BACKGROUND_CONTEXT),
-					"Session archived",
+					t("Session archived"),
 				);
 			}
 			this.confirming = undefined;
@@ -787,20 +797,25 @@ export class SessionsSurface implements TuiSurface {
 		// The grouped list has no scope: every session shows.
 		const grouped = this.grouped;
 		const title = this.archived
-			? "Archived Sessions"
+			? t("Archived Sessions")
 			: grouped
-				? "Resume Session"
+				? t("Resume Session")
 				: this.scopeAll
-					? "Resume Session (All)"
-					: "Resume Session (Current Folder)";
+					? t("Resume Session (All)")
+					: t("Resume Session (Current Folder)");
+		// The markers keep their symbols; the words inside them are pi's own.
+		const currentFolder = t("Current Folder");
+		const allLabel = t("All");
 		const scope = grouped
 			? ""
 			: this.scopeAll
-				? `${theme.fg("muted", "○ Current Folder | ")}${theme.fg("accent", "◉ All")}  `
-				: `${theme.fg("accent", "◉ Current Folder")}${theme.fg("muted", " | ○ All")}  `;
-		const sortLabel = this.sort === "threaded" ? "Threaded" : this.sort === "recent" ? "Recent" : "Relevance";
+				? `${theme.fg("muted", `○ ${currentFolder} | `)}${theme.fg("accent", `◉ ${allLabel}`)}  `
+				: `${theme.fg("accent", `◉ ${currentFolder}`)}${theme.fg("muted", ` | ○ ${allLabel}`)}  `;
+		const sortLabel =
+			this.sort === "threaded" ? t("Threaded") : this.sort === "recent" ? t("Recent") : t("Relevance");
+		// The two labels read as "Pinned: only" and "Sort: threaded"; the colon belongs to neither word.
 		const right = truncateToWidth(
-			`${scope}${theme.fg("muted", "Pinned: ")}${theme.fg("accent", this.pinnedOnly ? "Only" : "All")}  ${theme.fg("muted", "Sort: ")}${theme.fg("accent", sortLabel)}`,
+			`${scope}${theme.fg("muted", `${t("Pinned")}: `)}${theme.fg("accent", this.pinnedOnly ? t("Only") : allLabel)}  ${theme.fg("muted", `${t("Sort")}: `)}${theme.fg("accent", sortLabel)}`,
 			width,
 			"",
 		);
@@ -813,7 +828,11 @@ export class SessionsSurface implements TuiSurface {
 			hints = [
 				theme.fg(
 					"error",
-					`Archive "${lineText(this.confirming.title)}"? ${ctx.keyText("tui.select.confirm")} confirm · ${ctx.keyText("tui.select.cancel")} cancel`,
+					t('Archive "{title}"? {confirm} confirm · {cancel} cancel', {
+						title: lineText(this.confirming.title),
+						confirm: ctx.keyText("tui.select.confirm"),
+						cancel: ctx.keyText("tui.select.cancel"),
+					}),
 				),
 				"",
 			];
@@ -823,28 +842,28 @@ export class SessionsSurface implements TuiSurface {
 			const place =
 				this.selected()?.kind === "project" && ctx.keyText("tui.editor.cursorLeft")
 					? theme.fg("dim", `${ctx.keyText("tui.editor.cursorLeft")}/${ctx.keyText("tui.editor.cursorRight")}`) +
-						theme.fg("muted", " place")
+						theme.fg("muted", t("place"))
 					: "";
 			hints = [
 				[
 					grouped ? "" : hint("tui.input.tab", "scope"),
 					place,
-					theme.fg("muted", "literal message search; no regex or phrases"),
+					theme.fg("muted", t("literal message search; no regex or phrases")),
 				]
 					.filter(Boolean)
 					.join(sep),
 				[
-					hint("app.session.toggleSort", "sort"),
-					hint("app.session.toggleNamedFilter", "pinned"),
-					hint("app.session.toggleArchived", this.archived ? "active" : "archived"),
+					hint("app.session.toggleSort", t("sort")),
+					hint("app.session.toggleNamedFilter", t("pinned")),
+					hint("app.session.toggleArchived", this.archived ? t("active") : t("archived")),
 					...(this.owner
 						? [
-								hint("app.session.delete", this.archived ? "restore" : "archive"),
-								hint("app.session.rename", "rename"),
-								hint("p2.session.pin", "pin"),
+								hint("app.session.delete", this.archived ? t("restore") : t("archive")),
+								hint("app.session.rename", t("rename")),
+								hint("p2.session.pin", t("pin")),
 							]
 						: []),
-					hint("app.session.togglePath", `ids ${this.showIds ? "(on)" : "(off)"}`),
+					hint("app.session.togglePath", this.showIds ? t("IDs shown") : t("IDs hidden")),
 				]
 					.filter(Boolean)
 					.join(sep),
@@ -875,7 +894,7 @@ export class SessionsSurface implements TuiSurface {
 		const cursor = selected ? theme.fg("accent", "› ") : "  ";
 		let left: string;
 		let right = "";
-		if (row.kind === "new") left = theme.fg("accent", "+ New session");
+		if (row.kind === "new") left = theme.fg("accent", `+ ${t("New session")}`);
 		else if (row.kind === "heading")
 			return truncateToWidth(theme.fg(row.error ? "error" : "muted", `  ${lineText(row.text)}`), width);
 		else if (row.kind === "project") {
@@ -887,15 +906,15 @@ export class SessionsSurface implements TuiSurface {
 			});
 			left = `${lineText(row.project.name)}   ${places.join("   ")}`;
 		} else if (row.kind === "message") {
-			left = `${lineText(row.hit.title || "Untitled")}${theme.fg("muted", ` — ${lineText(row.hit.text)}`)}`;
+			left = `${lineText(row.hit.title || t("Untitled"))}${theme.fg("muted", ` — ${lineText(row.hit.text)}`)}`;
 			right = row.hit.role;
 		} else if (row.kind === "child") {
 			left = `${theme.fg("dim", row.prefix)}${theme.fg("accent", lineText(row.child.name))}`;
-			right = `${lineText(row.child.model)} conv ${row.child.conversationId}`;
+			right = `${lineText(row.child.model)} ${t("conv")} ${row.child.conversationId}`;
 		} else {
 			const session = row.session;
 			const isCurrent = session.id === this.runtime.session;
-			const text = lineText(session.title || "Untitled");
+			const text = lineText(session.title || t("Untitled"));
 			const color =
 				this.confirming?.id === session.id
 					? "error"
@@ -930,21 +949,27 @@ export class SessionsSurface implements TuiSurface {
 		if (this.mode === "create" && this.location) return this.location.render(width);
 		if (this.mode !== "list") {
 			return [
-				theme.fg("accent", "Rename session"),
+				theme.fg("accent", t("Rename session")),
 				...this.prompt.render(width),
 				theme.fg(
 					"dim",
-					`${this.ctx.keyText("tui.select.confirm")} saves · ${this.ctx.keyText("tui.select.cancel")} cancels`,
+					t("{confirm} saves · {cancel} cancels", {
+						confirm: this.ctx.keyText("tui.select.confirm"),
+						cancel: this.ctx.keyText("tui.select.cancel"),
+					}),
 				),
 			];
 		}
 		const lines = [...this.header(width), "", ...this.search.render(width), ""];
 		if (this.visible.length === 0) {
 			const empty = this.archived
-				? "  No archived sessions."
+				? `  ${t("No archived sessions.")}`
 				: this.scopeAll
-					? "  No sessions found"
-					: "  No sessions in current folder. Press Tab to view all.";
+					? `  ${t("No sessions found")}`
+					: // The scope hint names the configured key, as every other hint here does.
+						`  ${t("No sessions in current folder. Press {key} to view all.", {
+							key: this.ctx.keyText("tui.input.tab"),
+						})}`;
 			lines.push(theme.fg("muted", empty));
 			return lines;
 		}
@@ -1005,8 +1030,13 @@ async function relocate(ctx: TuiContext, session: Session, location: Location, c
 		moving &&
 		!confirmed &&
 		!(await confirm(ctx, [
-			`Move this session to ${locationLabel(location)}?`,
-			`Tools will run ${location.env === null ? "on this device" : `on ${lineText(location.env)}`}. The history stays; files are not copied.`,
+			t("Move this session to {where}?", { where: locationLabel(location) }),
+			// Two whole sentences rather than one built here: only the environment name is data.
+			location.env === null
+				? t("Tools will run on this device. The history stays; files are not copied.")
+				: t("Tools will run on {env}. The history stays; files are not copied.", {
+						env: lineText(location.env),
+					}),
 		]))
 	)
 		return;
@@ -1018,7 +1048,10 @@ async function relocate(ctx: TuiContext, session: Session, location: Location, c
 	// A move is long work (a job): the row says "moving…" until it is done ("Session moved"), or failed.
 	const catalog = surfaceOf(ctx)?.catalog;
 	if (!catalog) return;
-	ctx.notify(`Moving to ${lineText(locationLabel({ env: location.env, path }))}…`);
+	ctx.notify(
+		// The place is pi's own label for data; the sentence around it is ours.
+		t("Moving to {where}…", { where: lineText(locationLabel({ env: location.env, path })) }),
+	);
 	await catalog.relocate({ id: session.id, env: location.env, cwd: path }, BACKGROUND_CONTEXT);
 }
 
@@ -1030,7 +1063,7 @@ async function relocate(ctx: TuiContext, session: Session, location: Location, c
 async function moveTo(ctx: TuiContext, env: string | null): Promise<void> {
 	const session = surfaceOf(ctx)?.session(ctx.identity.session);
 	if (!session) {
-		ctx.notify("Open a session to move it", "warning");
+		ctx.notify(t("Open a session to move it"), "warning");
 		return;
 	}
 	const envs = await ownerEnvs(ctx);
@@ -1049,8 +1082,8 @@ async function moveTo(ctx: TuiContext, env: string | null): Promise<void> {
 	const overlay = ctx.overlay(
 		"cd",
 		new LocationInput(ctx, {
-			title: "Working directory",
-			action: "moves the session",
+			title: t("Working directory"),
+			action: t("moves the session"),
 			env,
 			path,
 			moving: true,
@@ -1087,8 +1120,8 @@ async function changeDirectory(ctx: TuiContext, argument: string): Promise<void>
 	const overlay = ctx.overlay(
 		"cd",
 		new LocationInput(ctx, {
-			title: "Working directory",
-			action: "moves the session",
+			title: t("Working directory"),
+			action: t("moves the session"),
 			env: fallback.env,
 			path: session.cwd,
 			moving: true,
@@ -1196,7 +1229,7 @@ const SESSION_COMMANDS: Record<string, TuiCommand> = {
 			const title = args?.trim();
 			if (!session) return;
 			if (title) surfaceOf(ctx)?.renameSession(session, title);
-			else ctx.notify("Usage: /name <title>");
+			else ctx.notify(t("Usage: /name <title>"));
 		},
 	},
 	"p2.session.dismissFailed": {

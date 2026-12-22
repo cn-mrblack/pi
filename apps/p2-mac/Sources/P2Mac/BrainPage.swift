@@ -124,14 +124,19 @@ final class BrainPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadD
 	/// Opens `path` on a remote Pi through a fresh grant.
 	private func openRemote() async {
 		guard case .remote(let organization, let server) = brain.route else { return }
-		placeholder.show(title: "Opening \(brain.name)…", detail: nil, action: nil)
+		placeholder.show(title: loc("Opening {name}…", ["name": brain.name]), detail: nil, action: nil)
 		do {
 			let url = try await host.app.radius.openURL(organization: organization, server: server, path: path)
 			remoteOrigin = URL(string: "\(url.scheme!)://\(url.host!)\(url.port.map { ":\($0)" } ?? "")")
 			webView.load(URLRequest(url: url))
 			renewViewCookie()
 		} catch {
-			placeholder.show(title: "Cannot open \(brain.name)", detail: error.localizedDescription, action: "Try Again")
+			// The page's own failure is data; the title and the button are pi's.
+			placeholder.show(
+				title: loc("Cannot open {name}", ["name": brain.name]),
+				detail: error.localizedDescription,
+				action: loc("Try Again")
+			)
 		}
 	}
 
@@ -175,15 +180,20 @@ final class BrainPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadD
 		guard !connecting, !loaded, case .direct(let origin, let dataDir) = brain.route else { return }
 		connecting = true
 		defer { connecting = false }
-		placeholder.show(title: "Signing in…", detail: nil, action: nil)
+		placeholder.show(title: loc("Signing in…"), detail: nil, action: nil)
 		do {
 			let cookie = try await LocalSignIn.cookie(origin: origin, dataDir: dataDir)
 			await webView.configuration.websiteDataStore.httpCookieStore.setCookie(cookie)
 			loaded = true
 			webView.load(URLRequest(url: brain.route.url(path)))
 		} catch {
-			// Another data directory, or no key: p2's own sign-in page takes a pasted token instead.
-			placeholder.show(title: "Cannot sign in automatically", detail: error.localizedDescription, action: "Sign In with a Token")
+			// Another data directory, or no key: p2's own sign-in page takes a pasted token instead. Its own words of
+			// the failure are data; the title and the button below are pi's.
+			placeholder.show(
+				title: loc("Cannot sign in automatically"),
+				detail: error.localizedDescription,
+				action: loc("Sign In with a Token")
+			)
 			signInWithToken = true
 		}
 	}
@@ -289,14 +299,19 @@ final class BrainPage: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadD
 			return
 		}
 		loaded = false
-		placeholder.show(title: "Cannot reach Pi", detail: error.localizedDescription, action: "Try Again")
+		// The page's own failure is data; the title and the button are pi's.
+		placeholder.show(
+			title: loc("Cannot reach Pi"),
+			detail: error.localizedDescription,
+			action: loc("Try Again")
+		)
 	}
 
 	/// The page's first load went to the browser or became a download: a window opened for it closes, a tab says so.
 	private func handedOffFirstLoad() {
 		if host.closeIfOnly(self) { return }
 		loaded = false
-		placeholder.show(title: "Opened outside Pi", detail: nil, action: "Try Again")
+		placeholder.show(title: loc("Opened outside Pi"), detail: nil, action: loc("Try Again"))
 	}
 
 	func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
@@ -447,20 +462,26 @@ private final class Placeholder: NSView {
 
 	func show(for server: ServerController) {
 		switch server.phase {
-		case .checking: show(title: "Looking for Pi…", detail: nil, action: nil)
-		case .starting: show(title: "Starting Pi…", detail: server.config.origin.absoluteString, action: nil)
-		case .stopping: show(title: "Stopping Pi…", detail: nil, action: nil)
-		case .running: show(title: "Signing in…", detail: nil, action: nil)
+		case .checking: show(title: loc("Looking for Pi…"), detail: nil, action: nil)
+		// The title is pi's; the origin below is an address and passes through as it is.
+		case .starting: show(title: loc("Starting Pi…"), detail: server.config.origin.absoluteString, action: nil)
+		case .stopping: show(title: loc("Stopping Pi…"), detail: nil, action: nil)
+		case .running: show(title: loc("Signing in…"), detail: nil, action: nil)
 		case .stopped where server.config.source == .attached:
+			// The host and the port are data; the sentence around them is pi's.
 			show(
-				title: "Pi is not running",
-				detail: "Waiting for the server at \(server.config.origin.host!):\(server.config.port). Start it in its checkout, or choose another server in the menu bar.",
+				title: loc("Pi is not running"),
+				detail: loc(
+					"Waiting for the server at {host}:{port}. Start it in its checkout, or choose another server in the menu bar.",
+					["host": server.config.origin.host!, "port": String(server.config.port)]
+				),
 				action: nil)
 		case .stopped:
 			server.config.checkout == nil
-				? show(title: "Pi is not running", detail: "Choose a p2 checkout in the menu bar item to run it from this app.", action: nil)
-				: show(title: "Pi is stopped", detail: nil, action: "Start Pi")
-		case .failed(let message): show(title: "Pi is not running", detail: message, action: server.canStart ? "Start Pi" : nil)
+				? show(title: loc("Pi is not running"), detail: loc("Choose a p2 checkout in the menu bar item to run it from this app."), action: nil)
+				: show(title: loc("Pi is stopped"), detail: nil, action: loc("Start Pi"))
+		case .failed(let message):
+			show(title: loc("Pi is not running"), detail: message, action: server.canStart ? loc("Start Pi") : nil)
 		}
 	}
 

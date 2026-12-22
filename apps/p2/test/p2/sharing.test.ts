@@ -22,6 +22,9 @@ import { buildTranscript } from "../../src/web/transcript.ts";
 import { wholeView } from "../fixtures/whole-view.ts";
 import { type Fixture, holdWith, http, poll, startFixture, until, webAssets } from "./helpers.ts";
 
+// The join and ended pages render through t(): pin the locale so these assertions check the English copy whatever LANG is.
+process.env.PI_LANG = "en";
+
 const TUNNEL = { Host: "share.test", Origin: "https://share.test" };
 const live = (view: ConversationView | null | undefined): LiveState | undefined =>
 	view?.docs["pi.live"] as unknown as LiveState | undefined;

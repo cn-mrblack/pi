@@ -36,9 +36,10 @@ final class RadiusAccount {
 
 		var errorDescription: String? {
 			switch self {
-			case .signedOut(let reason): "Signed out of Radius: \(reason)"
-			case .notEnabled: "Pi is not enabled for this Radius account"
-			case .http(let status, let error): "Radius answered \(status): \(error)"
+			// The reason and Radius's own words are data; the sentences around them are pi's.
+			case .signedOut(let reason): loc("Signed out of Radius: {reason}", ["reason": reason])
+			case .notEnabled: loc("Pi is not enabled for this Radius account")
+			case .http(let status, let error): loc("Radius answered {status}: {error}", ["status": String(status), "error": error])
 			}
 		}
 	}

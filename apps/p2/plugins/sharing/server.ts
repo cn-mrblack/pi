@@ -48,6 +48,7 @@ import {
 	GrantRows,
 	type GuestRow,
 	GuestRows,
+	JOIN_ERROR_MESSAGES,
 	JoinError,
 	LinkRows,
 	openEmails,
@@ -100,7 +101,16 @@ function sendPage(
 }
 
 const JOIN_SCRIPT =
-	'document.getElementById("join").onsubmit=async(e)=>{e.preventDefault();const status=document.getElementById("status");try{const r=await fetch("/join",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:location.pathname.split("/").pop(),name:document.getElementById("name").value})});const v=await r.json();if(!r.ok)throw new Error(v.error);location.replace("/s/"+v.session);}catch(e){status.className="error";status.textContent=e.message;}};';
+	'document.getElementById("join").onsubmit=async(e)=>{e.preventDefault();const status=document.getElementById("status");try{const r=await fetch("/join",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:location.pathname.split("/").pop(),name:document.getElementById("name").value})});const v=await r.json();if(!r.ok)throw new Error(v.error);location.replace("/s/"+v.session);}catch(e){status.className="error";status.textContent=joinText[e.message]??e.message;}};';
+
+/**
+ * The join page's script with the failure messages of this locale in front of it: `joinText` maps each English message
+ * to its translation, so the status line shows the visitor's language and anything else arrives as the server sent it.
+ */
+function joinScript(): string {
+	const texts = Object.fromEntries(Object.values(JOIN_ERROR_MESSAGES).map((message) => [message, t(message)]));
+	return `const joinText=${JSON.stringify(texts)};\n${JOIN_SCRIPT}`;
+}
 
 async function readJson(request: IncomingMessage, limit: number): Promise<unknown> {
 	const chunks: Buffer[] = [];
@@ -108,7 +118,7 @@ async function readJson(request: IncomingMessage, limit: number): Promise<unknow
 	for await (const chunk of request) {
 		const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as string);
 		size += bytes.length;
-		if (size > limit) throw new JoinError("Too large");
+		if (size > limit) throw new JoinError(JOIN_ERROR_MESSAGES.tooLarge);
 		chunks.push(bytes);
 	}
 	return JSON.parse(Buffer.concat(chunks).toString("utf8"));
@@ -268,7 +278,7 @@ export default defineFacet((host) => {
 			},
 			join: async ({ token, name, cookie }, ctx) => {
 				const link = await db.linkByToken(token, ctx);
-				if (!link || !(await open(link.session, ctx))) throw new JoinError("This share has ended");
+				if (!link || !(await open(link.session, ctx))) throw new JoinError(JOIN_ERROR_MESSAGES.ended);
 				// The same browser keeps its identity and gains the session; a removed one cannot join it again.
 				const existing = cookie === undefined ? undefined : await db.guestOfCookie(cookie, ctx);
 				const joined = await db.join(link, name, existing, ctx);
@@ -277,7 +287,7 @@ export default defineFacet((host) => {
 			},
 			joinAdmission: async ({ link: id, admission, name }, ctx) => {
 				const link = await db.linkById(id, ctx);
-				if (!link || !(await open(link.session, ctx))) throw new JoinError("This share has ended");
+				if (!link || !(await open(link.session, ctx))) throw new JoinError(JOIN_ERROR_MESSAGES.ended);
 				const existing = await db.guestOfAdmission(admission, ctx);
 				const joined = await db.join(link, name, existing, ctx, admission);
 				if (joined.changed) await revoke([joined.guest], ctx);
@@ -395,8 +405,8 @@ export default defineFacet((host) => {
 				: await shares.active({ token }, ctx);
 			if (!link) {
 				sendPage(request, response, 410, {
-					title: "Share ended",
-					heading: "This share has ended",
+					title: t("Share ended"),
+					heading: t("This share has ended"),
 					body: `<p>${t("The link was reset or the session was archived. Ask the owner for a new one.")}</p>`,
 				});
 				return;
@@ -408,16 +418,19 @@ export default defineFacet((host) => {
 				response.end();
 				return;
 			}
+			// The heading is the session's own title, so it stays whatever its owner named it.
 			const title = (await catalog.get({ id: link.session }, ctx)).title;
 			const access =
 				link.mode === "full"
-					? "You can read, send messages and uploads, and stop runs. This lets you make the agent run commands on the host."
-					: "You can read along, but not send messages.";
+					? t(
+							"You can read, send messages and uploads, and stop runs. This lets you make the agent run commands on the host.",
+						)
+					: t("You can read along, but not send messages.");
 			sendPage(request, response, 200, {
-				title: "Join shared session",
+				title: t("Join shared session"),
 				heading: title,
-				body: `<p>A session has been shared with you. ${access} Enter your name to join; names are not verified.</p><form id="join"><label for="name">Your name</label><input id="name" maxlength="40" required autocomplete="nickname"><button>Join session</button></form><p id="status" role="status"></p>`,
-				script: JOIN_SCRIPT,
+				body: `<p>${t("A session has been shared with you. {access} Enter your name to join; names are not verified.", { access })}</p><form id="join"><label for="name">${t("Your name")}</label><input id="name" maxlength="40" required autocomplete="nickname"><button>${t("Join session")}</button></form><p id="status" role="status"></p>`,
+				script: joinScript(),
 			});
 		};
 		const join = async (
@@ -440,7 +453,7 @@ export default defineFacet((host) => {
 					typeof (input as { token?: unknown }).token !== "string" ||
 					typeof (input as { name?: unknown }).name !== "string"
 				)
-					throw new JoinError("Invalid join");
+					throw new JoinError(JOIN_ERROR_MESSAGES.invalid);
 				const { token, name } = input as { token: string; name: string };
 				if (origin.relayGuest) {
 					const { invite, admission } = origin.relayGuest;
@@ -463,7 +476,7 @@ export default defineFacet((host) => {
 			} catch (error) {
 				request.resume();
 				sendJson(response, 400, {
-					error: error instanceof JoinError ? error.message : "Could not join this session.",
+					error: error instanceof JoinError ? error.message : JOIN_ERROR_MESSAGES.couldNotJoin,
 				});
 			}
 		};
@@ -472,7 +485,7 @@ export default defineFacet((host) => {
 			request.resume();
 			response.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
 			response.end(
-				"This link does not work through Radius. Ask the owner for a new link or to share the session with your email.\n",
+				`${t("This link does not work through Radius. Ask the owner for a new link or to share the session with your email.")}\n`,
 			);
 		};
 		self.contribute(Routes, {

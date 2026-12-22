@@ -81,16 +81,18 @@ enum MainMenu {
 	private static let brainSeparatorTag = 9_999
 
 	private static func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenuItem {
-		let menu = NSMenu(title: title)
+		// Every menu's words go through one place: a brain's label is not in the table and comes back as it is.
+		let text = loc(title)
+		let menu = NSMenu(title: text)
 		for item in items { menu.addItem(item) }
-		let holder = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+		let holder = NSMenuItem(title: text, action: nil, keyEquivalent: "")
 		holder.submenu = menu
 		return holder
 	}
 
 	// Actions go to the first responder: the webview, its window, the window's controller, then the app delegate.
 	private static func item(_ title: String, _ action: String, _ key: String = "", _ modifiers: NSEvent.ModifierFlags = .command) -> NSMenuItem {
-		let item = NSMenuItem(title: title, action: NSSelectorFromString(action), keyEquivalent: key)
+		let item = NSMenuItem(title: loc(title), action: NSSelectorFromString(action), keyEquivalent: key)
 		item.keyEquivalentModifierMask = modifiers
 		return item
 	}

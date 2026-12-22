@@ -127,7 +127,8 @@ final class ServerController {
 			}
 			try process.run()
 		} catch {
-			return set(.failed("Could not start node: \(error.localizedDescription)"), .none)
+			// The system's own failure is data; the sentence around it is pi's.
+			return set(.failed(loc("Could not start node: {message}", ["message": error.localizedDescription])), .none)
 		}
 		child = process.processIdentifier
 		launched = process
@@ -189,7 +190,7 @@ final class ServerController {
 			if phase == .stopping { return }
 			if healthy { return set(.running, .managed) }
 			if let startedAt, Date().timeIntervalSince(startedAt) > 90 {
-				return set(.failed("The server did not answer within 90 seconds"), .managed)
+				return set(.failed(loc("The server did not answer within 90 seconds")), .managed)
 			}
 			return set(.starting, .managed)
 		}
@@ -210,7 +211,8 @@ final class ServerController {
 			Task { await start() }
 			return
 		}
-		set(expected ? .stopped : .failed("The server exited with status \(status); see its log"), .none)
+		// The exit status is data; the sentence around it is pi's.
+		set(expected ? .stopped : .failed(loc("The server exited with status {status}; see its log", ["status": String(status)])), .none)
 	}
 
 	private func set(_ phase: Phase, _ ownership: Ownership) {

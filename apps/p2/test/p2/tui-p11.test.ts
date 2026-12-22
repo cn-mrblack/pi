@@ -543,6 +543,9 @@ function ownerStubs(calls: Calls) {
 	return { stubs, cells };
 }
 
+// These tests assert the English copy the TUI renders: pin the locale so they hold under any LANG.
+process.env.PI_LANG = "en";
+
 const OWNER_FACETS = [tuiCoreFacet, chatTui, statusTui, logsTui, envsTui, portsTui, devicesTui, sharingTui];
 
 test("owner diagnostics: notices once, /notices dismisses, /logs follows sources, worker retry, dev reload", async (t) => {

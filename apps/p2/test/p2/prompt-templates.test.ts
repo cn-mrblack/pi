@@ -33,6 +33,9 @@ import { BUILTIN_THEMES, createTheme } from "../../src/tui/theme/theme.ts";
 import { expectChord, holdWith, poll, startFixture, until } from "./helpers.ts";
 import { topology } from "./tui-fixture.ts";
 
+// These tests assert the sessions screen's English copy: pin the locale so they hold under any LANG.
+process.env.PI_LANG = "en";
+
 test("pi's argument parsing and substitution", () => {
 	assert.deepEqual(parseCommandArgs(`one "two words" 'three'  four`), ["one", "two words", "three", "four"]);
 	const args = ["a", "b", "c"];

@@ -18,6 +18,9 @@ import { tuiCoreFacet } from "../../src/tui/core-commands.ts";
 import { type Cell, poll } from "./helpers.ts";
 import { type Stub, topology } from "./tui-fixture.ts";
 
+// These tests assert the sessions screen's English copy: pin the locale so they hold under any LANG.
+process.env.PI_LANG = "en";
+
 const ENTER = "\r";
 const DOWN = "\x1b[B";
 const UP = "\x1b[A";

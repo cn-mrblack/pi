@@ -12,13 +12,15 @@
 // While the brain is connected to Radius, `/share <email> [full]` shares the session with a person, who opens it in
 // Radius signed in with that email. The overlay lists them; Enter copies the session's Radius address to send them.
 
-import { BACKGROUND_CONTEXT, follow, live, whenLive } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, follow, live, t, whenLive } from "@p2/app/v1";
 import type { TuiCommand, TuiContext } from "@p2/app/v1/tui";
 import { confirm, grantNotice, ListOverlay, type ListRow, lineText, TuiScope, tuiFacet } from "@p2/app/v1/tui";
 import { GuestPresence, ShareInvite, type ShareMode, Sharing } from "./contract.ts";
 import { DEFAULT_INVITE_SECONDS, INVITE_DURATIONS, validUntil } from "./durations.ts";
 
 const LABEL: Record<ShareMode, string> = { view: "Read-only", full: "Read/write" };
+// The reset question per mode as whole sentences: a label pasted into one never matches a catalog key.
+const RESET_ASK: Record<ShareMode, string> = { view: "New read-only link?", full: "New read/write link?" };
 type Link = { mode: ShareMode; token: string; url: string };
 type Guest = { id: string; name: string; mode: ShareMode };
 const MODES = new Set<string>(["view", "full"]);
@@ -75,8 +77,10 @@ function openShare(ctx: TuiContext): void {
 		if (
 			remote &&
 			!(await confirm(ctx, [
-				"Create a read/write link?",
-				`Guests can make the agent run commands and change files on the remote environment "${lineText(env ?? "")}".`,
+				t("Create a read/write link?"),
+				t('Guests can make the agent run commands and change files on the remote environment "{env}".', {
+					env: lineText(env ?? ""),
+				}),
 			]))
 		)
 			return undefined;
@@ -88,45 +92,44 @@ function openShare(ctx: TuiContext): void {
 		status = "";
 		const link = await linkOf(mode);
 		if (!link) return;
-		const result = await ctx.grant("copy", { text: link.url, label: `${LABEL[mode]} share link` });
-		const invite = link.expiresAt === null ? "" : ` (an invite, valid until ${validUntil(link.expiresAt)})`;
-		grantNotice(ctx, `${LABEL[mode]} link copied${invite}`, result);
+		const shareLabel = t("{mode} share link", { mode: t(LABEL[mode]) });
+		const result = await ctx.grant("copy", { text: link.url, label: shareLabel });
+		const invite =
+			link.expiresAt === null ? "" : t(" (an invite, valid until {time})", { time: validUntil(link.expiresAt) });
+		grantNotice(ctx, t("{mode} link copied{invite}", { mode: t(LABEL[mode]), invite }), result);
 	};
 	const reset = async (mode: ShareMode) => {
 		const service = owner();
 		if (!service || !links?.some((link) => link.mode === mode)) return;
-		if (
-			!(await confirm(ctx, [
-				`New ${LABEL[mode].toLowerCase()} link?`,
-				"Guests who joined through the old one lose access.",
-			]))
-		)
-			return;
+		if (!(await confirm(ctx, [t(RESET_ASK[mode]), t("Guests who joined through the old one lose access.")]))) return;
 		await service.link(
 			{ mode, reset: true, ...(env !== null && mode === "full" ? { remoteConfirmed: true } : {}) },
 			BACKGROUND_CONTEXT,
 		);
-		ctx.notify(`${LABEL[mode]} link reset`);
+		ctx.notify(t("{mode} link reset", { mode: t(LABEL[mode]) }));
 	};
 	const copyPeopleUrl = async () => {
 		if (!peopleUrl) return;
-		const result = await ctx.grant("copy", { text: peopleUrl, label: "Radius address of this session" });
-		grantNotice(ctx, "Radius address copied", result);
+		const result = await ctx.grant("copy", {
+			text: peopleUrl,
+			label: t("Radius address of this session"),
+		});
+		grantNotice(ctx, t("Radius address copied"), result);
 	};
 	const remove = async (guest: Guest, person: boolean) => {
 		const service = owner();
 		if (!service) return;
 		if (
 			!(await confirm(ctx, [
-				`Remove ${lineText(guest.name)}?`,
+				t("Remove {name}?", { name: lineText(guest.name) }),
 				person
-					? "They lose access to this session; share it again to give it back."
-					: "This identity is blocked; the link keeps working for others.",
+					? t("They lose access to this session; share it again to give it back.")
+					: t("This identity is blocked; the link keeps working for others."),
 			]))
 		)
 			return;
 		await service.remove({ guestId: guest.id }, BACKGROUND_CONTEXT);
-		ctx.notify(`Removed ${lineText(guest.name)}`);
+		ctx.notify(t("Removed {name}", { name: lineText(guest.name) }));
 	};
 	const linkMode = (row: ListRow | undefined): ShareMode | undefined =>
 		row?.key === "link:view" ? "view" : row?.key === "link:full" ? "full" : undefined;
@@ -135,21 +138,27 @@ function openShare(ctx: TuiContext): void {
 	const overlay = ctx.overlay(
 		"share",
 		new ListOverlay(ctx, {
-			title: () => `Share · ${guests.length} guest${guests.length === 1 ? "" : "s"} connected`,
+			// English counts guests; the translation carries its own wording, so both forms are one entry each.
+			title: () =>
+				guests.length === 1
+					? t("Share · 1 guest connected")
+					: t("Share · {count} guests connected", { count: guests.length }),
 			rows: () => [
 				...(["view", "full"] as const).map((mode) => {
 					const exists = links?.some((link) => link.mode === mode) ?? false;
 					return {
 						key: `link:${mode}`,
-						label: `${LABEL[mode]} link`,
-						detail: links === undefined ? "…" : exists ? "enter copies" : "enter creates and copies",
+						label: t("{mode} link", { mode: t(LABEL[mode]) }),
+						detail: links === undefined ? "…" : exists ? t("enter copies") : t("enter creates and copies"),
 						...(mode === "full" ? { color: "warning" as const } : {}),
 					};
 				}),
 				...people.map((person) => ({
 					key: `person:${person.id}`,
 					label: person.name,
-					detail: `${person.mode === "full" ? "read/write" : "read-only"} · enter copies the Radius address`,
+					detail: t("{access} · enter copies the Radius address", {
+						access: person.mode === "full" ? t("read/write") : t("read-only"),
+					}),
 					...(person.mode === "full" ? { color: "warning" as const } : {}),
 				})),
 				// People are listed above; the connected guests here joined through links.
@@ -157,8 +166,8 @@ function openShare(ctx: TuiContext): void {
 					.filter((guest) => !people.some((person) => person.id === guest.id))
 					.map((guest) => ({
 						key: `guest:${guest.id}`,
-						label: `${guest.name} (unverified name)`,
-						detail: guest.mode === "full" ? "read/write" : "read-only",
+						label: t("{name} (unverified name)", { name: guest.name }),
+						detail: guest.mode === "full" ? t("read/write") : t("read-only"),
 						color: "muted" as const,
 					})),
 			],
@@ -170,7 +179,7 @@ function openShare(ctx: TuiContext): void {
 			actions: [
 				{
 					key: "ctrl+r",
-					label: "reset link",
+					label: t("reset link"),
 					run: (row) => {
 						const mode = linkMode(row);
 						if (mode) void reset(mode).catch(fail);
@@ -178,7 +187,7 @@ function openShare(ctx: TuiContext): void {
 				},
 				{
 					key: "ctrl+d",
-					label: "remove guest",
+					label: t("remove guest"),
 					run: (row) => {
 						const person = personOf(row);
 						const guest = person ?? guestOf(row);
@@ -189,13 +198,24 @@ function openShare(ctx: TuiContext): void {
 			footer: () => [
 				ctx.theme.current.fg(
 					"dim",
-					`  Anyone with a link joins this session and its subagents under a name they choose. Read/write lets them make the agent run commands and change files on ${env ? `the remote environment "${lineText(env)}"` : "this host"}.`,
+					t(
+						env
+							? t(
+									'  Anyone with a link joins this session and its subagents under a name they choose. Read/write lets them make the agent run commands and change files on the remote environment "{env}".',
+									{ env: lineText(env) },
+								)
+							: t(
+									"  Anyone with a link joins this session and its subagents under a name they choose. Read/write lets them make the agent run commands and change files on this host.",
+								),
+					),
 				),
 				ctx.theme.current.fg(
 					"dim",
 					peopleUrl
-						? "  /share <email> [full] shares it with a person, who opens it in Radius signed in with that email."
-						: "  Connect this brain to Radius to share sessions with people by email.",
+						? t(
+								"  /share <email> [full] shares it with a person, who opens it in Radius signed in with that email.",
+							)
+						: t("  Connect this brain to Radius to share sessions with people by email."),
 				),
 				...(status ? [ctx.theme.current.fg("error", `  ${lineText(status)}`)] : []),
 			],
@@ -217,19 +237,19 @@ function chooseDuration(ctx: TuiContext, mode: ShareMode): Promise<number | unde
 		const overlay = ctx.overlay(
 			"share-duration",
 			new ListOverlay(ctx, {
-				title: `${LABEL[mode]} link valid for`,
+				title: t("{mode} link valid for", { mode: t(LABEL[mode]) }),
 				rows: () =>
 					INVITE_DURATIONS.map(({ seconds, label }) => ({
 						key: String(seconds),
-						label,
-						...(seconds === DEFAULT_INVITE_SECONDS ? { detail: "default" } : {}),
+						label: t(label),
+						...(seconds === DEFAULT_INVITE_SECONDS ? { detail: t("default") } : {}),
 					})),
 				onSelect: (row) => {
 					chosen = Number(row.key);
 					overlay.close();
 					resolve(chosen);
 				},
-				footer: () => [ctx.theme.current.fg("dim", "  Anyone with the link can join until then.")],
+				footer: () => [ctx.theme.current.fg("dim", t("  Anyone with the link can join until then."))],
 				onClose: () => {
 					overlay.close();
 					resolve(chosen);
@@ -246,14 +266,14 @@ async function shareWith(ctx: TuiContext, args: string): Promise<void> {
 	if (!session) return;
 	const [email = "", mode = "view", ...rest] = args.split(/\s+/);
 	if (!MODES.has(mode) || rest.length) {
-		ctx.notify("Usage: /share <email> [full]");
+		ctx.notify(t("Usage: /share <email> [full]"));
 		return;
 	}
 	const sharing = ctx.host.hold(Sharing, { session }, BACKGROUND_CONTEXT);
 	try {
 		await whenLive(sharing);
 		if (!sharing.peopleUrl.value) {
-			ctx.notify("Connect this brain to Radius and open it there once to share with people by email");
+			ctx.notify(t("Connect this brain to Radius and open it there once to share with people by email"));
 			return;
 		}
 		const env = sharing.env.value;
@@ -261,8 +281,10 @@ async function shareWith(ctx: TuiContext, args: string): Promise<void> {
 		if (
 			remote &&
 			!(await confirm(ctx, [
-				`Share read/write with ${lineText(email)}?`,
-				`They can make the agent run commands and change files on the remote environment "${lineText(env)}".`,
+				t("Share read/write with {email}?", { email: lineText(email) }),
+				t('They can make the agent run commands and change files on the remote environment "{env}".', {
+					env: lineText(env),
+				}),
 			]))
 		)
 			return;
@@ -270,7 +292,7 @@ async function shareWith(ctx: TuiContext, args: string): Promise<void> {
 			{ email, mode: mode as ShareMode, ...(remote ? { remoteConfirmed: true } : {}) },
 			BACKGROUND_CONTEXT,
 		);
-		ctx.notify(`Shared with ${lineText(email)}; they find it in Radius`);
+		ctx.notify(t("Shared with {email}; they find it in Radius", { email: lineText(email) }));
 	} catch (error) {
 		ctx.notify(message(error));
 	} finally {

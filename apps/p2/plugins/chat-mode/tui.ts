@@ -3,7 +3,7 @@
 // `/chat-mode`), and while it is on `/reply` picks the message the next send answers and `@pi` completes first.
 
 import type { Ref, RefWith } from "@p2/app/v1";
-import { BACKGROUND_CONTEXT, contribute, defineFacet, liveWith, statusOf } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, contribute, defineFacet, liveWith, statusOf, t } from "@p2/app/v1";
 import type { TuiContext } from "@p2/app/v1/tui";
 import {
 	chatSurface,
@@ -20,7 +20,9 @@ import { TranscriptEntries } from "../chat/contract.ts";
 import { ChatMode, DEFAULT_AGENT_NAME, mentionToken } from "./contract.ts";
 import { CHAT_ENTRY_DISPLAYS } from "./display.ts";
 
-const hint = (name: string) => `messages go to the people here; ${mentionToken(name)} asks ${name}`;
+// The agent's name and its mention token are data, so both arrive as parameters.
+const hint = (name: string): string =>
+	t("messages go to the people here; {token} asks {name}", { token: mentionToken(name), name });
 
 /** The `composer:chat-mode` chip: the viewed conversation's chat mode, and the reply switch of the chat surface. */
 export class ChatModeChip implements TuiSurface {
@@ -83,13 +85,13 @@ export class ChatModeChip implements TuiSurface {
 	toggle(): void {
 		const owner = this.owner();
 		if (!owner || !this.switching) {
-			this.runtime.notify("Chat mode is not available here", "warning");
+			this.runtime.notify(t("Chat mode is not available here"), "warning");
 			return;
 		}
 		const enabled = !this.enabled;
 		this.runtime.perform(
 			this.switching(enabled, owner.set({ enabled }, BACKGROUND_CONTEXT)).then(() =>
-				this.runtime.notify(enabled ? `Chat mode on: ${hint(this.name)}` : "Chat mode off"),
+				this.runtime.notify(enabled ? t("Chat mode on: {hint}", { hint: hint(this.name) }) : t("Chat mode off")),
 			),
 		);
 	}
@@ -103,11 +105,11 @@ export class ChatModeChip implements TuiSurface {
 	render(): string[] {
 		const theme = this.runtime.theme.current;
 		if (!this.live()) return [];
-		const label = this.enabled && this.waiting ? `Chat · ${this.waiting}` : "Chat";
+		const label = this.enabled && this.waiting ? t("Chat · {count}", { count: this.waiting }) : t("Chat");
 		if (this.enabled)
 			return [`${theme.bg("selectedBg", theme.fg("accent", ` ${label} `))} ${theme.fg("dim", hint(this.name))}`];
 		// Off: only the owner sees the switch.
-		return this.owner() ? [theme.fg("dim", `[${label} off · /chat-mode]`)] : [];
+		return this.owner() ? [theme.fg("dim", `[${label} ${t("off · /chat-mode")}]`)] : [];
 	}
 	invalidate(): void {}
 	dispose(): void {
@@ -128,14 +130,14 @@ function reply(ctx: TuiContext): void {
 	if (!chat) return;
 	if (chat.replyTo) {
 		chat.setReplyTo(undefined);
-		ctx.notify("Reply cancelled");
+		ctx.notify(t("Reply cancelled"));
 		return;
 	}
 	const targets = chat.replyTargets();
 	const handle = ctx.overlay(
 		"reply",
 		new ListOverlay(ctx, {
-			title: "Reply to",
+			title: t("Reply to"),
 			rows: () =>
 				targets.map((target) => ({
 					key: String(target.entryId),
@@ -161,7 +163,7 @@ export const CHAT_MODE_COMMANDS: Record<string, TuiCommand> = {
 		run: (ctx) => {
 			const chip = chipOf(ctx);
 			if (chip) chip.toggle();
-			else ctx.notify("Chat mode is not available here", "warning");
+			else ctx.notify(t("Chat mode is not available here"), "warning");
 		},
 	},
 	"p2.chatMode.reply": {

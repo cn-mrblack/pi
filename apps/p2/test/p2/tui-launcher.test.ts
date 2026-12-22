@@ -20,6 +20,9 @@ import { cookieTransport, type TuiTransport } from "../../src/hosts/tui-transpor
 import { DARK_THEME } from "../../src/tui/theme/builtin-themes.ts";
 import { holdWith, http, poll, startFixture, until } from "./helpers.ts";
 
+// These tests assert the sessions screen's English copy: pin the locale so they hold under any LANG.
+process.env.PI_LANG = "en";
+
 const supported = Number(process.versions.node.split(".")[0]) >= 26;
 type Snapshot = { session?: string; drafts: [string, string][]; screen: string };
 

@@ -111,7 +111,7 @@ final class BrainDirectory {
 			}
 		}
 		if !matched {
-			let name = Self.localName(config.dataDir) ?? "This Mac"
+			let name = Self.localName(config.dataDir) ?? loc("This Mac")
 			tabs.insert(Brain(id: localID, name: name, organization: nil, shared: false, status: localStatus, route: direct), at: 0)
 		}
 		let shows = fixture || (radius.signedIn && enabled)

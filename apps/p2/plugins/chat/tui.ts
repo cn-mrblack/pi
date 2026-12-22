@@ -23,6 +23,7 @@ import {
 	type Ref,
 	serveKeyed,
 	statusOf,
+	t,
 	whenLive,
 } from "@p2/app/v1";
 import {
@@ -288,7 +289,7 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 				const name = /^\/(\S+)/.exec(text.trimStart())?.[1];
 				if (name && runtime.ctx.commands.list().some((item) => item.slash === name)) {
 					this.editor.setText(text);
-					runtime.notify(`/${name} is not available here`, "warning");
+					runtime.notify(t("/{command} is not available here", { command: name }), "warning");
 					return;
 				}
 				// A prompt template or /skill: (10.8) is expanded on the session worker, then sent as pi does.
@@ -540,11 +541,11 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 			this.transcript.sync(this.current, entries);
 		}
 		this.transcript.empty = !this.session
-			? "No session selected."
+			? t("No session selected.")
 			: view === undefined
-				? "Loading conversation…"
+				? t("Loading conversation…")
 				: view === null
-					? "This conversation is not available."
+					? t("This conversation is not available.")
 					: "";
 		const theme = this.runtime.theme;
 		const participant = this.participant() !== undefined;
@@ -559,13 +560,19 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 				theme.current.fg(
 					"muted",
 					!this.session
-						? `${this.runtime.ctx.keyText("p2.sessions") || "/sessions"} to choose a session`
+						? // The key or the command name is data; the words around it are ours.
+							t("{key} to choose a session", {
+								key: this.runtime.ctx.keyText("p2.sessions") || "/sessions",
+							})
 						: ref !== undefined && statusOf(ref) === "live"
 							? // The web's read-only bar: a view-only guest sees under which name it joined.
 								this.runtime.role === "guest" && this.runtime.grant
-								? `Joined as ${lineText(this.runtime.grant.name).slice(0, 40)} (unverified) · read-only`
-								: "Read-only conversation"
-							: "Connecting conversation…",
+								? // The guest's name is data; the rest of the line is pi's.
+									t("Joined as {name} (unverified) · read-only", {
+										name: lineText(this.runtime.grant.name).slice(0, 40),
+									})
+								: t("Read-only conversation")
+							: t("Connecting conversation…"),
 				),
 			);
 			this.input.addChild(this.readOnly);
@@ -646,7 +653,7 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 		const ref = this.participant();
 		const identity = this.identity;
 		if (!ref || !identity || !this.start) {
-			this.runtime.fail(this.readOnlyView ? "This conversation is read-only" : "Not connected yet");
+			this.runtime.fail(this.readOnlyView ? t("This conversation is read-only") : t("Not connected yet"));
 			return;
 		}
 		if (this.shownShell?.running) {
@@ -691,9 +698,16 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 		this.pending.addChild(new Text("", 0, 0));
 		if (replying)
 			this.pending.addChild(
-				new TruncatedText(theme.fg("accent", `↪ Replying to ${lineText(replying.name)} · /reply cancels`), 1, 0),
+				// The name is data and the command stays as pi writes it; the words around them are ours.
+				new TruncatedText(
+					theme.fg("accent", t("↪ Replying to {name} · /reply cancels", { name: lineText(replying.name) })),
+					1,
+					0,
+				),
 			);
-		const label = (mode: string) => (!this.current ? "Sending" : mode === "followUp" ? "Follow-up" : "Steering");
+		// What each queued line is: sent now, a follow-up or a steer.
+		const label = (mode: string) =>
+			!this.current ? t("Sending") : mode === "followUp" ? t("Follow-up") : t("Steering");
 		for (const input of [...queued, ...outgoing])
 			this.pending.addChild(
 				new TruncatedText(theme.fg("dim", `${label(input.mode)}: ${lineText(input.text)}`), 1, 0),
@@ -701,7 +715,10 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 		if (queued.length && participant) {
 			const hint = this.runtime.ctx.keyText("app.message.dequeue");
 			if (hint)
-				this.pending.addChild(new TruncatedText(theme.fg("dim", `↳ ${hint} to edit your queued messages`), 1, 0));
+				// The key is data; the sentence around it is ours.
+				this.pending.addChild(
+					new TruncatedText(theme.fg("dim", t("{key} to edit your queued messages", { key: hint })), 1, 0),
+				);
 		}
 	}
 
@@ -716,7 +733,8 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 			live?.compactions?.[0] ??
 			(this.compacting() ? { trigger: "manual" as const, attempt: 1, retry: undefined } : undefined);
 		const running = live?.tools?.find((slot) => slot.status === "running");
-		const abort = `(${ctx.keyText("app.interrupt")} to abort)`;
+		// The key is data; the words around it are ours.
+		const abort = t("({key} to abort)", { key: ctx.keyText("app.interrupt") });
 		let key = "";
 		let create: (() => StatusIndicator) | undefined;
 		if (generation?.retry !== undefined) {
@@ -725,7 +743,7 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 			create = () => new RetryStatusIndicator(tui, ctx, generation.attempt, retry.at, lineText(retry.error));
 		} else if (generation?.deferred !== undefined) {
 			key = "deferred";
-			create = () => new WorkingStatusIndicator(tui, ctx, "Waiting for deferred response...");
+			create = () => new WorkingStatusIndicator(tui, ctx, t("Waiting for deferred response..."));
 		} else if (compaction !== undefined) {
 			key = `compaction:${compaction.trigger}:${compaction.retry ? compaction.attempt : ""}`;
 			create = () =>
@@ -737,10 +755,16 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 				);
 		} else if (running !== undefined) {
 			key = `tool:${running.name}`;
-			create = () => new WorkingStatusIndicator(tui, ctx, `Running ${lineText(running.name)}... ${abort}`);
+			// The tool's name is data; the words around it and the key hint are ours.
+			create = () =>
+				new WorkingStatusIndicator(
+					tui,
+					ctx,
+					`${t("Running {tool}...", { tool: lineText(running.name) })} ${abort}`,
+				);
 		} else if (live?.run !== undefined) {
 			key = "working";
-			create = () => new WorkingStatusIndicator(tui, ctx, `Working... ${abort}`);
+			create = () => new WorkingStatusIndicator(tui, ctx, `${t("Working...")} ${abort}`);
 		}
 		key = `${key}:${participant}`;
 		if (key !== this.indicatorKey) {
@@ -767,7 +791,7 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 		const ref = this.ref;
 		if ((!text && !files.length) || !identity || !ref || !this.sending) return;
 		if (this.readOnlyView) {
-			this.runtime.fail("This conversation is read-only");
+			this.runtime.fail(t("This conversation is read-only"));
 			return;
 		}
 		const draft = this.editor.getExpandedText();
@@ -790,7 +814,7 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 				// Waits through a connecting conversation; calls made while it reconnects wait for it too.
 				await whenLive(ref);
 				const writer = liveWith(ref, ...CHAT_PARTICIPANT);
-				if (!writer) throw new Error("This conversation is read-only");
+				if (!writer) throw new Error(t("This conversation is read-only"));
 				await writer.send(
 					{
 						text,
@@ -847,7 +871,7 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 			(async () => {
 				await whenLive(held);
 				const owner = live(held);
-				if (!owner) throw new Error("Only the owner branches the session");
+				if (!owner) throw new Error(t("Only the owner branches the session"));
 				const label = draft.trim() || files.map((file) => file.name).join(", ");
 				const { conversation } = await owner.branch({ conversation: from, label }, BACKGROUND_CONTEXT);
 				const target = identityKey(session, conversation);
@@ -975,7 +999,7 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 			(async () => {
 				await whenLive(held);
 				const owner = live(held);
-				if (!owner) throw new Error("Only the owner switches branches");
+				if (!owner) throw new Error(t("Only the owner switches branches"));
 				const tree = await owner.tree(BACKGROUND_CONTEXT);
 				const selector: TreeSelectorComponent = new TreeSelectorComponent(
 					runtime.ctx,
@@ -1029,7 +1053,7 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 		const session = this.session;
 		if (!session) return;
 		if (this.conversation !== runtime.mainOf(session)) {
-			runtime.notify("Forking a subagent conversation is not supported yet", "warning");
+			runtime.notify(t("Forking a subagent conversation is not supported yet"), "warning");
 			return;
 		}
 		const messages = (this.current?.items ?? []).flatMap((item) =>
@@ -1038,7 +1062,7 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 				: [],
 		);
 		if (!messages.length) {
-			runtime.notify("No messages to fork from");
+			runtime.notify(t("No messages to fork from"));
 			return;
 		}
 		const overlay = runtime.ctx.overlay(
@@ -1112,7 +1136,7 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 		this.runtime.perform(
 			ref
 				.reset(handoff?.trim() ? { handoff: handoff.trim() } : {}, BACKGROUND_CONTEXT)
-				.then(() => this.runtime.notify("Started a new context")),
+				.then(() => this.runtime.notify(t("Started a new context"))),
 		);
 	}
 
@@ -1141,11 +1165,14 @@ export class ChatSurface implements TuiSurface, ChatSurfaceApi {
 			ref.dequeueOwn(BACKGROUND_CONTEXT).then(({ restored, skipped }) => {
 				this.restore(identity, restored);
 				if (skipped)
+					// Two whole sentences: only the count is data.
 					this.runtime.notify(
-						`${skipped} queued message${skipped === 1 ? " was" : "s were"} already sent`,
+						skipped === 1
+							? t("1 queued message already sent")
+							: t("{count} queued messages already sent", { count: skipped }),
 						"warning",
 					);
-				else if (!restored.length) this.runtime.notify("No queued messages of yours");
+				else if (!restored.length) this.runtime.notify(t("No queued messages of yours"));
 			}),
 		);
 	}

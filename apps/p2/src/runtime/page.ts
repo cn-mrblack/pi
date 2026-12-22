@@ -41,6 +41,9 @@ const THEME = `try{if(window.parent===window&&!window.webkit?.messageHandlers?.p
 const escapeHtml = (value: string) =>
 	value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
+/** One translated message as a JavaScript string literal, for a page's inline script to write. */
+const scriptText = (message: string): string => JSON.stringify(message);
+
 /** `heading` is escaped; `body` and `script` are trusted markup written by the server. */
 export function page({
 	title,
@@ -88,13 +91,15 @@ export function signIn(
 					body: `<p>${t("Paste the sign-in token the server printed when it started, or run {command} on the host and open its link on this device. You can also paste a one-time token from Devices.", { command: '<span class="mono">npm run owner-link</span>' })}</p>
 <form id="sign-in"><label for="token">${t("One-time token")}</label><input id="token" class="mono" type="password" autocomplete="off" spellcheck="false" required autofocus><button id="submit" type="submit">${t("Sign in")}</button></form>
 <p id="status" role="status"></p><p class="small">${t("This grants full owner access, including shell commands. Tokens expire after ten minutes and work once.")}</p>`,
+					// The script is inline (a nonce, no bundle of its own), so the messages it writes come from this
+					// process's locale already translated: JSON.stringify keeps each one a valid string literal.
 					script: `${options.reload ? "if(!location.hash)location.replace(location.href);" : ""}const input=document.getElementById("token"),button=document.getElementById("submit"),status=document.getElementById("status");
-async function claim(token){button.disabled=true;status.className="";status.textContent="Signing in…";try{
+async function claim(token){button.disabled=true;status.className="";status.textContent=${scriptText(t("Signing in…"))};try{
  const r=await fetch("/owner/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token})});
- if(!r.ok)throw new Error("Invalid, expired or already-used link. Generate a fresh owner link on the host.");input.value="";location.replace("/");
+ if(!r.ok)throw new Error(${scriptText(t("Invalid, expired or already-used link. Generate a fresh owner link on the host."))});input.value="";location.replace("/");
 }catch(e){status.className="error";status.textContent=e.message;button.disabled=false;}}
 document.getElementById("sign-in").onsubmit=(event)=>{event.preventDefault();claim(input.value.trim());};
-if(location.hash){const fragment=location.hash.slice(1);history.replaceState(null,"","/owner");try{claim(decodeURIComponent(fragment));}catch{status.className="error";status.textContent="Invalid owner link.";}}`,
+if(location.hash){const fragment=location.hash.slice(1);history.replaceState(null,"","/owner");try{claim(decodeURIComponent(fragment));}catch{status.className="error";status.textContent=${scriptText(t("Invalid owner link."))};}}`,
 				}),
 	);
 }

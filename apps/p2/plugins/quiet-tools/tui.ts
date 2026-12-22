@@ -3,7 +3,7 @@
 // resolver wraps, without the card's box.
 
 import { Box, type Component, Container, Text, truncateToWidth } from "@earendil-works/pi-tui";
-import { contribute, defineFacet } from "@p2/app/v1";
+import { contribute, defineFacet, t } from "@p2/app/v1";
 import {
 	formatToolCallWithArgs,
 	getTextOutput,
@@ -119,7 +119,10 @@ function summary(name: string, args: ToolArgs, context: ToolRenderContext): stri
 			const calls = context.calls ?? [];
 			if (calls.length === 0) return firstLine(args.code);
 			const names = [...new Set(calls.map((call) => lineText(call.name)))];
-			return `${calls.length} call${calls.length === 1 ? "" : "s"}: ${names.join(", ")}`;
+			return `${t("{count} {unit}", {
+				count: calls.length,
+				unit: calls.length === 1 ? t("call") : t("calls"),
+			})}: ${names.join(", ")}`;
 		}
 		default: {
 			const value = Object.values(args).find((arg) => typeof arg === "string" && arg.trim());

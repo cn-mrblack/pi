@@ -14,6 +14,9 @@ import { SelectionGesture } from "../../src/hosts/tui-mouse.ts";
 import type { TuiLocalPreferences } from "../../src/tui/preferences.ts";
 import { holdWith, poll, startFixture } from "./helpers.ts";
 
+// These tests assert the sessions screen's English copy: pin the locale so they hold under any LANG.
+process.env.PI_LANG = "en";
+
 const supported = Number(process.versions.node.split(".")[0]) >= 26;
 const press = (x: number, y: number) => `\x1b[<0;${x};${y}M`;
 const drag = (x: number, y: number) => `\x1b[<32;${x};${y}M`;

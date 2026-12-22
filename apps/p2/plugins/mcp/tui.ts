@@ -10,6 +10,7 @@ import {
 	liveWith,
 	locationText,
 	type Ref,
+	t,
 	until,
 	whenLive,
 } from "@p2/app/v1";
@@ -17,6 +18,7 @@ import type { TuiContext } from "@p2/app/v1/tui";
 import { ListOverlay, type ListRow, lineText, type TuiCommand, TuiCommands } from "@p2/app/v1/tui";
 import { type Instance, MCP_OWNER, Mcp, type McpOwnerView, type SignIn } from "./contract.ts";
 
+// A server's status as English data; the row translates it where it shows.
 const STATUS: Record<Instance["status"], string> = {
 	starting: "starting",
 	connected: "connected",
@@ -69,7 +71,7 @@ function openMcp(ctx: TuiContext, args: string | undefined): void {
 		const call = (async () => {
 			try {
 				await action(view);
-				status = `${label}: done`;
+				status = `${label}: ${t("done")}`;
 			} catch (error) {
 				status = `${label}: ${messageOf(error)}`;
 				throw error;
@@ -85,35 +87,45 @@ function openMcp(ctx: TuiContext, args: string | undefined): void {
 			if (start.kind === "authorized") return;
 			const opened = await ctx.grant("openUrl", { kind: "external", url: start.url });
 			status = opened.ok
-				? `Signing in to ${server}: finish in the browser; if it ends on a page that does not load, /mcp paste <its address>`
-				: `Open the sign-in page in a browser (${opened.error}); /mcp paste <final address> if it does not return`;
+				? t(
+						"Signing in to {server}: finish in the browser; if it ends on a page that does not load, /mcp paste <its address>",
+						{
+							server,
+						},
+					)
+				: t("Open the sign-in page in a browser ({error}); /mcp paste <final address> if it does not return", {
+						error: opened.error,
+					});
 		});
 	const overlay = ctx.overlay(
 		"mcp",
 		new ListOverlay(ctx, {
-			title: () => `MCP servers (${instances().length})`,
+			title: () => t("MCP servers ({count})", { count: instances().length }),
 			rows: () =>
 				instances().map((instance) => {
 					const flow = signIns.find((entry) => entry.server === instance.server);
 					const place = [
 						instance.location ? locationText(instance.location) : "",
-						instance.runsOn === "host" ? "" : `on ${instance.runsOn.env}`,
+						instance.runsOn === "host" ? "" : t("on {env}", { env: instance.runsOn.env }),
 					]
 						.filter(Boolean)
 						.join(" · ");
 					return {
 						key: instance.id,
-						label: lineText(`${instance.server}  ${STATUS[instance.status]}`),
+						// The server's own name stays as it arrived; its status is English data shown translated.
+						label: lineText(`${instance.server}  ${t(STATUS[instance.status])}`),
 						detail: lineText(
 							instance.status === "connected"
-								? `${instance.tools.length} tool${instance.tools.length === 1 ? "" : "s"}`
+								? instance.tools.length === 1
+									? t("1 tool")
+									: t("{count} tools", { count: instance.tools.length })
 								: place,
 						),
 						description: lineText(
 							flow?.status === "waiting"
-								? "sign-in waiting for the browser (/mcp paste <url> completes it)"
+								? t("sign-in waiting for the browser (/mcp paste <url> completes it)")
 								: flow?.status === "failed"
-									? `sign-in failed: ${flow.error ?? ""}`
+									? t("sign-in failed: {error}", { error: flow.error ?? "" })
 									: (instance.error ?? place),
 						),
 						color: COLOR[instance.status],
@@ -122,12 +134,12 @@ function openMcp(ctx: TuiContext, args: string | undefined): void {
 			actions: [
 				{
 					key: "ctrl+r",
-					label: "restart",
+					label: t("restart"),
 					run: (row) => {
 						const instance = byRow(row);
 						if (instance)
 							run(
-								`Restarting ${instance.server}`,
+								t("Restarting {server}", { server: instance.server }),
 								(view) => view.restart({ instance: instance.id }, BACKGROUND_CONTEXT),
 								{ instance: instance.id, status: "starting" },
 							);
@@ -135,21 +147,23 @@ function openMcp(ctx: TuiContext, args: string | undefined): void {
 				},
 				{
 					key: "ctrl+s",
-					label: "sign in",
+					label: t("sign in"),
 					run: (row) => {
 						const instance = byRow(row);
 						if (instance?.auth === "oauth")
-							run(`Signing in to ${instance.server}`, (view) => signIn(view, instance.server));
+							run(t("Signing in to {server}", { server: instance.server }), (view) =>
+								signIn(view, instance.server),
+							);
 					},
 				},
 				{
 					key: "ctrl+o",
-					label: "sign out",
+					label: t("sign out"),
 					run: (row) => {
 						const instance = byRow(row);
 						if (instance?.auth === "oauth")
 							run(
-								`Signing out of ${instance.server}`,
+								t("Signing out of {server}", { server: instance.server }),
 								(view) => view.signOut({ server: instance.server }, BACKGROUND_CONTEXT),
 								{ instance: instance.id, status: "sign-in" },
 							);
@@ -168,19 +182,19 @@ function openMcp(ctx: TuiContext, args: string | undefined): void {
 
 /** Completes the waiting sign-in whose redirect URL `url` is (each waiting one is tried: the URL's state picks it). */
 async function paste(ctx: TuiContext, ref: Ref<typeof Mcp>, url: string | undefined): Promise<void> {
-	if (!url) return ctx.notify("Usage: /mcp paste <final redirect URL>");
+	if (!url) return ctx.notify(t("Usage: /mcp paste <final redirect URL>"));
 	try {
 		await whenLive(ref);
 		const view = liveWith(ref, ...MCP_OWNER);
-		if (view === undefined) return ctx.notify("MCP servers are for the owner", "error");
+		if (view === undefined) return ctx.notify(t("MCP servers are for the owner"), "error");
 		const signIns = await until(view.signIns, () => true, BACKGROUND_CONTEXT);
 		const waiting = signIns.filter((entry) => entry.status === "waiting");
-		if (waiting.length === 0) return ctx.notify("No MCP sign-in is waiting", "error");
+		if (waiting.length === 0) return ctx.notify(t("No MCP sign-in is waiting"), "error");
 		let failure: unknown;
 		for (const entry of waiting) {
 			try {
 				await view.paste({ id: entry.id, redirectUrl: url }, BACKGROUND_CONTEXT);
-				return ctx.notify(`Signed in to ${entry.server}`);
+				return ctx.notify(t("Signed in to {server}", { server: entry.server }));
 			} catch (error) {
 				failure = error;
 			}

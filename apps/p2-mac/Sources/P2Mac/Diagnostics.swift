@@ -252,7 +252,8 @@ enum Diagnostics {
 	/// View > Appearance: its checkmark after the page's change, then the change it makes itself (System) and the event
 	/// the page gets.
 	private static func probeMenu(_ webView: WKWebView) async -> [String: Any] {
-		let menu = NSApp.mainMenu?.item(withTitle: "View")?.submenu?.item(withTitle: "Appearance")?.submenu
+		// The probe finds the menus by their titles, so it looks for them in this run's words.
+		let menu = NSApp.mainMenu?.item(withTitle: loc("View"))?.submenu?.item(withTitle: loc("Appearance"))?.submenu
 		let checked = { () -> [String] in
 			menu?.update()
 			return menu?.items.filter { $0.state == .on }.map(\.title) ?? []
@@ -260,7 +261,11 @@ enum Diagnostics {
 		var record: [String: Any] = ["checked": checked()]
 		_ = try? await webView.evaluateJavaScript(
 			"window.piDiagEvents = []; addEventListener('pi-host-theme', (event) => window.piDiagEvents.push(event.detail))")
-		if let menu, let system = menu.items.firstIndex(where: { $0.title == "System" }) { menu.performActionForItem(at: system) }
+				if let menu,
+			let system = menu.items.firstIndex(where: { $0.title == loc("System") })
+		{
+			menu.performActionForItem(at: system)
+		}
 		try? await Task.sleep(for: .milliseconds(500))
 		record["checkedAfterSystem"] = checked()
 		record["appAppearanceAfterSystem"] = NSApp.appearance?.name.rawValue ?? "nil (system)"

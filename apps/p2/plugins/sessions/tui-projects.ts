@@ -2,7 +2,7 @@
 // session selector's project rows show it, and resolving a place for `/move <env>`. A place is resolved with
 // `Envs.listDirectory`, which expands `~` on its machine and fails when that machine is unreachable.
 
-import { BACKGROUND_CONTEXT } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, t } from "@p2/app/v1";
 import type { TuiContext } from "@p2/app/v1/tui";
 import type { ProjectPlace } from "../projects/contract.ts";
 import { ownerEnvs } from "./tui-location.ts";
@@ -51,9 +51,9 @@ export async function resolvePlace(ctx: TuiContext, place: ProjectPlace): Promis
 export function placeFailure(place: ProjectPlace, error: unknown): PlaceState {
 	const message = error instanceof Error ? error.message : String(error);
 	if (/\b(ENOENT|ENOTDIR)\b|^Working directory is not a directory$/.test(message))
-		return { kind: "missing", reason: `no folder ${place.path}` };
+		return { kind: "missing", reason: t("no folder {path}", { path: place.path }) };
 	if (/^Environment ".*" is not configured$/.test(message))
-		return { kind: "unreachable", reason: "no such environment" };
+		return { kind: "unreachable", reason: t("no such environment") };
 	return { kind: "unreachable", reason: message };
 }
 

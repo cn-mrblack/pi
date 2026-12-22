@@ -5,6 +5,7 @@
 // place.
 
 import type { AutocompleteItem } from "@earendil-works/pi-tui";
+import { t } from "@p2/app/v1";
 import type { TuiContext } from "@p2/app/v1/tui";
 import { ListOverlay, lineText } from "@p2/app/v1/tui";
 import { below, type Project, type ProjectPlace, placeLabel, placeOn } from "../projects/contract.ts";
@@ -58,12 +59,13 @@ function storedProject(
 	if (name === undefined)
 		return {
 			kind: "missing",
-			error: "This session belongs to no project: start one from a project's row in /sessions",
+			// The command name stays as pi writes it; the sentence around it is ours.
+			error: t("This session belongs to no project: start one from a project's row in /sessions"),
 		};
 	const project = source.projects.find((each) => each.name === name);
 	return project
 		? { kind: "found", project }
-		: { kind: "missing", error: `Project ${lineText(name)} is archived or deleted` };
+		: { kind: "missing", error: t("Project {name} is archived or deleted", { name: lineText(name) }) };
 }
 
 /**
@@ -82,7 +84,14 @@ async function moveTo(
 ): Promise<void> {
 	const place = placeOn(project, name, source.localLabel);
 	if (!place) {
-		ctx.notify(`Project ${lineText(project.name)} has no place on ${lineText(name)}`, "error");
+		// Both names are data; the sentence around them is ours.
+		ctx.notify(
+			t("Project {project} has no place on {machine}", {
+				project: lineText(project.name),
+				machine: lineText(name),
+			}),
+			"error",
+		);
 		return;
 	}
 	const label = lineText(placeLabel(place, source.localLabel));
@@ -91,7 +100,11 @@ async function moveTo(
 		path = await resolvePlace(ctx, place);
 	} catch (error) {
 		ctx.notify(
-			`${label} is unreachable: ${lineText(error instanceof Error ? error.message : String(error))}`,
+			// A machine's own message passes through as sent; the sentence around it is ours.
+			t("{place} is unreachable: {error}", {
+				place: label,
+				error: lineText(error instanceof Error ? error.message : String(error)),
+			}),
 			"error",
 		);
 		return;
@@ -102,11 +115,19 @@ async function moveTo(
 		try {
 			path = await resolvePlace(ctx, { env: place.env, path: joinPath(path, subpath) });
 		} catch {
-			ctx.notify(`${lineText(subpath)} does not exist on ${label}; moving to the project's root`, "warning");
+			// Both paths are data; the sentence around them is ours.
+			ctx.notify(
+				t("{path} does not exist on {place}; moving to the project's root", {
+					path: lineText(subpath),
+					place: label,
+				}),
+				"warning",
+			);
 		}
 	}
 	if (place.env === (session.env ?? null) && path === session.cwd) {
-		ctx.notify(`The session is already at ${lineText(locationLabel({ env: place.env, path }))}`);
+		// The place is pi's own label for data; the sentence around it is ours.
+		ctx.notify(t("The session is already at {where}", { where: lineText(locationLabel({ env: place.env, path })) }));
 		return;
 	}
 	await relocate(session, { env: place.env, path });
@@ -122,7 +143,8 @@ function openPicker(ctx: TuiContext, source: MoveSource, relocate: Relocate, ses
 	const here = project.places.find((place) => place.env === (session.env ?? null));
 	const others = project.places.filter((place) => place !== here);
 	if (!others.length) {
-		ctx.notify(`Project ${lineText(project.name)} has no place on another machine`, "error");
+		// The project's name is data; the sentence around it is ours.
+		ctx.notify(t("Project {name} has no place on another machine", { name: lineText(project.name) }), "error");
 		return;
 	}
 	const label = (place: ProjectPlace) => placeLabel(place, source.localLabel);
@@ -142,12 +164,13 @@ function openPicker(ctx: TuiContext, source: MoveSource, relocate: Relocate, ses
 	});
 	let status = "";
 	const list = new ListOverlay(ctx, {
-		title: `Move within ${lineText(project.name)}`,
+		// The project's name is data; the words around it are ours.
+		title: t("Move within {project}", { project: lineText(project.name) }),
 		selected: label(others[0]!),
 		rows: () =>
 			project.places.map((place) => {
 				if (place === here)
-					return { key: label(place), label: `• ${label(place)}  ${place.path}`, detail: "current" };
+					return { key: label(place), label: `• ${label(place)}  ${place.path}`, detail: t("current") };
 				const state = probes.state(place);
 				return {
 					key: label(place),
@@ -160,11 +183,12 @@ function openPicker(ctx: TuiContext, source: MoveSource, relocate: Relocate, ses
 			const place = project.places.find((each) => label(each) === row.key);
 			if (place === here) {
 				overlay.close();
-				ctx.notify("Already here");
+				ctx.notify(t("Already here"));
 				return;
 			}
 			if (!place || probes.state(place).kind !== "reachable") {
-				status = `${row.key} cannot be chosen: only ✓ places are reachable`;
+				// The mark is pi's own symbol; the row's key is data.
+				status = t("{place} cannot be chosen: only ✓ places are reachable", { place: row.key });
 				return;
 			}
 			overlay.close();

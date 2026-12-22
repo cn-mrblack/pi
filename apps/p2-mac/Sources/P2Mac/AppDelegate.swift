@@ -216,9 +216,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 		if updater.available { menu.addItem(item("Check for Updates…", #selector(checkForUpdates))) }
 		menu.addItem(.separator())
 		if directory.fixture {
-			menu.addItem(disabled("Radius: brains from P2MAC_BRAINS"))
+			menu.addItem(disabled(loc("Radius: brains from P2MAC_BRAINS")))
 		} else if radius.signedIn {
-			menu.addItem(disabled("Signed in to Radius · with this Mac's Pi"))
+			menu.addItem(disabled(loc("Signed in to Radius · with this Mac's Pi")))
 			menu.addItem(item("Sign Out of Radius", #selector(signOutOfRadius)))
 		} else {
 			menu.addItem(item("Sign In to Radius…", #selector(signInToRadius)))
@@ -234,7 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 		let menu = serverMenu
 		menu.removeAllItems()
 		let config = server.config
-		menu.addItem(disabled(found.isEmpty ? "No running Pi servers found" : "Running on this Mac"))
+		menu.addItem(disabled(found.isEmpty ? loc("No running Pi servers found") : loc("Running on this Mac")))
 		for found in found {
 			var title = "127.0.0.1:\(found.port) · \(abbreviate(found.dataDir.path))"
 			if let checkout = found.checkout { title += " · \(abbreviate(checkout.path))" }
@@ -247,7 +247,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 		menu.addItem(.separator())
 		let ownTitle = config.runsBundled
 			? "Run Pi from This App"
-			: config.checkout.map { "Run Pi from \(abbreviate($0.path))" } ?? "Run Pi from a Checkout"
+			: config.checkout.map { loc("Run Pi from {path}", ["path": abbreviate($0.path)]) }
+				?? "Run Pi from a Checkout"
 		let own = item(ownTitle, #selector(useOwn))
 		own.state = config.source == .own ? .on : .off
 		own.isEnabled = config.checkout != nil
@@ -260,12 +261,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
 	private func statusLine() -> String {
 		switch server.phase {
-		case .checking: "Looking for Pi…"
-		case .starting: "Pi is starting…"
-		case .running: "Pi is running · On this Mac"
-		case .stopping: "Pi is stopping…"
-		case .stopped: server.config.source == .attached ? "Pi is not running" : "Pi is stopped"
-		case .failed(let message): "Pi is not running: \(message)"
+		case .checking: loc("Looking for Pi…")
+		case .starting: loc("Pi is starting…")
+		case .running: loc("Pi is running · On this Mac")
+		case .stopping: loc("Pi is stopping…")
+		case .stopped:
+			server.config.source == .attached ? loc("Pi is not running") : loc("Pi is stopped")
+		case .failed(let message): loc("Pi is not running: {message}", ["message": message])
 		}
 	}
 
@@ -273,7 +275,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 		let config = server.config
 		var detail = "127.0.0.1:\(config.port) · \(abbreviate(config.dataDir.path))"
 		if server.ownership == .external || config.source == .attached {
-			detail += DevControl.available(dataDir: config.dataDir) ? " · run elsewhere (dev)" : " · run elsewhere"
+			// The suffix is pi's own; what precedes it is an address and a path.
+			detail += DevControl.available(dataDir: config.dataDir)
+				? loc(" · run elsewhere (dev)")
+				: loc(" · run elsewhere")
 		}
 		return detail
 	}
@@ -286,7 +291,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 			} catch {
 				NSApp.activate()
 				let alert = NSAlert()
-				alert.messageText = "Could not sign in to Radius"
+				alert.messageText = loc("Could not sign in to Radius")
 				alert.informativeText = error.localizedDescription
 				alert.runModal()
 			}
@@ -321,13 +326,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 		let panel = NSOpenPanel()
 		panel.canChooseDirectories = true
 		panel.canChooseFiles = false
-		panel.message = "Choose a pi-mono checkout or its apps/p2 directory"
+		panel.message = loc("Choose a pi-mono checkout or its apps/p2 directory")
 		NSApp.activate()
 		guard panel.runModal() == .OK, let folder = panel.url else { return }
 		guard let p2 = ServerConfig.p2Directory(folder) else {
 			let alert = NSAlert()
-			alert.messageText = "No p2 in \(folder.path)"
-			alert.informativeText = "Choose a folder that contains apps/p2/src/hosts/server.ts."
+			// The folder is data; the two sentences are pi's.
+			alert.messageText = loc("No p2 in {path}", ["path": folder.path])
+			alert.informativeText = loc("Choose a folder that contains apps/p2/src/hosts/server.ts.")
 			alert.runModal()
 			return
 		}
@@ -337,7 +343,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 	}
 
 	private func item(_ title: String, _ action: Selector, key: String = "", target: AnyObject? = nil) -> NSMenuItem {
-		let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+		let item = NSMenuItem(title: loc(title), action: action, keyEquivalent: key)
 		item.target = target ?? self
 		return item
 	}

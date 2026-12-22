@@ -2,7 +2,7 @@
 // an html page as its source) over the chat, or in the side panel when the terminal is wide enough, where it follows
 // new versions; Ctrl+B opens an html page in the browser (launcher `openUrl`; the browser needs its own sign-in).
 import { Markdown } from "@earendil-works/pi-tui";
-import { BACKGROUND_CONTEXT, contribute, defineFacet, follow, liveWith, whenLive } from "@p2/app/v1";
+import { BACKGROUND_CONTEXT, contribute, defineFacet, follow, liveWith, t, whenLive } from "@p2/app/v1";
 import {
 	grantNotice,
 	ListOverlay,
@@ -16,16 +16,17 @@ import {
 } from "@p2/app/v1/tui";
 import { type ArtifactSummary, Artifacts } from "./contract.ts";
 
-const BROWSER_NOTE = "the browser needs its own sign-in to this server";
-
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** The browser's own sign-in, named in two sentences: its own entry so both stay one phrase. */
+const browserNote = (): string => t("the browser needs its own sign-in to this server");
 
 /** The session's artifacts held for one overlay or panel, until released: the live list and reads. */
 function holdArtifacts(ctx: TuiContext, session: string) {
 	const ref = ctx.host.hold(Artifacts, { session }, BACKGROUND_CONTEXT);
 	const reader = whenLive(ref).then(() => {
 		const live = liveWith(ref, "artifacts");
-		if (!live) throw new Error("Artifacts are not available");
+		if (!live) throw new Error(t("Artifacts are not available"));
 		return live;
 	});
 	let stops: (() => void)[] = [];
@@ -53,7 +54,7 @@ function holdArtifacts(ctx: TuiContext, session: string) {
 /** One artifact's newest version as lines at a width (Markdown rendered, an html page's source), cached per width. */
 class ArtifactLines {
 	private content: string | undefined;
-	private status = "Loading…";
+	private status = t("Loading…");
 	private cache: { width: number; lines: string[] } | undefined;
 	private readonly ctx: TuiContext;
 	summary: ArtifactSummary;
@@ -90,7 +91,13 @@ class ArtifactLines {
 				: this.content.split("\n").map((line) => lineText(line));
 		const note =
 			this.summary.kind === "html"
-				? [theme.fg("warning", `Source only: Ctrl+B in /artifacts opens it in the browser (${BROWSER_NOTE}).`), ""]
+				? [
+						theme.fg(
+							"warning",
+							t("Source only: Ctrl+B in /artifacts opens it in the browser ({note}).", { note: browserNote() }),
+						),
+						"",
+					]
 				: [];
 		const status = this.status ? ["", theme.fg("warning", this.status)] : [];
 		this.cache = { width, lines: [...note, ...body, ...status] };
@@ -155,7 +162,7 @@ function openArtifacts(ctx: TuiContext): void {
 	const overlay = ctx.overlay(
 		"artifacts",
 		new ListOverlay(ctx, {
-			title: () => `Artifacts (${artifacts.length})`,
+			title: () => t("Artifacts ({count})", { count: artifacts.length }),
 			rows: () =>
 				artifacts.map((artifact) => ({
 					key: artifact.id,
@@ -171,21 +178,26 @@ function openArtifacts(ctx: TuiContext): void {
 			actions: [
 				{
 					key: "ctrl+b",
-					label: "open in browser",
+					label: t("open in browser"),
 					run: (row) => {
 						const artifact = byRow(row);
 						if (artifact?.kind !== "html") return;
 						const query = new URLSearchParams({ session, id: artifact.id, version: String(artifact.version) });
 						void ctx
 							.grant("openUrl", { kind: "origin", path: `/artifact-frame?${query}` })
-							.then((result) => grantNotice(ctx, `Opened ${artifact.title} in the browser`, result));
+							.then((result) =>
+								grantNotice(ctx, t("Opened {title} in the browser", { title: artifact.title }), result),
+							);
 					},
 				},
 			],
 			footer: () => [
 				ctx.theme.current.fg(
 					"dim",
-					`  Enter shows it ${ctx.panel.fits ? "beside the chat" : "here"}; Ctrl+B a page in the browser (${BROWSER_NOTE})`,
+					t("  Enter shows it {where}; Ctrl+B a page in the browser ({note})", {
+						where: ctx.panel.fits ? t("beside the chat") : t("here"),
+						note: browserNote(),
+					}),
 				),
 			],
 			onClose: () => close(),
