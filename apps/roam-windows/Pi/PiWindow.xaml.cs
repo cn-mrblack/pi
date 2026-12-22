@@ -86,6 +86,7 @@ public sealed partial class PiWindow : Window
 		refused = choice as PiChoice.Refused;
 		pi = refused is null ? ChannelOf(choice) : null;
 		InitializeComponent();
+		SayChromeInThisLanguage();
 		// No XAML element is the title bar (no SetTitleBar): the caption is what the page answers the window may drag
 		// from, marked as regions (MarkCaption), so the rest of the bar stays the page's.
 		ExtendsContentIntoTitleBar = true;
@@ -137,9 +138,10 @@ public sealed partial class PiWindow : Window
 		StateText.Visibility = Visibility.Collapsed;
 		var dialog = new ContentDialog
 		{
-			Title = "Pi Roam can't open that Pi",
+			Title = Localized.Loc("Pi Roam can't open that Pi"),
+			// What was refused and how to name a Pi are the command line's own sentences; they pass through as written.
 			Content = $"{refusal.Reason}\n\n{PiChoice.Usage}",
-			CloseButtonText = "Close",
+			CloseButtonText = Localized.Loc("Close"),
 			XamlRoot = Root.XamlRoot,
 		};
 		AutomationProperties.SetAutomationId(dialog, "choice-refused");
@@ -318,9 +320,9 @@ public sealed partial class PiWindow : Window
 			restartFailureSaid = failure;
 			var dialog = new ContentDialog
 			{
-				Title = "Pi Roam couldn't install the update",
-				Content = "Pi Roam stays on this version for now. You can try again with Restart to Update.",
-				CloseButtonText = "OK",
+				Title = Localized.Loc("Pi Roam couldn't install the update"),
+				Content = Localized.Loc("Pi Roam stays on this version for now. You can try again with Restart to Update."),
+				CloseButtonText = Localized.Loc("OK"),
 				XamlRoot = Root.XamlRoot,
 			};
 			AutomationProperties.SetAutomationId(dialog, "update-failed");
@@ -341,6 +343,19 @@ public sealed partial class PiWindow : Window
 			? [new RectInt32(0, 0, 0, 0)]
 			: [.. rects.Select(rect => new RectInt32(rect.X, rect.Y, rect.Width, rect.Height))];
 		source.SetRegionRects(NonClientRegionKind.Caption, caption);
+	}
+
+	/// <summary>
+	/// Puts the cover's and the bar's own words through this run's language. They are written in XAML because that is
+	/// where the cover is described; setting them here keeps one table of pi's words, not a copy per element.
+	/// </summary>
+	void SayChromeInThisLanguage()
+	{
+		SignedOutText.Text = Localized.Loc("Signed out of Pi");
+		SignInButton.Content = Localized.Loc("Sign in");
+		ReloadButton.Content = Localized.Loc("Reload");
+		ShowAnywayButton.Content = Localized.Loc("Show anyway");
+		UpdateButton.Content = Localized.Loc("Restart to Update");
 	}
 
 	/// <summary>
@@ -373,10 +388,10 @@ public sealed partial class PiWindow : Window
 		SignInButton.Visibility = signedOut ? Visibility.Visible : Visibility.Collapsed;
 		TroubleText.Text = trouble switch
 		{
-			FallbackReason.Crashed => "The page stopped working.",
-			FallbackReason.Unreachable => "Pi isn't reachable.",
-			FallbackReason.SignInRefused => "Couldn't sign in.",
-			FallbackReason.NotReady => "The page isn't responding.",
+			FallbackReason.Crashed => Localized.Loc("The page stopped working."),
+			FallbackReason.Unreachable => Localized.Loc("Pi isn't reachable."),
+			FallbackReason.SignInRefused => Localized.Loc("Couldn't sign in."),
+			FallbackReason.NotReady => Localized.Loc("The page isn't responding."),
 			_ => "",
 		};
 		TroubleText.Visibility = trouble is null ? Visibility.Collapsed : Visibility.Visible;

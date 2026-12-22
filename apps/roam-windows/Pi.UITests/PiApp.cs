@@ -163,6 +163,9 @@ sealed partial class PiApp : IDisposable
 	{
 		var start = new ProcessStartInfo(Executable) { UseShellExecute = false };
 		start.Environment["WEBVIEW2_USER_DATA_FOLDER"] = folder;
+		// The tests read the cover's own words (Pi/Localized.cs says them in this language), so they ask for English
+		// whatever language this Windows runs in. A packaged launch starts in its own environment and cannot be pinned.
+		start.Environment["PI_LANG"] = "en";
 		return start;
 	}
 
