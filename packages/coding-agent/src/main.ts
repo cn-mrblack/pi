@@ -69,6 +69,7 @@ import { hasTrustRequiringProjectResources, ProjectTrustStore } from "./core/tru
 import { builtInExtensions } from "./extensions/index.ts";
 import { loadMcpCommand } from "./extensions/mcp/cli.lazy.ts";
 import { resolveLocale, setLocale } from "./i18n/locale.ts";
+import { applyOAuthPageTexts } from "./i18n/oauth-page.ts";
 import { t } from "./i18n/translate.ts";
 import { runMigrations, showDeprecationWarnings } from "./migrations.ts";
 import { writeDiagnosticsToStderr } from "./modes/diagnostics-stderr.ts";
@@ -624,6 +625,7 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 	// Early argument errors (--agent-dir, a deleted cwd) render before settings load: PI_LANG and the system
 	// locale apply now, and the language setting refines the locale once bootstrap reads it.
 	setLocale(resolveLocale(process.env));
+	applyOAuthPageTexts();
 	// First, before anything reads the agent dir, and before subcommands are recognized so the flag works with them.
 	// Modules have already loaded at this point: a value they cached from getAgentDir() at load ignores the flag.
 	const agentDirArg = applyAgentDirArg(cliArgs);
@@ -672,6 +674,7 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 	configureHttpDispatcher();
 	// Set the UI locale before anything renders user-facing text: package commands and startup dialogs follow.
 	setLocale(resolveLocale(process.env, bootstrapSettingsManager.getLanguage()));
+	applyOAuthPageTexts();
 
 	if (await handlePackageCommand(args, { extensionFactories })) {
 		const exitCode = process.exitCode ?? 0;

@@ -139,6 +139,7 @@ import { getUsageCostBreakdown } from "../../core/usage-totals.ts";
 import { getBranchSelection } from "../../core/virtual-models.ts";
 import { addMcpServerConfig } from "../../extensions/mcp/config.ts";
 import { resolveLocale, setLocale } from "../../i18n/locale.ts";
+import { applyOAuthPageTexts } from "../../i18n/oauth-page.ts";
 import { t } from "../../i18n/translate.ts";
 import { getChangelogPath, getNewEntries, normalizeChangelogLinks, parseChangelog } from "../../utils/changelog.ts";
 import { copyToClipboard, readClipboardFilePaths, readClipboardText } from "../../utils/clipboard.ts";
@@ -5551,6 +5552,7 @@ export class InteractiveMode {
 						this.settingsManager.setLanguage(language);
 						// Same precedence as startup: PI_LANG still wins over the setting.
 						setLocale(resolveLocale(process.env, language));
+						applyOAuthPageTexts();
 					},
 					onDefaultProjectTrustChange: (defaultProjectTrust) => {
 						this.settingsManager.setDefaultProjectTrust(defaultProjectTrust);

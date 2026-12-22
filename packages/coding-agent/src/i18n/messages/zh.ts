@@ -1654,4 +1654,22 @@ export const zhMessages: Readonly<Record<string, string>> = {
 	// A theme pi could not load (modes/interactive/theme/theme-controller.ts)
 	'Failed to load theme "{theme}": {error}\nFell back to the system theme.':
 		'加载主题 "{theme}" 失败: {error}\n已改用系统主题。',
+	// The browser page of a provider sign-in, which pi-ai renders (i18n/oauth-page.ts)
+	"Authentication successful": "认证成功",
+	"Authentication failed": "认证失败",
+	"Callback route not found.": "找不到回调路由。",
+	"State mismatch.": "state 不匹配。",
+	"This sign-in has already been handled.": "这次登录已经处理过了。",
+	"Missing authorization code.": "缺少授权码。",
+	"Signed in to {provider}. You may now close this page.": "已登录 {provider}。可以关闭此页面了。",
+	"{provider} authorization failed.": "{provider} 授权失败。",
+	"{provider} sign-in failed.": "{provider} 登录失败。",
+	// The browser page of an MCP server sign-in (extensions/mcp/oauth.ts), and pi-mcp's words for a failed reply
+	"Signed in to the MCP server. You may now close this page.": "已登录该 MCP 服务器。可以关闭此页面了。",
+	"Bad request": "请求无效",
+	"Not found": "未找到",
+	"Invalid or expired OAuth state": "OAuth state 无效或已过期",
+	"Unexpected redirect URI": "意外的重定向 URI",
+	"Authorization failed. You may close this window.": "授权失败。可以关闭此窗口了。",
+	"Missing authorization code": "缺少授权码",
 };

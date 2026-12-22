@@ -34,6 +34,7 @@ import lockfile from "proper-lockfile";
 import { APP_NAME, getAgentDir } from "../../config.ts";
 import { type AuthStorageBackend, FileAuthStorageBackend } from "../../core/auth-storage.ts";
 import { isClientMetadataDocumentCallback } from "../../core/mcp-servers.ts";
+import { t } from "../../i18n/translate.ts";
 
 /** A refresh lock that its holder stopped renewing (the process was killed) is taken over after this. */
 const REFRESH_LOCK_STALE_MS = 20_000;
@@ -192,10 +193,11 @@ export interface McpSignInPrompt {
 	promptForRedirectUrl(signal: AbortSignal): Promise<string | undefined>;
 }
 
+/** The browser page of an MCP sign-in: pi-mcp's own words for a failed reply, translated like any other display text. */
 function renderCallbackPage(page: OAuthCallbackPage): string {
 	return page.ok
-		? oauthSuccessHtml("Signed in to the MCP server. You may now close this page.")
-		: oauthErrorHtml(page.message, page.details);
+		? oauthSuccessHtml(t("Signed in to the MCP server. You may now close this page."))
+		: oauthErrorHtml(t(page.message), page.details);
 }
 
 /**
